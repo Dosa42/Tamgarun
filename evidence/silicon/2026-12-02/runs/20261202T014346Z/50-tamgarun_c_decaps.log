@@ -1,0 +1,2 @@
+cpu0 Cortex-A53: INSUFFICIENT SAMPLES |t|max 1.90 (crop p0.188) n=644+688 invalid 76 exit clean capsule /var/lib/eecct/capsules/00014-1123119448b21d7c.json 
+cpu6 Cortex-A73: NO LEAK DETECTED at this N |t|max 1.47 (second-order) n=1629+1674 invalid 9 exit clean capsule /var/lib/eecct/capsules/00015-589cdc8acfcd6b21.json 

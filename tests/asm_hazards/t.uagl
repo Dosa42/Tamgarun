@@ -1,0 +1,124 @@
+#PRAGMA BIOS64
+#PRAGMA FREESTANDING
+
+╔═ HZ ═╗
+
+· hz_b8 ─ U8[4] ─ 0 ◇
+· hz_b16 ─ U16[4] ─ 0 ◇
+· hz_i16 ─ I16[4] ─ 0 ◇
+
+△ hz_mul_u32_u64 ○ a ─ U32 ─ b ─ U32 ─ U64 ═╗
+║  · r ─ U64 ─ a * b ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_mul_u16_u32 ○ a ─ U16 ─ b ─ U16 ─ U32 ═╗
+║  · r ─ U32 ─ a * b ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_mul_u16_i32 ○ a ─ U16 ─ b ─ U16 ─ INT32 ═╗
+║  · r ─ INT32 ─ a * b ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_mul_i16_i32 ○ a ─ INT16 ─ b ─ INT16 ─ INT32 ═╗
+║  · r ─ INT32 ─ a * b ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_mul_i32_i32 ○ a ─ INT32 ─ b ─ INT32 ─ INT32 ═╗
+║  · r ─ INT32 ─ a * b ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_sar_i32 ○ a ─ INT32 ─ n ─ U32 ─ INT32 ═╗
+║  · r ─ INT32 ─ a >> n ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_sar_i32_c16 ○ a ─ INT32 ─ INT32 ═╗
+║  · r ─ INT32 ─ a >> 16 ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_sar_i64_expr ○ a ─ INT64 ─ b ─ INT64 ─ INT64 ═╗
+║  · r ─ INT64 ─ (a + b) >> 3 ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_sar_i64_var ○ a ─ INT64 ─ INT64 ═╗
+║  · r ─ INT64 ─ a >> 3 ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_store_u8 ○ x ─ U32 ─ U32 ═╗
+║  hz_b8[1] ─ x ◇
+║  → hz_b8[1] ◇
+╚═══ 1 ═══╝
+
+△ hz_store_u16 ○ x ─ U32 ─ U32 ═╗
+║  hz_b16[1] ─ x ◇
+║  → hz_b16[1] ◇
+╚═══ 1 ═══╝
+
+△ hz_store_i16 ○ x ─ INT32 ─ INT32 ═╗
+║  hz_i16[1] ─ x ◇
+║  → hz_i16[1] ◇
+╚═══ 1 ═══╝
+
+△ hz_local_u16 ○ x ─ U32 ─ U32 ═╗
+║  · r ─ U16 ─ x ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_local_i16 ○ x ─ INT32 ─ INT32 ═╗
+║  · r ─ INT16 ─ x ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_mod_i32 ○ a ─ INT32 ─ b ─ INT32 ─ INT32 ═╗
+║  · r ─ INT32 ─ a % b ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_div_i32 ○ a ─ INT32 ─ b ─ INT32 ─ INT32 ═╗
+║  · r ─ INT32 ─ a / b ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_neg_i32 ○ a ─ INT32 ─ INT32 ═╗
+║  · r ─ INT32 ─ -a ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_lt_i32 ○ a ─ INT32 ─ b ─ INT32 ─ INT32 ═╗
+║  Φ a < b ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+△ hz_add_u32_wrap ○ a ─ U32 ─ b ─ U32 ─ U64 ═╗
+║  · r ─ U32 ─ a + b ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ hz_mont ○ a ─ INT32 ─ INT32 ═╗
+║  · t ─ INT16 ─ a * -3327 ◇
+║  · u ─ INT32 ─ (a - t * 3329) >> 16 ◇
+║  → u ◇
+╚═══ 1 ═══╝
+
+△ hz_barrett ○ a ─ INT16 ─ INT32 ═╗
+║  · t ─ INT16 ─ (20159 * a + 33554432) >> 26 ◇
+║  t ─ t * 3329 ◇
+║  → a - t ◇
+╚═══ 1 ═══╝
+
+△ hz_cast ○ x ─ INT32 ─ INT64 ═╗
+║  · r ─ INT64 ─ (INT64)x ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝

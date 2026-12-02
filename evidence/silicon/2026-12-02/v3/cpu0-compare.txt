@@ -1,0 +1,5 @@
+# pinned cpu0 midr 0x00000000410fd034
+ACVP ML-KEM-1024 stand-in (mlkem-native v1.3.0)   80 pass 0 fail (of 80)
+ACVP ML-KEM-1024 UAGL port (staged)               80 pass 0 fail (of 80)
+differential A vs B: 2000 random cases, 0 disagreements (keypair, enc, dec, implicit reject, invalid-ek zeroing, invalid-dk zeroing)
+alignment lane A vs B: 512 cases (buffer offsets 0..7 mod 64), 0 disagreements (keypair, enc, dec, implicit reject)

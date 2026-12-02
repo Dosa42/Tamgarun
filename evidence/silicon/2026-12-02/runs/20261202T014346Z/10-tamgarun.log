@@ -1,0 +1,2 @@
+cpu0 Cortex-A53: 1170 lines, 0 failures, 104.4s, receipt /var/lib/tamgarun/receipts/2026-12-02T014346Z-cpu0-549d6dc9933e.json (sha256 549d6dc9933e5afd2eaa17c2b788a94f7bd9e6a3fec0bf3197484777ffe85d1e)
+cpu6 Cortex-A73: 1170 lines, 0 failures, 62.9s, receipt /var/lib/tamgarun/receipts/2026-12-02T014530Z-cpu6-931fadab81e1.json (sha256 931fadab81e1b0dda6a4c6e5efe59c19048b9c1c279a7153fad26a7d2360ccd4)

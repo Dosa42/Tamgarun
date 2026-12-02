@@ -1,0 +1,1818 @@
+[
+ {
+  "system": "mlkem-native (PQ Code Package / PQCA, Linux Foundation)",
+  "category": "Formally verified / high-assurance PQ implementation (C + assembly)",
+  "status_2026": "Active, stable. Releases v1.0.0 (04 Jun 2025) through v2.0.0 (07 Aug) and v2.1.0 (26 Nov, latest; year inferred as 2026). v2.1.0 adds HOL Light proof capture/replay via HOLTrace, meant to detect added axioms or kernel bypass. All 64-bit CBMC harnesses are now checked against at least two SAT/SMT solvers.",
+  "algorithms": "ML-KEM-512/768/1024 (FIPS 203), with its own FIPS-202 (SHA-3/SHAKE)",
+  "functional_correctness_evidence": "HOL Light (object-code level, via the s2n-bignum machine models): functional correctness of all AArch64 and x86_64 assembly routines. The C code has no functional-correctness proof against FIPS 203. CBMC proves contracts (bounds, type safety) only. Functional correctness at the C/API level rests on tests: ACVP vectors and Wycheproof ML-KEM vectors.",
+  "constant_time_evidence": "HOL Light proves secret-independent timing for the AArch64 and x86_64 assembly. The C code is not proven constant-time: it is tested with Valgrind across compiler/flag combinations and assumes constant-time 32x32 multiplies. Out of scope: power/EM, microarchitectural/speculative leakage, fault injection.",
+  "memory_safety_evidence": "CBMC proves memory safety (no out-of-bounds) and type safety (no integer overflow) for mlkem/src/* and mlkem/src/fips202/*. HOL Light proves memory safety for the assembly. Not covered by CBMC: backends other than AArch64/x86_64, and debug code. v2.0.0 contracts check that outputs are zeroized or unmodified on error.",
+  "platforms_aarch64": "Yes. AArch64 Neon assembly is HOL-Light-proven (correctness, memory safety, CT). Other backends (RISC-V RVV, POWER VSX, Armv8.1-M MVE experimental) are not proven.",
+  "standards_validation": "Tested against ACVP ML-KEM vectors and Wycheproof ML-KEM vectors. Carries no CMVP certificate of its own. It is validated through AWS-LC (see the AWS-LC row).",
+  "deployment": "Default ML-KEM in liboqs since 0.13.0. AWS-LC since v1.50.0. rustls 0.23.28+ via the aws-lc-rs provider. PyCryptodome 4.2.0+.",
+  "maintainer": "PQ Code Package (PQCA / Linux Foundation). Main contributors from AWS (e.g. Hanno Becker).",
+  "key_formats": "FIPS 203 byte encodings (ek/dk/ct). 64-byte seed keygen supported per FIPS 203.",
+  "independent_audit": "No published third-party audit report found. SOUNDNESS.md documents proof assumptions and the trusted base (CBMC, HOL Light kernel, the s2n-bignum ISA model).",
+  "hybrid_construction": "None in the library. Hybrids are built by consumers (e.g. AWS-LC X25519MLKEM768).",
+  "sources": [
+   "https://github.com/pq-code-package/mlkem-native/blob/main/README.md",
+   "https://github.com/pq-code-package/mlkem-native/blob/main/SOUNDNESS.md",
+   "https://github.com/pq-code-package/mlkem-native/releases",
+   "https://github.com/pq-code-package/mlkem-native/pull/1973",
+   "https://pqca.org/blog/2025/first-stable-release-of-mlkem-native-v1-under-pq-code-package-project/",
+   "https://iacr.org/submit/files/slides/2026/rwc/rwc2026/39/39_slides.pdf"
+  ],
+  "uncertain": [
+   "The year of v1.1.0–v2.1.0 is not shown on the releases page. Late-2026 dating is inferred.",
+   "Whether the HOL Light x86_64 proofs cover every AVX2 routine in v2.1.0 (stated for v1.1.0, and the README asserts 'all').",
+   "No independent audit report located."
+  ]
+ },
+ {
+  "system": "mldsa-native (PQ Code Package / PQCA)",
+  "category": "Formally verified / high-assurance PQ implementation (C + assembly)",
+  "status_2026": "Active. Adopted by AWS-LC, liboqs, PyCryptodome, TF-PSA-Crypto (Mbed TLS), CHERIoT-PQC. The GitHub Releases section was empty when fetched, so no stable version is identified.",
+  "algorithms": "ML-DSA-44/65/87 (FIPS 204) plus FIPS-202",
+  "functional_correctness_evidence": "HOL Light / s2n-bignum: functional correctness of the AArch64 and x86_64 assembly and of the RV32IM arithmetic backend, at object-code level. The C code has no functional-correctness proof. Correctness rests on ACVP and Wycheproof vector tests.",
+  "constant_time_evidence": "HOL Light proves secret-independent timing for the proven assembly routines. C code is checked with Valgrind for secret-dependent branches and memory accesses, which is a test, not a proof.",
+  "memory_safety_evidence": "CBMC proves absence of undefined behaviour (out-of-bounds, integer overflow) for mldsa/src/* and mldsa/src/fips202/*, excluding the Armv8.1-M backend and debug code. HOL Light proves memory safety of the assembly.",
+  "platforms_aarch64": "Yes. AArch64 Neon assembly is HOL-Light-proven.",
+  "standards_validation": "Tested against all official ACVP ML-DSA vectors and Wycheproof ML-DSA vectors. No CMVP certificate of its own.",
+  "deployment": "AWS-LC, liboqs, PyCryptodome, TF-PSA-Crypto, Pavona, CHERIoT-PQC (per the README)",
+  "maintainer": "PQ Code Package (PQCA / Linux Foundation)",
+  "key_formats": "FIPS 204 encodings",
+  "independent_audit": "None found",
+  "hybrid_construction": "None",
+  "sources": [
+   "https://github.com/pq-code-package/mldsa-native"
+  ],
+  "uncertain": [
+   "Release/version status (no tagged release visible).",
+   "Completeness of the x86_64 HOL Light coverage relative to mlkem-native."
+  ]
+ },
+ {
+  "system": "AWS-LC (with s2n-bignum proofs; ML-KEM via mlkem-native)",
+  "category": "Production crypto library with formally verified components + FIPS 140-3 module",
+  "status_2026": "Active. ML-KEM is in a FIPS 140-3 validated module: CMVP #5298 'AWS-LC 3 Cryptographic Module (dynamic)', validated 6/3/2026, sunset 6/2/2031. ML-DSA is not listed on #5298. AWS states ML-DSA is in modules submitted for validation.",
+  "algorithms": "PQ: ML-KEM-512/768/1024 (from mlkem-native) and ML-DSA (from mldsa-native). Hybrid TLS groups such as X25519MLKEM768. Classical: AES, SHA-2/3, ECDSA, EdDSA, RSA, HKDF, etc.",
+  "functional_correctness_evidence": "s2n-bignum: HOL Light machine-checked functional correctness for bignum/EC/field routines on AArch64 and x86_64, plus arm/mlkem and arm/sha3 kernels (nearly identical to mlkem-native AArch64). ML-KEM/ML-DSA correctness inherits the mlkem-native/mldsa-native HOL Light assembly proofs. AWS also uses SAW/Cryptol proofs for some AWS-LC primitives (not re-checked here). C top-level code is not proven against FIPS 203/204.",
+  "constant_time_evidence": "The s2n-bignum README states its constant-time discipline 'is not actually rigorously machine-checked at present', with timing checked empirically. mlkem-native/mldsa-native claim HOL-Light-proven secret-independent timing for their assembly. mlkem_rej_uniform_VARIABLE_TIME is variable-time by design (public data).",
+  "memory_safety_evidence": "Inherited CBMC memory-safety proofs for the mlkem-native/mldsa-native C code. HOL Light memory safety for the proven assembly. The rest of AWS-LC (a BoringSSL fork) relies on testing and fuzzing.",
+  "platforms_aarch64": "Yes. s2n-bignum and mlkem-native AArch64 proofs. The s2n-bignum ML-KEM directory is ARM-only.",
+  "standards_validation": "CMVP #5298 (AWS-LC 3, dynamic, 6/3/2026): ML-KEM KeyGen and EncapDecap, CAVP A6176–A6184, A6278, A6279. Earlier certificates #4631, #4759 and #4816 (AWS-LC static, 10/1/2024) do not list ML-KEM on the CMVP page. No ML-DSA or SLH-DSA on #5298.",
+  "deployment": "AWS services (KMS, ACM, Secrets Manager ML-KEM hybrid TLS), aws-lc-rs, rustls default provider, s2n-tls",
+  "maintainer": "Amazon Web Services",
+  "key_formats": "FIPS 203/204 raw encodings. PKCS#8/SPKI handling for PQ in AWS-LC is not checked here.",
+  "independent_audit": "FIPS 140-3 lab testing by atsec (the CMVP lab), which is not a code audit",
+  "hybrid_construction": "X25519MLKEM768 and related TLS hybrids (IETF draft-ietf-tls-ecdhe-mlkem)",
+  "envelope_or_protocol": "TLS 1.3 via s2n-tls and rustls",
+  "sources": [
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5298",
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4816",
+   "https://aws.amazon.com/blogs/security/aws-lc-fips-3-0-first-cryptographic-library-to-include-ml-kem-in-fips-140-3-validation",
+   "https://github.com/awslabs/s2n-bignum",
+   "https://aws.amazon.com/security/post-quantum-cryptography/",
+   "https://github.com/pq-code-package/mlkem-native/blob/main/README.md"
+  ],
+  "uncertain": [
+   "The AWS blog's 'FIPS 3.0 first library with ML-KEM' may refer to a certificate other than #5298. #4816's CMVP page does not list ML-KEM.",
+   "Tested operating environments (x86_64/AArch64) on #5298 are only in the Security Policy, which was not fetched.",
+   "Whether ML-DSA has since reached CMVP validation in any AWS-LC module.",
+   "The s2n-bignum README CT statement may lag newer CT proof work in HOL Light."
+  ]
+ },
+ {
+  "system": "s2n-bignum",
+  "category": "Formally verified assembly kernels (HOL Light)",
+  "status_2026": "Active. It is the proof infrastructure and ISA models used by mlkem-native, mldsa-native and AWS-LC.",
+  "algorithms": "Bignum, EC field arithmetic (P-256/384/521, Curve25519, etc.), arm/mlkem kernels, arm/sha3 (Keccak) kernels",
+  "functional_correctness_evidence": "Each function has a HOL Light proof of mathematical correctness for all inputs, against a formal model of the AArch64/x86_64 ISA at machine-code level.",
+  "constant_time_evidence": "Per the README, the CT coding discipline is not rigorously machine-checked, with checking done empirically. Planned: automated dataflow analysis.",
+  "memory_safety_evidence": "Proofs specify memory footprint (object-code level)",
+  "platforms_aarch64": "Yes (arm/ and x86/ trees). ML-KEM kernels are ARM-only in s2n-bignum.",
+  "standards_validation": "None of its own. It is used inside the CMVP-validated AWS-LC.",
+  "deployment": "AWS-LC, mlkem-native, mldsa-native",
+  "maintainer": "AWS (awslabs)",
+  "sources": [
+   "https://github.com/awslabs/s2n-bignum"
+  ],
+  "uncertain": [
+   "Exact proof status of arm/mlkem and arm/sha3 (the README says its general description does not apply exactly to them)."
+  ]
+ },
+ {
+  "system": "libcrux ML-KEM (Cryspen / CE Labs; hax + F*)",
+  "category": "Formally verified PQ implementation (Rust, C extraction)",
+  "status_2026": "Active. The repo is under the celabshq org (CE Labs) and links to cryspen. The libcrux-ml-kem portable C extraction is vendored in Mozilla NSS (freebl/verified/libcrux_mlkem768_portable.*, bug 1991549) and used by OpenSSH's mlkem768x25519 (mlkem768.sh).",
+  "algorithms": "ML-KEM-512/768/1024. Kyber feature (unverified). Hybrids X25519MlKem768Draft00 and X-Wing in libcrux-kem.",
+  "functional_correctness_evidence": "hax extracts Rust to F*. Per proofs/verification_status.md (a 'rough guide'): Portable backend is fully panic-free and correct for arithmetic 13/13, ntt 10/10, serialize 22/22, compress 6/6, sampling 1/1. AVX2: arithmetic 11/12 correct, ntt 5/7, serialize 19/22, compress 5/5, sampling 1/1. NEON: 0 verified except sampling 1/1. Generic: ind_cpa 0/21, sampling 0/5, matrix 0/5 correct, serialize 2/20 correct, ntt 4/8, invert_ntt 4/6, ind_cca 26/27, mlkem* 128/134.",
+  "constant_time_evidence": "Not formally verified. The README calls it 'best-effort', checked by inspecting generated assembly, with an optional check-secret-independence compile-time feature (secret integer types). The verification_status table has no secret-independence column.",
+  "memory_safety_evidence": "Safe Rust plus hax panic-freedom proofs for the modules listed. The C extraction (Charon/Eurydice/KaRaMeL) is not separately proven memory-safe beyond the translation.",
+  "platforms_aarch64": "NEON backend exists but is essentially unverified (0/13 arithmetic, 0/7 ntt). Portable code runs on AArch64 with portable proofs.",
+  "standards_validation": "No CMVP or CAVP certificate found for libcrux itself. NSS's FIPS status for ML-KEM was not determined.",
+  "deployment": "Mozilla NSS/Firefox (portable mlkem768 C), OpenSSH mlkem768x25519-sha256 (portable C), Rust crates",
+  "maintainer": "Cryspen / CE Labs (celabshq)",
+  "independent_audit": "Third-party critiques exist (Symbolic Software, 2026) for ML-DSA, not ML-KEM. No formal audit report located.",
+  "hybrid_construction": "X25519MlKem768Draft00, X-Wing",
+  "sources": [
+   "https://github.com/cryspen/libcrux",
+   "https://github.com/cryspen/libcrux/tree/main/libcrux-ml-kem",
+   "https://github.com/cryspen/libcrux/blob/main/libcrux-ml-kem/proofs/verification_status.md",
+   "https://bugzilla.mozilla.org/show_bug.cgi?id=1991549",
+   "https://searchfox.org/mozilla-central/source/security/nss/lib/freebl/verified/libcrux_mlkem768_portable.h",
+   "https://ftp.kaist.ac.kr/NetBSD/NetBSD-release-11/src/crypto/external/bsd/openssh/dist/mlkem768.sh"
+  ],
+  "uncertain": [
+   "verification_status.md is self-described as a rough guide and may lag the code.",
+   "The relationship between Cryspen and CE Labs is not documented on the repo page.",
+   "Exact libcrux revision currently in NSS and OpenSSH."
+  ]
+ },
+ {
+  "system": "libcrux ML-DSA (Cryspen / CE Labs; hax + F*)",
+  "category": "Formally verified PQ implementation (Rust)",
+  "status_2026": "Active. Latest crate libcrux-ml-dsa 0.0.9 (13 May 2026). Advisory GHSA-fhvh-vw7h-9xf3 (19 May 2026): the AVX2 use_hint in verification mishandled an edge case, fixed in 0.0.9. Symbolic Software (17 Feb 2026) reported 3 issues: (1) the verifier z-norm bound used 2*gamma1-beta instead of gamma1-beta, making the check dead code (fixed PR #1347, 4 Mar 2026). (2) Hint deserialization overflow check off by one row, enabling malleability and breaking SUF-CMA (fixed PR #1348, 4 Mar 2026). (3) The F* spec i16_mul_32extended in Spec.Intrinsics.fsti ignores its second argument while its lemmas are admitted axioms, so the AVX2 intrinsic axioms are false and the 9 AVX2 VERIFIED_MODULES proofs are unsound (no fix reported in the post).",
+  "algorithms": "ML-DSA-44/65/87",
+  "functional_correctness_evidence": "Per the crate: portable and AVX2 field arithmetic, NTT, and serialization verified with hax/F*. Findings 1 and 2 were in unverified/admitted generic modules. Finding 3 undermines the AVX2 proof soundness.",
+  "constant_time_evidence": "Not formally verified (best-effort, as for libcrux generally)",
+  "memory_safety_evidence": "Safe Rust plus panic-freedom proofs for the verified modules",
+  "platforms_aarch64": "No evidence of NEON verification",
+  "standards_validation": "No CMVP or CAVP certificate found",
+  "deployment": "Rust crate. No major deployment identified.",
+  "maintainer": "Cryspen / CE Labs",
+  "independent_audit": "Symbolic Software public findings (Feb 2026)",
+  "sources": [
+   "https://lib.rs/crates/libcrux-ml-dsa",
+   "https://advisories.gitlab.com/cargo/libcrux-ml-dsa/GHSA-fhvh-vw7h-9xf3/",
+   "https://symbolic.software/blog/2026-02-17-ce-labs-mldsa/"
+  ],
+  "uncertain": [
+   "Whether the F* spec unsoundness (finding 3) has since been fixed.",
+   "Whether the NEON ML-DSA backend has any proofs."
+  ]
+ },
+ {
+  "system": "libjade / Formosa Crypto (Jasmin + EasyCrypt) ML-KEM and ML-DSA",
+  "category": "Formally verified PQ implementation (Jasmin assembly-level language)",
+  "status_2026": "Active research and engineering. formosa-libjade main branch has about 2,751 commits and no tagged releases. Jasmin compiler release 2026.03.0 (9 Mar 2026), with minor releases in April and July 2026.",
+  "algorithms": "ML-KEM-512/768/1024, ML-DSA-44/65/87, SHA-3/SHAKE",
+  "functional_correctness_evidence": "EasyCrypt proofs of functional correctness (equivalence to spec) and safety for each parameter set. Prior work: Crypto 2024 (ePrint 2024/843) proved reference and AVX2 Jasmin ML-KEM equivalent to the EasyCrypt spec, plus IND-CCA of the spec. S&P 2025 / PQShield verified AVX2 rejection sampling. ePrint 2025/1607 combines deductive and circuit-based reasoning in EasyCrypt for the first verified ML-KEM with performance matching the fastest unverified x86-64 code. arXiv 2511.11292 covers KEM-IND-CCA-preserving compilation of Jasmin ML-KEM.",
+  "constant_time_evidence": "CT and speculative constant-time (SCT, selSLH profile 'sct') are checked by the jasmin-ct type checker in CI. The repo marks this as 'checked', not EasyCrypt-proven. The Jasmin compiler is proven (Coq) to preserve CT.",
+  "memory_safety_evidence": "Safety is proved in EasyCrypt. Jasmin has a safety checker. Valgrind memcheck runs in CI.",
+  "platforms_aarch64": "No. libjade targets x86-64 AVX2 only (System V AMD64, ELF). Jasmin's ARM backend is ARMv7-M (Cortex-M4) and is described as immature (TCHES). No AArch64 backend.",
+  "standards_validation": "No CMVP or CAVP certificate. KATs run in CI.",
+  "deployment": "Research and library use. No major production deployment identified.",
+  "maintainer": "Formosa Crypto (MPI-SP, INRIA, IMDEA, Universidade do Minho/INESC TEC, et al.)",
+  "key_formats": "FIPS 203/204 encodings",
+  "envelope_or_protocol": "Provable security: ML-KEM IND-CCA (ROM, 768/1024). ML-DSA EUF-CMA (ROM, hedged signing with leakage). ProvSec link to the implementation is 'functional' (no explicit reduction transfer).",
+  "sources": [
+   "https://github.com/formosa-crypto/formosa-libjade",
+   "https://formosa-crypto.org/projects/",
+   "https://eprint.iacr.org/2024/843",
+   "https://artifacts.iacr.org/crypto/2024/a3/readme.html",
+   "https://eprint.iacr.org/2025/1607",
+   "https://arxiv.org/pdf/2511.11292",
+   "https://pqshield.com/formally-verifying-avx2-rejection-sampling-for-ml-kem/",
+   "https://pqca.org/blog/2025/post-quantum-cryptography-alliance-one-year-anniversary/"
+  ],
+  "uncertain": [
+   "Whether ML-KEM-512 security is proven (the repo lists 768 and 1024 for IND-CCA).",
+   "Whether any ARM ML-KEM Jasmin proof is merged into libjade."
+  ]
+ },
+ {
+  "system": "HACL* / hacl-packages (Project Everest, F*/Low*/Vale)",
+  "category": "Formally verified classical crypto library; PQ only via libcrux",
+  "status_2026": "HACL* is in maintenance mode: 'will not receive new features or undergo major evolutions'. The HACL* repo lists no ML-KEM, Kyber or ML-DSA. PQ moved to libcrux (Rust/hax), whose C output is generated via Charon/Eurydice/KaRaMeL.",
+  "algorithms": "Curve25519, Ed25519, AES-GCM, ChaCha20, Poly1305, SHA-2, SHA-3, HMAC, HKDF (no PQ)",
+  "functional_correctness_evidence": "F*/Low* proofs of functional correctness against high-level specs. Vale proofs for x86-64 assembly.",
+  "constant_time_evidence": "Secret independence proven via F* secret-integer typing (timing side channels only)",
+  "memory_safety_evidence": "Low* memory safety proven",
+  "platforms_aarch64": "Portable C and Wasm. Vale assembly is x86-64 focused. No AArch64 PQ.",
+  "standards_validation": "None for PQ",
+  "deployment": "Classical primitives in Firefox NSS, Linux kernel, Tezos, etc. (not re-verified here)",
+  "maintainer": "Inria / Microsoft Research / Cryspen (hacl-star org)",
+  "sources": [
+   "https://github.com/hacl-star/hacl-star",
+   "https://github.com/cryspen/libcrux"
+  ],
+  "uncertain": [
+   "Whether hacl-packages still distributes libcrux-derived ML-KEM C code."
+  ]
+ },
+ {
+  "system": "Fiat-Cryptography",
+  "category": "Verified code generator (classical field arithmetic, no PQ)",
+  "status_2026": "Active. Requires Coq/Rocq 9.0+. No ML-KEM/ML-DSA support.",
+  "algorithms": "Prime-field arithmetic (Curve25519, P-256, Poly1305 field, etc.)",
+  "functional_correctness_evidence": "Coq proofs of correct-by-construction synthesis. Per the README, only the Bedrock2 backend's internal AST is proven correct ('none of the other backends have any proofs'). C output is not verified for post-compilation integer sizes.",
+  "constant_time_evidence": "Straight-line generated code with no secret-dependent branches by construction. The README makes no formal CT claim.",
+  "memory_safety_evidence": "Through Bedrock2 only",
+  "platforms_aarch64": "Portable output. The fiat-amd64 folder exists but is undocumented in the README.",
+  "standards_validation": "Tested against BoringSSL test suites (C) and Dalek (Rust)",
+  "deployment": "BoringSSL, Zig std (P-256), Go (externally maintained), Dalek",
+  "maintainer": "MIT PLV",
+  "sources": [
+   "https://github.com/mit-plv/fiat-crypto"
+  ],
+  "uncertain": [
+   "Assembly equivalence-checking (CryptOpt) status, which was not verified from primary sources here."
+  ]
+ },
+ {
+  "system": "CryptoLine-verified NTT multiplications (Hwang et al., TCHES 2022)",
+  "category": "Formally verified PQ kernels (research)",
+  "status_2026": "Research artifact. CryptoLine (fmlab-iis) is also used inside later EasyCrypt/Jasmin work.",
+  "algorithms": "NTT-based polynomial multiplication for Kyber, SABER, NTRU",
+  "functional_correctness_evidence": "CryptoLine (algebraic plus SMT) verification of 6 multiplication instances, including range properties",
+  "constant_time_evidence": "Not addressed",
+  "platforms_aarch64": "No. Targets are AVX2 (x86-64) and pqm4 Cortex-M4 (ARMv7E-M), not AArch64.",
+  "standards_validation": "None",
+  "sources": [
+   "https://tches.iacr.org/index.php/TCHES/article/view/9838",
+   "https://artifacts.iacr.org/tches/2022/a20/readme.html"
+  ],
+  "uncertain": [
+   "Covers round-3 Kyber kernels, not full FIPS 203 ML-KEM."
+  ]
+ },
+ {
+  "system": "AWS-LC (incl. AWS-LC FIPS 3.x / 4.x modules)",
+  "category": "Production PQ library / FIPS 140-3 validated module",
+  "maintainer": "Amazon Web Services",
+  "status_2026": "Active. Two FIPS 140-3 L1 certificates cover PQC: #5298 'AWS-LC 3 Cryptographic Module (dynamic)' (validated 2026-06-03, sunset 2031-06-02, ML-KEM only) and #5595 'AWS-LC 4 Cryptographic Module (dynamic)' (validated 2026-11-19, sunset 2031-11-18, ML-KEM + ML-DSA). Secondary sources report #5596 as the static AWS-LC 4 counterpart.",
+  "algorithms": "ML-KEM-512/768/1024, ML-DSA-44/65/87 (inside FIPS 4.0 boundary), plus classical suite; aws-lc-rs v1.18.0 stabilised ML-DSA APIs on FIPS 4.0.",
+  "functional_correctness_evidence": "ML-KEM is integrated from PQCP mlkem-native: C code proved memory/type safe with CBMC (AWS HCSS 2026 deck: 191 CBMC proofs), hand-written AArch64 assembly proved functionally correct in HOL Light via s2n-bignum (36 HOL Light proofs; post-hoc proofs on final object code). Self-reported by AWS.",
+  "constant_time_evidence": "HOL Light proofs for mlkem-native AArch64 assembly reported to cover constant-time properties (AWS HCSS 2026 slides).",
+  "standards_validation": "CMVP #5298 (2026-06-03): ML-KEM KeyGen/EncapDecap under CAVP A6176-A6180, A6184, A6278, A6279; no ML-DSA/SLH-DSA. CMVP #5595 (2026-11-19): ML-KEM KeyGen/EncapDecap and ML-DSA KeyGen/SigGen/SigVer under CAVP A7855, A7862, A7865, A7871, A7872, A7874, A7875, A7876; SLH-DSA not listed.",
+  "platforms_aarch64": "Yes: SLOTHY-superoptimised, HOL Light-verified AArch64 ML-KEM assembly; AWS reports 2.08x-2.78x speedup on Graviton (self-reported).",
+  "hybrid_construction": "X25519MLKEM768 used in s2n-tls/AWS endpoints (AWS KMS/ACM/Secrets Manager ML-KEM PQ TLS).",
+  "envelope_or_protocol": "TLS via s2n-tls / aws-lc-rs / rustls provider",
+  "independent_audit": "Not established from sources consulted.",
+  "memory_safety_evidence": "CBMC memory-safety proofs for mlkem-native C code.",
+  "key_formats": "Not verified in this pass.",
+  "deployment": "AWS service endpoints (KMS, ACM, Secrets Manager) offer ML-KEM hybrid TLS.",
+  "sources": [
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5298",
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5595",
+   "https://aws.amazon.com/blogs/security/aws-lc-fips-3-0-first-cryptographic-library-to-include-ml-kem-in-fips-140-3-validation",
+   "https://aws.amazon.com/blogs/security/ml-kem-post-quantum-tls-now-supported-in-aws-kms-acm-and-secrets-manager",
+   "https://www.sos-vo.org/system/files/2026-05/hcss2026-dkostic%20%281%29.pdf",
+   "https://archive.org/details/oscw-2026-dusan-kostic-aws-lc-deploying-formally-verified-pq-crypto-at-scale",
+   "https://github.com/aws/aws-lc-rs/releases"
+  ],
+  "uncertain": [
+   "Static AWS-LC 4 certificate #5596: reported by secondary sources (crypto-profile), not fetched from NIST.",
+   "Whether ML-DSA in AWS-LC is from mldsa-native and whether it carries formal proofs.",
+   "Wycheproof ML-KEM/ML-DSA coverage in AWS-LC test suite not confirmed.",
+   "X-Wing / composite ML-DSA support in AWS-LC not confirmed."
+  ]
+ },
+ {
+  "system": "Go standard library crypto/mlkem, crypto/mldsa + Go Cryptographic Module (FIPS 140-3)",
+  "category": "Production PQ library / FIPS 140-3 validated module",
+  "maintainer": "Go team (Google) / Geomys LLC (CMVP vendor)",
+  "status_2026": "Active. Go Cryptographic Module v1.0.0: CMVP #5247 (initial 2026-04-27, update 2026-07-07, sunset 2031-04-26, L1). Go Cryptographic Module v1.26.0: CMVP #5581 (initial 2026-11-13, update 2026-11-20, sunset 2031-11-12, L1). Public crypto/mldsa package present in Go 1.27 (pkg.go.dev shows go1.27.4).",
+  "algorithms": "crypto/mlkem: ML-KEM-768 and ML-KEM-1024 (ML-KEM-512 not exposed). crypto/mldsa: ML-DSA-44/65/87 (requires FIPS module v1.26.0+). crypto/tls: X25519MLKEM768 hybrid.",
+  "functional_correctness_evidence": "Wycheproof ML-KEM keygen/encaps/decaps vectors run in stdlib tests (mlkem_wycheproof_test.go). No formal proofs found.",
+  "constant_time_evidence": "No published formal CT verification found.",
+  "standards_validation": "CMVP #5247: ML-KEM KeyGen/EncapDecap listed under CAVP A6650 and A8668; no ML-DSA/SLH-DSA. CMVP #5581: ML-KEM KeyGen/EncapDecap and ML-DSA KeyGen/SigGen/SigVer under CAVP A8028; no SLH-DSA. Entropy source ESV #E318 / CAVP A7715 in v1.26.0. Wycheproof ML-KEM tests in tree.",
+  "platforms_aarch64": "Not verified (no source found on ML-KEM/ML-DSA arm64 assembly).",
+  "hybrid_construction": "X25519MLKEM768 in crypto/tls; Go states FIPS-compliant PQ TLS via X25519MLKEM768 with the validated module.",
+  "envelope_or_protocol": "crypto/tls (TLS 1.3); crypto/x509 ML-DSA in Go 1.27 (secondary source).",
+  "independent_audit": "Not established from sources consulted.",
+  "memory_safety_evidence": "Memory-safe language (Go).",
+  "key_formats": "64-byte seed decapsulation keys for ML-KEM (pkg docs).",
+  "deployment": "Default in Go toolchain; GOFIPS140 setting selects module version.",
+  "sources": [
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5247",
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5581",
+   "https://go.dev/doc/security/fips140",
+   "https://go.dev/blog/fips140",
+   "https://pkg.go.dev/crypto/mlkem",
+   "https://pkg.go.dev/crypto/mldsa",
+   "https://github.com/golang/go/issues/77626",
+   "https://tip.golang.org/src/crypto/mlkem/mlkem_wycheproof_test.go"
+  ],
+  "uncertain": [
+   "aarch64-specific ML-KEM/ML-DSA optimisation in Go not confirmed.",
+   "Go 1.27 ML-DSA in TLS/X.509 sourced from secondary news only.",
+   "Why CMVP #5247 lists both A6650 and A8668 not explained."
+  ]
+ },
+ {
+  "system": "OpenSSL 3.5+ (default provider + FIPS Provider 3.5.9)",
+  "category": "Production PQ library / FIPS 140-3 validated module",
+  "maintainer": "OpenSSL Corporation / OpenSSL Foundation",
+  "status_2026": "Active. OpenSSL 3.5 (LTS, April 2025) added ML-KEM, ML-DSA, SLH-DSA. OpenSSL FIPS Provider 3.5.9: CMVP #5586, initial 2026-11-13, updates 2026-11-20 and 2026-11-25, sunset 2031-11-12, L1.",
+  "algorithms": "ML-KEM-512/768/1024, ML-DSA-44/65/87, SLH-DSA (all parameter sets), hybrid MLX KEMs (X25519MLKEM768, X448MLKEM1024, SecP256r1MLKEM768, SecP384r1MLKEM1024).",
+  "functional_correctness_evidence": "Wycheproof ML-DSA vectors (6 JSON files) converted into OpenSSL test data (mldsa_wycheproof_parse.py). No formal proofs found.",
+  "constant_time_evidence": "No published formal CT verification found.",
+  "standards_validation": "CMVP #5586: ML-KEM KeyGen/EncapDecap, ML-DSA KeyGen/SigGen/SigVer, SLH-DSA KeyGen/SigGen/SigVer, all under CAVP A9077. First of the software modules here with SLH-DSA in a CMVP certificate.",
+  "platforms_aarch64": "Not verified for PQ algorithms.",
+  "hybrid_construction": "X25519MLKEM768 and X25519 sent as default TLS 1.3 keyshares since 3.5; hybrid groups per RFC 10024 (ECDHE-MLKEM for TLS 1.3).",
+  "envelope_or_protocol": "TLS 1.3, CMS, X.509",
+  "independent_audit": "Not established for PQ code.",
+  "memory_safety_evidence": "C; no formal memory-safety evidence found.",
+  "key_formats": "Not verified in this pass.",
+  "deployment": "Default in distributions shipping 3.5+.",
+  "sources": [
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5586",
+   "https://openssl-corporation.org/blog/fips-provider-3-5-9-validated-post-quantum-included.html",
+   "https://openssl-library.org/news/openssl-3.5-notes",
+   "https://docs.openssl.org/master/man7/EVP_PKEY-MLX-KEM",
+   "https://helpnetsecurity.com/2025/04/09/openssl-3-5-0-released",
+   "https://datatracker.ietf.org/doc/rfc10024/",
+   "https://cgit-dev.freebsd.org/src/plain/crypto/openssl/test/mldsa_wycheproof_parse.py"
+  ],
+  "uncertain": [
+   "Composite ML-DSA (RFC 10073) and X-Wing support in OpenSSL not confirmed.",
+   "Wycheproof ML-KEM coverage in OpenSSL not confirmed.",
+   "aarch64 PQ assembly not confirmed."
+  ]
+ },
+ {
+  "system": "BoringSSL / BoringCrypto",
+  "category": "Production PQ library / FIPS 140-3 validated module",
+  "maintainer": "Google",
+  "status_2026": "Active library with ML-KEM and ML-DSA (under crypto/fipsmodule/mldsa, libssl ML-DSA support). BoringCrypto FIPS 140-3 certificates #5244 (2026-04-18, sunset 2031-04-17) and #5296 (2026-06-02, sunset 2030-01-26, CAVP A4687) contain no ML-KEM/ML-DSA/SLH-DSA in approved list. Vendor Android 15 BoringCrypto certs #5520 (Motorola), #5530 (Samsung) exist.",
+  "algorithms": "ML-KEM-768/1024 (512 deliberately not implemented), ML-DSA-44/65/87 (header defines 65/87 sizes), X25519MLKEM768 in TLS.",
+  "functional_correctness_evidence": "ML-KEM test includes Wycheproof utilities (mlkem_test.cc). No formal proofs found for PQ code.",
+  "constant_time_evidence": "No published formal CT verification found.",
+  "standards_validation": "CMVP #5296 / #5244: no PQ algorithms approved. BoringSSL FIPS.md lists newer submissions as 'Review Pending at NIST' (page unavailable during research: HTTP 503).",
+  "platforms_aarch64": "Not verified for PQ algorithms.",
+  "hybrid_construction": "X25519MLKEM768 implemented for TLS (commit 7fb4d3da).",
+  "envelope_or_protocol": "TLS 1.3 (Chrome, Android, Google services)",
+  "independent_audit": "Not established.",
+  "memory_safety_evidence": "C/C++; Rust bindings (bssl-crypto) expose ML-DSA-65.",
+  "key_formats": "OIDs/NIDs added for ML-DSA-44/65/87 and ML-KEM-768/1024.",
+  "deployment": "Chrome, Android, Google fleet.",
+  "sources": [
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5296",
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5244",
+   "https://cloud.google.com/security/compliance/fips-140-validated",
+   "https://boringssl.googlesource.com/boringssl/+/master/crypto/fipsmodule/FIPS.md",
+   "https://boringssl.googlesource.com/boringssl/+/ae3684469b0499b4c7771218af4dac3092f4b34a",
+   "https://boringssl.googlesource.com/boringssl/+/4a3cda40b965bbda7cebf86e35c1ed6890ebcc34",
+   "https://boringssl.googlesource.com/boringssl/+/7fb4d3da5082225c7180267e9daad291887ce982",
+   "https://boringssl.googlesource.com/boringssl.git/+/refs/heads/fips-20260721/crypto/mlkem/mlkem_test.cc"
+  ],
+  "uncertain": [
+   "CAVP certificate numbers for BoringCrypto ML-KEM/ML-DSA submissions (FIPS.md unreachable).",
+   "SLH-DSA, X-Wing, composite ML-DSA support in BoringSSL not confirmed.",
+   "aarch64 PQ optimisation not confirmed."
+  ]
+ },
+ {
+  "system": "Microsoft SymCrypt",
+  "category": "Production PQ library / FIPS 140-3 validated module",
+  "maintainer": "Microsoft",
+  "status_2026": "Active; latest changelog version 103.13.0. FIPS 140-3 cert #5313 (validated 2026-06-05, sunset 2031-06-04, L1, CAVP A6701) does NOT list ML-KEM or ML-DSA as approved.",
+  "algorithms": "ML-KEM (final FIPS 203, since 103.5.0), ML-DSA (103.7.0; External Mu 103.9.0), LMS, XMSS/XMSS^MT, Composite ML-KEM (103.11.0; seed expansion 103.12.1), Composite ML-DSA (103.12.0), Rust ML-KEM implementation (103.13.0). SLH-DSA not in changelog.",
+  "functional_correctness_evidence": "No formal verification entries in changelog. FIPS CAST for ML-DSA, PCTs for ML-KEM/ML-DSA keygen (103.9.1).",
+  "constant_time_evidence": "No published formal CT verification found.",
+  "standards_validation": "CMVP #5313: approved algorithms all under CAVP A6701; ML-KEM/ML-DSA absent from approved list (secondary source places them in non-approved table).",
+  "platforms_aarch64": "ARM64 supported (FIPS integrity on ARM64 since 101.0.0, ARM64 asm on macOS 103.10.1); PQ-specific ARM64 optimisation not confirmed.",
+  "hybrid_construction": "Composite ML-KEM and Composite ML-DSA implementations present.",
+  "envelope_or_protocol": "Windows CNG / TLS (Schannel); HPKE in SymCrypt_plus (103.13.0).",
+  "independent_audit": "Not established.",
+  "memory_safety_evidence": "C core; Rust ML-KEM added in 103.13.0. XMSS^MT heap overflow fixed in 103.11.0.",
+  "key_formats": "Not verified.",
+  "deployment": "Windows CNG exposes ML-KEM and ML-DSA.",
+  "sources": [
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5313",
+   "https://github.com/microsoft/SymCrypt/blob/main/CHANGELOG.md",
+   "https://learn.microsoft.com/en-us/windows/security/operating-system-security/system-security/cryptography-certificate-mgmt",
+   "https://techcommunity.microsoft.com/blog/microsoft-security-blog/microsofts-quantum-resistant-cryptography-is-here/4238780"
+  ],
+  "uncertain": [
+   "CAVP certificates for SymCrypt ML-KEM/ML-DSA not located.",
+   "Which composite draft/RFC version SymCrypt composite ML-DSA tracks.",
+   "Wycheproof coverage not confirmed."
+  ]
+ },
+ {
+  "system": "wolfSSL / wolfCrypt (FIPS)",
+  "category": "Production PQ library / FIPS 140-3 module (PQ in progress)",
+  "maintainer": "wolfSSL Inc.",
+  "status_2026": "PQ algorithms hold CAVP certificate A8437 (announced 2026-06-03; wolfSSL bundle v7.0.0). Existing FIPS 140-3 certs #4718 and #5041 predate PQC. PQ FIPS 140-3 module described by vendor as 'in progress'/'near-term submission'; no PQ CMVP certificate found.",
+  "algorithms": "ML-KEM, ML-DSA (hedged/deterministic, pure/preHash, internal/external mu), SLH-DSA, LMS (verify only in CAVP), XMSS (vendor-affirmed), SHA2/SHA3/SHAKE, SHA2-512 Hash DRBG; hybrid ML-KEM TLS groups.",
+  "functional_correctness_evidence": "CAVP A8437 ACVP testing only; no formal proofs found.",
+  "constant_time_evidence": "No published formal CT verification found.",
+  "standards_validation": "CAVP A8437 (ML-KEM, ML-DSA, SLH-DSA, LMS verify). CMVP: #4718, #5041 without PQ. No PQ CMVP certificate as of research.",
+  "platforms_aarch64": "Not verified.",
+  "hybrid_construction": "Hybrid ML-KEM options referenced by vendor; exact groups not verified.",
+  "envelope_or_protocol": "TLS 1.3 (wolfSSL)",
+  "independent_audit": "Not established.",
+  "memory_safety_evidence": "C; none found.",
+  "key_formats": "Not verified.",
+  "deployment": "Embedded/enterprise; satellite crypto module listed as Implementation Under Test 2026-07-06 (vendor PR).",
+  "sources": [
+   "https://www.wolfssl.com/wolfcrypt-is-quantum-safe-and-has-a-fips-140-3-cavp-cert/",
+   "https://www.wolfssl.com/wolfcrypt-fips-140-3-post-quantum-certificate/",
+   "https://www.wolfssl.com/products/wolfcrypt-post-quantum/",
+   "https://www.prweb.com/releases/wolfssl-advances-post-quantum-encryption-and-fips-140-3-across-embedded-and-enterprise-systems-to-facilitate-cnsa-2-0-compliance-302840890.html"
+  ],
+  "uncertain": [
+   "CAVP A8437 not fetched from NIST directly.",
+   "PQ CMVP submission/MIP status not verified on NIST lists.",
+   "aarch64 PQ assembly, Wycheproof coverage, X-Wing/composite support not confirmed."
+  ]
+ },
+ {
+  "system": "Bouncy Castle (Java / BC-FJA FIPS)",
+  "category": "Production PQ library / FIPS 140-3 module (PQ not in cert)",
+  "maintainer": "Legion of the Bouncy Castle / Keyfactor",
+  "status_2026": "General release line 1.8x active (1.83 released 2025-11-27; 1.84 and 1.85 announced). BC-FJA FIPS 140-3 cert #4943 (initial 2025-01-17, updates 2025-11-14 and 2026-11-10, sunset 2030-01-16, L1, CAVP A4270) lists no ML-KEM/ML-DSA/SLH-DSA. PQ FIPS certification stated as planned for BC-FJA 2.2.",
+  "algorithms": "ML-KEM, ML-DSA, SLH-DSA, composite ML-DSA signatures (supported since 1.83), BCJSSE ML-KEM-only and hybrid ML-KEM TLS groups (1.81), ML-DSA in TLS 1.3 per draft-ietf-tls-mldsa (1.82), CRMF/CMP KEM POP.",
+  "functional_correctness_evidence": "No formal proofs found.",
+  "constant_time_evidence": "No published formal CT verification found.",
+  "standards_validation": "CMVP #4943: no PQ algorithms. PQ CAVP certificates not located.",
+  "platforms_aarch64": "JVM; not applicable/not verified.",
+  "hybrid_construction": "Composite ML-DSA (IETF LAMPS draft, now RFC 10073 published Nov 2026); hybrid ML-KEM/ECDHE in BCJSSE.",
+  "envelope_or_protocol": "TLS (BCJSSE), CMS, X.509, CMP/CRMF",
+  "independent_audit": "Not established.",
+  "memory_safety_evidence": "Memory-safe language (Java).",
+  "key_formats": "Algorithm identifiers per RFC 9935 (ML-KEM) / RFC 9881 (ML-DSA) per Keyfactor docs.",
+  "deployment": "Wide Java ecosystem.",
+  "sources": [
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4943",
+   "https://www.bouncycastle.org/resources/bouncy-castle-java-fips-2-1-0-hardware-acceleration-with-intel-fips-140-3-certification/",
+   "https://www.bouncycastle.org/resources/new-release-composite-signatures_unsigned-certificates_and_crmf-cmp-challenge-response",
+   "https://www.bouncycastle.org/resources/bouncy-castle-releases-java-1-81-and-c-net-2-6-1/",
+   "https://www.bouncycastle.org/resources/new-releases-bouncy-castle-java-1-82-and-bouncy-castle-java-lts-2-73-9/",
+   "https://docs.keyfactor.com/bouncycastle/latest/interoperability",
+   "https://datatracker.ietf.org/doc/draft-ietf-lamps-pq-composite-sigs/"
+  ],
+  "uncertain": [
+   "Which composite draft revision BC tracks vs final RFC 10073 OIDs.",
+   "BC-FJA 2.2 PQ submission status on CMVP MIP list.",
+   "Wycheproof usage for PQ in BC.",
+   "1.84/1.85 PQ-specific changes not read."
+  ]
+ },
+ {
+  "system": "liboqs / Open Quantum Safe",
+  "category": "Research/prototyping PQ library (not FIPS validated)",
+  "maintainer": "Open Quantum Safe (Linux Foundation PQCA)",
+  "status_2026": "Active. 0.16.0 released 2026-07-09 (latest stable); 0.17.0-rc1 2026-12-01. Not a FIPS module; README positions it for prototyping/experimentation.",
+  "algorithms": "ML-KEM (mlkem-native default; v1.2.0 in 0.16, v2.0.0 in 0.17-rc1), ML-DSA (mldsa-native default since 0.16; ext-mu IDs in 0.17-rc1), SLH-DSA (from slhdsa-c, 0.15), FrodoKEM, HQC, Classic McEliece (off by default in 0.17, removal 0.18), NTRU, sntrup, Falcon, MAYO, UOV, SNOVA, CROSS, MQOM, SQIsign/SDitH/QR-UOV/FAEST (0.17-rc1). Dilithium removed 0.15, SPHINCS+ removed 0.16.",
+  "functional_correctness_evidence": "Inherits mlkem-native proofs (CBMC for C; HOL Light for AArch64/x86 assembly). Issue #2721: AVX2 ML-DSA verifier in 0.12.0-0.15.0 accepted non-conforming signatures and rejected a valid one; not reproducible in 0.16.0 after mldsa-native switch.",
+  "constant_time_evidence": "mlkem-native HOL Light proofs cover CT for assembly; CVE-2025-52473 (HQC secret-dependent branch, fixed 0.14.0); FrodoKEM CT barrier added 0.16.0.",
+  "standards_validation": "No CAVP/CMVP. Multiple memory-safety fixes in 0.16/0.17 (XMSS OOB read, CROSS underflow, SLH-DSA OOB read, SHA-256 OOB write).",
+  "platforms_aarch64": "Yes via mlkem-native AArch64 (verified) assembly; mldsa-native AArch64 not verified in this pass.",
+  "hybrid_construction": "Hybrids provided via oqs-provider (OpenSSL 3) rather than core liboqs.",
+  "envelope_or_protocol": "Library; protocol integration via oqs-provider, OQS-OpenSSH.",
+  "independent_audit": "Not established.",
+  "memory_safety_evidence": "C; repeated OOB fixes in 2026 releases.",
+  "key_formats": "Not verified.",
+  "deployment": "Research, prototypes, wrappers (liboqs-go, LibOQS.NET).",
+  "sources": [
+   "https://github.com/open-quantum-safe/liboqs/releases",
+   "https://github.com/open-quantum-safe/liboqs/releases/tag/0.15.0",
+   "https://github.com/open-quantum-safe/liboqs/issues/2721",
+   "https://lkml.iu.edu/2511.3/04213.html"
+  ],
+  "uncertain": [
+   "Formal verification status of mldsa-native v2.0.0.",
+   "Wycheproof usage in liboqs CI."
+  ]
+ },
+ {
+  "system": "PQClean",
+  "category": "Reference/clean C implementations (retired)",
+  "maintainer": "PQClean team (Thom Wiggers et al.)",
+  "status_2026": "Retired. Retirement announced on NIST pqc-forum 2026-01-09; GitHub repository archived read-only 2026-08-04. README directs users to PQ Code Package (mlkem-native, mldsa-native, slhdsa-c) and liboqs. RustSec advisories (June 2026, e.g. RUSTSEC-2026-0160..0167) mark pqcrypto-* crates unmaintained.",
+  "algorithms": "Historical: ML-KEM, ML-DSA, SLH-DSA, Falcon, HQC, Classic McEliece etc. No further patches.",
+  "functional_correctness_evidence": "None ongoing; no formal proofs.",
+  "constant_time_evidence": "None ongoing.",
+  "standards_validation": "None (no CAVP/CMVP).",
+  "platforms_aarch64": "Some aarch64 implementations historically; no maintenance.",
+  "hybrid_construction": "None.",
+  "independent_audit": "None.",
+  "memory_safety_evidence": "None; unmaintained.",
+  "deployment": "Should be migrated away from per maintainers.",
+  "sources": [
+   "https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/Z30-l8mTNRU",
+   "https://github.com/PQClean/PQClean",
+   "https://rustsec.org/advisories/RUSTSEC-2026-0164",
+   "https://rustsec.org/advisories/RUSTSEC-2026-0161"
+  ],
+  "uncertain": [
+   "Date of final commit."
+  ]
+ },
+ {
+  "system": "Cloudflare CIRCL",
+  "category": "Production PQ library (Go, not FIPS validated)",
+  "maintainer": "Cloudflare",
+  "status_2026": "Active; README marks library 'as-is' and partly experimental; no FIPS validation claimed. Version v1.6.x referenced in README citation text.",
+  "algorithms": "ML-KEM-512/768/1024, X-Wing (draft-connolly-cfrg-xwing-kem), Kyber, FrodoKEM-640-SHAKE, CSIDH, SIDH/SIKE (marked insecure/deprecated), ML-DSA-44/65/87, SLH-DSA (12 parameter sets, pure and pre-hash), Dilithium.",
+  "functional_correctness_evidence": "No formal proofs or audit cited in README.",
+  "constant_time_evidence": "None published.",
+  "standards_validation": "No CAVP/CMVP.",
+  "platforms_aarch64": "Not verified.",
+  "hybrid_construction": "X-Wing KEM (X25519 + ML-KEM-768; draft-connolly-cfrg-xwing-kem-11, Sept 2026, still draft). Cloudflare edge serves hybrid ML-KEM to >60% of human TLS traffic (Cloudflare blog).",
+  "envelope_or_protocol": "Primitives library; used in Cloudflare's Go stack.",
+  "independent_audit": "Not mentioned.",
+  "memory_safety_evidence": "Memory-safe language (Go).",
+  "deployment": "Cloudflare internal; open source.",
+  "sources": [
+   "https://github.com/cloudflare/circl",
+   "https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-support/index.md",
+   "https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/",
+   "https://blog.cloudflare.com/ml-dsa-will-have-to-do/"
+  ],
+  "uncertain": [
+   "Latest CIRCL release tag/date (GitHub Releases section empty in fetch).",
+   "Wycheproof coverage, aarch64 assembly for PQ.",
+   "Composite ML-DSA support."
+  ]
+ },
+ {
+  "system": "RustCrypto ml-kem / ml-dsa / x-wing",
+  "category": "Pure-Rust PQ crates (not FIPS validated)",
+  "maintainer": "RustCrypto project",
+  "status_2026": "Active. ml-kem 0.3.x (0.3.0 2026-04-28, 0.3.2 2026-05-10; crates.io shows 0.3.4). ml-dsa 0.1.x (0.1.1 2026-06-05; 0.1.2 referenced). x-wing crate in RustCrypto/KEMs. ml-dsa docs state 'never been independently audited'.",
+  "algorithms": "ML-KEM-512/768/1024, ML-DSA-44/65/87, X-Wing hybrid KEM; also frodo-kem, hqc-kem, sntrup-kem, dhkem in KEMs repo.",
+  "functional_correctness_evidence": "ml-kem 0.3.0 changelog reportedly adds Wycheproof validation and encapsulation/expanded-decapsulation key validation fixes. No formal proofs. IACR eprint 2026/915 profiles execution-time/microarchitectural behaviour of RustCrypto.",
+  "constant_time_evidence": "Three moderate ML-DSA advisories in Jan 2026 incl. a timing side-channel fixed in rc.3 (reported in a GitHub issue; not verified on RustSec).",
+  "standards_validation": "No CAVP/CMVP. Wycheproof vectors used in ml-kem (per changelog, secondary).",
+  "platforms_aarch64": "Not verified (pure Rust; no asm).",
+  "hybrid_construction": "x-wing crate (draft-connolly-cfrg-xwing-kem).",
+  "envelope_or_protocol": "Primitives only.",
+  "independent_audit": "None (ml-dsa docs explicit warning).",
+  "memory_safety_evidence": "Memory-safe language (Rust).",
+  "deployment": "Used as replacement for deprecated pqcrypto-* (PQClean wrappers).",
+  "sources": [
+   "https://github.com/RustCrypto/KEMs",
+   "https://crates.io/crates/ml-kem",
+   "https://docs.rs/crate/ml-kem/latest",
+   "https://docs.rs/ml-dsa/",
+   "https://lib.rs/crates/ml-dsa",
+   "https://eprint.iacr.org/2026/915.pdf"
+  ],
+  "uncertain": [
+   "Exact current versions (ml-kem 0.3.4, ml-dsa 0.1.2) and dates.",
+   "ML-DSA advisory IDs and the Wycheproof claim come from secondary GitHub sources."
+  ]
+ },
+ {
+  "system": "HPKE with PQ/PQ-T KEMs (draft-ietf-hpke-pq)",
+  "category": "Hybrid PQ envelope primitive (KEM+KDF+AEAD)",
+  "status_2026": "WG Internet-Draft draft-ietf-hpke-pq-05 (2026-07-06, expires 2027-01-07); IESG state 'I-D Exists'; not an RFC as of late 2026. Base HPKE is RFC 9180.",
+  "algorithms": "Pure ML-KEM-512/768/1024; hybrids MLKEM768-X25519 (=X-Wing), MLKEM768-P256, MLKEM1024-P384; also SHAKE128/256 and TurboSHAKE single-stage KDFs; AEAD per RFC 9180 (AES-128/256-GCM, ChaCha20-Poly1305). Highest hybrid category: ML-KEM-1024 (NIST cat 5) + P-384. No ML-KEM-1024+X448 suite.",
+  "hybrid_construction": "Hybrid KEMs defined by reference to draft-irtf-cfrg-concrete-hybrid-kems / generic interface of draft-irtf-cfrg-hybrid-kems (SHA3-based QSF-style combiner over shared secrets plus traditional ciphertext/public key).",
+  "envelope_or_protocol": "HPKE single-shot / context API (RFC 9180); used by MLS, ECH, age v1.3, COSE/JOSE HPKE drafts.",
+  "functional_correctness_evidence": "Test vectors in the draft; Go 1.26 stdlib crypto/hpke implements MLKEM768X25519, MLKEM768P256, MLKEM1024, MLKEM1024P384; rust-hpke implements X-Wing (issue #126 reports implementations tracking mismatched draft revisions).",
+  "constant_time_evidence": "None specific to the HPKE-PQ layer; depends on underlying ML-KEM/ECDH implementations.",
+  "standards_validation": "No CAVP/CMVP for the HPKE-PQ composition itself. Go issue #78178: X25519 rejected under GODEBUG=fips140=only, so MLKEM768-X25519 unusable in strict FIPS mode; P-256/P-384 hybrids are the FIPS-compatible options.",
+  "deployment": "Go stdlib (1.26), age v1.3+, rust-hpke.",
+  "maintainer": "IETF HPKE WG",
+  "independent_audit": "Base HPKE: 'Analysing the HPKE Standard' (Alwen, Blanchet, Hauck, Kiltz, Lipp, Riepel, Eurocrypt 2021) with CryptoVerif-checked proofs of DHKEM / Auth mode. No equivalent machine-checked proof found for the PQ draft composition.",
+  "key_formats": "Raw concatenated encapsulation keys / ciphertexts per KEM definition.",
+  "platforms_aarch64": "Implementation dependent (Go supports arm64).",
+  "memory_safety_evidence": "Implementation dependent (Go, Rust memory-safe).",
+  "sources": [
+   "https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/",
+   "https://pkg.go.dev/crypto/hpke",
+   "https://github.com/rozbb/rust-hpke/issues/126",
+   "https://github.com/golang/go/issues/78178",
+   "https://eprint.iacr.org/2020/1499"
+  ],
+  "uncertain": [
+   "Authentication model: HPKE Auth/AuthPSK modes rely on DH-based AuthEncap; PQ KEMs in the draft are believed to support Base/PSK only, so sender authentication requires an external signature - not confirmed from draft text in this research.",
+   "Key commitment: RFC 9180 AEADs (GCM, ChaCha20-Poly1305) are not key-committing; no commitment mechanism in the draft confirmed.",
+   "Exact combiner text in -05 not read directly."
+  ]
+ },
+ {
+  "system": "X-Wing KEM (draft-connolly-cfrg-xwing-kem)",
+  "category": "Hybrid PQ KEM combiner",
+  "status_2026": "draft-connolly-cfrg-xwing-kem-11, 2026-09-23, Independent Submission, intended Informational; not an RFC.",
+  "algorithms": "ML-KEM-768 (NIST cat 3) + X25519; SHA3-256 combiner.",
+  "hybrid_construction": "ss = SHA3-256(ss_M || ss_X || ct_X || pk_X || label); omits ML-KEM ciphertext/public key relying on ML-KEM's ciphertext-binding properties.",
+  "envelope_or_protocol": "KEM only; used as HPKE KEM MLKEM768-X25519 and by age v1.3.",
+  "functional_correctness_evidence": "Test vectors in draft; multiple implementations (Go crypto/hpke, rust-hpke, age).",
+  "constant_time_evidence": "Not specified at combiner level.",
+  "standards_validation": "Not a NIST-approved combination (X25519 not FIPS-approved under fips140=only in Go).",
+  "independent_audit": "Security proof: Barbosa, Connolly, Duarte, Kaiser, Schwabe, Varner, Westerbaan, 'X-Wing: The Hybrid KEM You've Been Looking For', IACR CiC vol 1 iss 1 (2024), eprint 2024/039: classical IND-CCA under strong DH in X25519 + SHA3-256 PRF; PQ IND-CCA if ML-KEM-768 IND-CCA. Pen-and-paper reduction.",
+  "maintainer": "D. Connolly, P. Schwabe, B. Westerbaan (authors)",
+  "sources": [
+   "https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/",
+   "https://eprint.iacr.org/2024/039",
+   "https://cic.iacr.org/p/1/1/21/pdf"
+  ],
+  "uncertain": [
+   "Whether a machine-checked (EasyCrypt/CryptoVerif) version of the X-Wing proof exists was not confirmed."
+  ]
+ },
+ {
+  "system": "age v1.3+ (FiloSottile/age, C2SP age spec)",
+  "category": "File encryption",
+  "status_2026": "v1.3.0 released with native PQ recipients; age-encryption.org/pq-warning states v1.4.0 warns on legacy non-PQ keys and switches age-keygen default to PQ. Spec maintained in C2SP (not IETF).",
+  "algorithms": "Recipient stanza mlkem768x25519: HPKE SealBase, KEM MLKEM768-X25519 (X-Wing, per draft-ietf-hpke-pq-03), HKDF-SHA256, ChaCha20-Poly1305; info 'age-encryption.org/mlkem768x25519'. Also tagged hardware-key recipients p256tag and mlkem768p256tag (MLKEM768-P256). Payload: STREAM ChaCha20-Poly1305 64 KiB chunks, key = HKDF-SHA256(file key, 16-byte nonce, 'payload'). Header HMAC-SHA256 keyed by HKDF(file key,'header'). Max category: ML-KEM-768 (cat 3).",
+  "hybrid_construction": "X-Wing (SHA3-256 QSF-style) inside HPKE.",
+  "envelope_or_protocol": "age v1 header (recipient stanzas wrapping 16-byte file key) + STREAM payload.",
+  "functional_correctness_evidence": "Reference Go implementation; C2SP test vectors (age test kit); third-party Rust crate (bundu age-hybrid) claims wire compatibility with Go age 1.3.",
+  "constant_time_evidence": "Inherited from Go crypto (mlkem, x25519). No age-specific CT analysis found.",
+  "standards_validation": "None (no CAVP/CMVP for age).",
+  "deployment": "Go CLI/library; recipients prefix age1pq1..., identities AGE-SECRET-KEY-PQ-1...; recipient strings ~1,950 chars. PQ and classic recipients cannot be mixed in one file.",
+  "maintainer": "Filippo Valsorda",
+  "independent_audit": "No formal (ProVerif/Tamarin/CryptoVerif) analysis of age found.",
+  "key_formats": "Bech32 recipient/identity strings; stanza: encapsulated key 1120 bytes base64, body 32 bytes.",
+  "memory_safety_evidence": "Go (memory-safe).",
+  "platforms_aarch64": "Yes (Go cross-platform).",
+  "sources": [
+   "https://github.com/FiloSottile/age/releases/tag/v1.3.0",
+   "https://github.com/C2SP/C2SP/blob/main/age.md",
+   "https://age-encryption.org/pq-warning",
+   "https://docs.rs/bundu-age-hybrid/latest/age_hybrid/"
+  ],
+  "uncertain": [
+   "Authentication model: no sender authentication or signature; spec claims only non-malleability without file key. Anyone with recipient public key can encrypt.",
+   "Key commitment: ChaCha20-Poly1305 is not key-committing; header HMAC binds header to file key but spec makes no key-commitment claim.",
+   "Exact release dates of v1.3.0 / v1.4.0 not verified."
+  ]
+ },
+ {
+  "system": "rage (str4d/rage, Rust age implementation)",
+  "category": "File encryption",
+  "status_2026": "Native pq recipient/identity merged in PR #632 (maintainer comment in issue #621 dated 2026-12-01), targeted at rage 0.13.0; tagged 0.13.0 release not confirmed.",
+  "algorithms": "Same as age mlkem768x25519 (ML-KEM-768 + X25519 via HPKE, ChaCha20-Poly1305).",
+  "hybrid_construction": "X-Wing via HPKE (as age spec).",
+  "envelope_or_protocol": "age v1 format.",
+  "functional_correctness_evidence": "Interop target is Go age; community draft (issue #598) tested against age CLI v1.3.1.",
+  "constant_time_evidence": "Not documented.",
+  "standards_validation": "None.",
+  "maintainer": "Jack Grigg (str4d)",
+  "memory_safety_evidence": "Rust.",
+  "independent_audit": "None found.",
+  "sources": [
+   "https://github.com/str4d/rage/issues/621",
+   "https://github.com/str4d/rage/pull/632",
+   "https://github.com/str4d/rage/issues/598",
+   "https://age-encryption.org/pq-warning"
+  ],
+  "uncertain": [
+   "rage 0.13.0 publication status and date.",
+   "Which ML-KEM/HPKE crates rage uses and their CT properties."
+  ]
+ },
+ {
+  "system": "OpenPGP PQC - RFC 9980",
+  "category": "Signed+encrypted message / file envelope standard",
+  "status_2026": "RFC 9980, Proposed Standard, June 2026 (from draft-ietf-openpgp-pqc).",
+  "algorithms": "Signatures: ID 30 ML-DSA-65+Ed25519 (MUST), ID 31 ML-DSA-87+Ed448 (SHOULD), IDs 32-34 SLH-DSA-SHAKE-128s/128f/256s (MAY). Encryption: ID 35 ML-KEM-768+X25519 (MUST), ID 36 ML-KEM-1024+X448 (SHOULD; v6 keys only). Symmetric: RFC 9580 SEIPDv2 AEAD (AES-256 OCB/GCM/EAX). Max category: ML-KEM-1024+X448 / ML-DSA-87+Ed448 (cat 5) - same component set as TAMGARUN.",
+  "hybrid_construction": "KEK = SHA3-256(mlkemKeyShare || ecdhKeyShare || ecdhCipherText || ecdhPublicKey || algId || 'OpenPGPCompositeKDFv1' || 21), X-Wing/QSF-style; KEK used with AES key wrap. Composite signatures: both component signatures computed over the same hash, both must verify (AND).",
+  "envelope_or_protocol": "OpenPGP v6 packets (RFC 9580) + PKESK v6 + SEIPDv2.",
+  "functional_correctness_evidence": "Test vectors in RFC; interop reported between Sequoia (pqc pre-release) and Proton GopenPGP (May 2026 blog).",
+  "constant_time_evidence": "Not addressed at spec level.",
+  "standards_validation": "Component algorithms FIPS 203/204; composite not CMVP-validated.",
+  "deployment": "Sequoia (pre-release PQC crates), GopenPGP/Proton; Podman in Rocky Linux 10.2 uses Sequoia with ML-DSA-87+Ed448 for image signature verification. Keyservers reported to reject the keys (May 2026).",
+  "maintainer": "IETF OpenPGP WG (authors Kousidis, Strenzke, Roth, Wussler)",
+  "independent_audit": "No published ProVerif/Tamarin/CryptoVerif proof of RFC 9980 found.",
+  "key_formats": "OpenPGP v6 key packets; ML-KEM-1024 public key 1568 octets, X448 56 octets.",
+  "sources": [
+   "https://datatracker.ietf.org/doc/html/rfc9980",
+   "https://www.rfc-editor.org/info/rfc9980/",
+   "https://www.hermandaniel.com/blog/20260530-post-quantum-pgp/",
+   "https://rockylinux.org/news/rocky-linux-10-2-ga-release"
+  ],
+  "uncertain": [
+   "Key commitment: SEIPDv2 AEAD modes (OCB/GCM/EAX) are not key-committing; no RFC 9980 commitment addition verified.",
+   "Sender authentication is via separate composite signature (sign-then-encrypt), not bound into KEM."
+  ]
+ },
+ {
+  "system": "GnuPG 2.5.x / 2.6 (LibrePGP Kyber)",
+  "category": "Signed+encrypted message / file tool",
+  "status_2026": "Composite Kyber+ECC since 2.5.0 (2024-07-05, labelled experimental); 2.5.x series continued (2.5.19/2.5.21 reported); 2.6 stable announced as next. Follows LibrePGP, not RFC 9980.",
+  "algorithms": "ky768_cv25519, ky1024_cv448, plus Brainpool/NIST curve variants (e.g. ky768_bp256). No ML-DSA signatures confirmed in GnuPG.",
+  "hybrid_construction": "LibrePGP composite (algorithm 8). Not wire-compatible with RFC 9980 algorithm 36 even for ML-KEM-1024+X448.",
+  "envelope_or_protocol": "LibrePGP v5 packets.",
+  "functional_correctness_evidence": "Not independently documented; cross-implementation workaround (dual subkeys) described by third party.",
+  "constant_time_evidence": "Depends on Libgcrypt; no specific PQ CT evidence found.",
+  "standards_validation": "None for PQ algorithms found.",
+  "maintainer": "g10 Code / Werner Koch",
+  "independent_audit": "None found.",
+  "sources": [
+   "https://www.mail-archive.com/gnupg-devel@gnupg.org/msg00113.html",
+   "https://lists.gnupg.org/pipermail/gnupg-users/2026-April/068222.html",
+   "https://max.pm/posts/gpg-sq-compat/",
+   "https://lists.gnupg.org/pipermail/gnupg-announce/2025q3/000495.html"
+  ],
+  "uncertain": [
+   "GnuPG 2.6 release status and default key algorithm as of 2026-12.",
+   "Whether GnuPG supports any PQ signature (ML-DSA) in a released version.",
+   "Exact version that shipped non-experimental Kyber."
+  ]
+ },
+ {
+  "system": "Sequoia PGP",
+  "category": "Signed+encrypted message / file tool",
+  "status_2026": "PQC available in pre-release crates (sequoia-openpgp 2.2.0-pqc.1 per Nov 2025 blog; sq 1.4.0-pqc.1 cited May 2026); stable PQC release not confirmed. Requires OpenSSL 3.5+ backend for PQC.",
+  "algorithms": "RFC 9980 set: ML-KEM-768+X25519, ML-KEM-1024+X448, ML-DSA-65+Ed25519, ML-DSA-87+Ed448, SLH-DSA.",
+  "hybrid_construction": "RFC 9980.",
+  "envelope_or_protocol": "OpenPGP v6 (RFC 9580).",
+  "functional_correctness_evidence": "Interop with Proton GopenPGP reported; Podman/Rocky 10.2 uses it for ML-DSA-87+Ed448 verification.",
+  "constant_time_evidence": "Delegated to OpenSSL 3.5+ ML-KEM/ML-DSA.",
+  "standards_validation": "Indirect via OpenSSL FIPS provider where validated; not verified here.",
+  "memory_safety_evidence": "Rust (crypto backend in C via OpenSSL).",
+  "maintainer": "Sequoia PGP project",
+  "independent_audit": "None found for PQC code.",
+  "sources": [
+   "https://sequoia-pgp.org/blog/2025/11/15/202511-post-quantum-cryptography/",
+   "https://www.hermandaniel.com/blog/20260530-post-quantum-pgp/",
+   "https://rockylinux.org/news/rocky-linux-10-2-ga-release"
+  ],
+  "uncertain": [
+   "Stable (non-pqc-suffixed) release with PQC as of 2026-12.",
+   "Treatment of GnuPG LibrePGP Kyber packets: reported as opaque/not selected."
+  ]
+ },
+ {
+  "system": "RNP (Thunderbird OpenPGP engine)",
+  "category": "Signed+encrypted message library",
+  "status_2026": "IETF 121 (Nov 2024) slides list RNP as implementing ML-KEM, ML-DSA, SLH-DSA (draft versions). Release / Thunderbird shipping status of RFC 9980 not confirmed.",
+  "algorithms": "Draft openpgp-pqc algorithms (per slides).",
+  "hybrid_construction": "draft-ietf-openpgp-pqc (likely Botan backend).",
+  "functional_correctness_evidence": "Listed as interop implementation in WG slides.",
+  "constant_time_evidence": "Not found.",
+  "standards_validation": "Not found.",
+  "maintainer": "RNP project (Ribose)",
+  "sources": [
+   "https://datatracker.ietf.org/meeting/121/materials/slides-121-openpgp-pqc-draft-update-00"
+  ],
+  "uncertain": [
+   "Whether a released RNP version or Thunderbird release enables RFC 9980 PQC by default.",
+   "Backend library (Botan) and its CT evidence."
+  ]
+ },
+ {
+  "system": "CMS + ML-KEM (RFC 9629 KEMRecipientInfo, RFC 9936)",
+  "category": "Enveloped data standard (S/MIME, CMS)",
+  "status_2026": "RFC 9629 (KEMRecipientInfo) Proposed Standard; RFC 9936 'Use of ML-KEM in CMS' published 2026-03-06, Proposed Standard.",
+  "algorithms": "ML-KEM-512/768/1024 (pure, non-hybrid); KDF per KEMRecipientInfo (HKDF / KMAC options); key wrap AES-KW; content AES-GCM / AES-CBC via AuthEnvelopedData/EnvelopedData. Max: ML-KEM-1024 (cat 5).",
+  "hybrid_construction": "None in RFC 9936 (pure ML-KEM).",
+  "envelope_or_protocol": "CMS EnvelopedData/AuthEnvelopedData with KEMRecipientInfo (OtherRecipientInfo). Signing via separate SignedData (e.g. ML-DSA in CMS).",
+  "functional_correctness_evidence": "Examples/test data in RFC 9936.",
+  "constant_time_evidence": "N/A at spec level.",
+  "standards_validation": "ML-KEM is FIPS 203 approved; CMS implementations may use CMVP-validated modules.",
+  "maintainer": "IETF LAMPS WG",
+  "independent_audit": "No formal protocol proof found.",
+  "sources": [
+   "https://datatracker.ietf.org/doc/rfc9936/history/",
+   "https://datatracker.ietf.org/doc/html/draft-ietf-lamps-cms-kyber-13"
+  ],
+  "uncertain": [
+   "Key commitment: AES-GCM not committing; none specified.",
+   "Sender authentication: EnvelopedData is not sender-authenticated; requires SignedData wrapping."
+  ]
+ },
+ {
+  "system": "Composite ML-KEM (draft-ietf-lamps-pq-composite-kem) + CMS (draft-ietf-lamps-cms-composite-kem)",
+  "category": "Hybrid KEM for X.509 / CMS envelope",
+  "status_2026": "draft-ietf-lamps-pq-composite-kem-23 (2026-10-14) in RFC Editor queue (Awaiting Editor Assignment), intended Proposed Standard; not yet RFC. CMS usage draft draft-ietf-lamps-cms-composite-kem-01 (May 2026, expired/expiring 2026-11-07).",
+  "algorithms": "ML-KEM-768/1024 with RSA-OAEP, ECDH (P-256/384, Brainpool), X25519, X448. Includes id-MLKEM1024-X448-SHA3-256 (OID 1.3.6.1.5.5.7.6.65, label 'MLKEM1024-X448') - same KEM pairing as TAMGARUN.",
+  "hybrid_construction": "ss = SHA3-256(mlkemSS || tradSS || tradCT || tradPK || Label); 256-bit output; per-algorithm labels for domain separation. Not HKDF.",
+  "envelope_or_protocol": "CMS KEMRecipientInfo (RFC 9629) via OtherRecipientInfo, version 0; ukm not required for security.",
+  "functional_correctness_evidence": "Test vectors / reference implementations hosted by LAMPS hackathon (not verified here).",
+  "constant_time_evidence": "Not addressed.",
+  "standards_validation": "Components FIPS 203; composite not in CAVP.",
+  "maintainer": "IETF LAMPS WG",
+  "independent_audit": "No formal machine-checked analysis found.",
+  "sources": [
+   "https://datatracker.ietf.org/doc/draft-ietf-lamps-pq-composite-kem/",
+   "https://datatracker.ietf.org/doc/draft-ietf-lamps-pq-composite-kem/history/",
+   "https://lamps-wg.github.io/draft-composite-kem/draft-ietf-lamps-pq-composite-kem.html",
+   "https://ftp.sjtu.edu.cn/pub/internet-drafts/draft-ietf-lamps-cms-composite-kem-01.html"
+  ],
+  "uncertain": [
+   "Whether cms-composite-kem has a later revision after -01.",
+   "Expected RFC number for composite-kem."
+  ]
+ },
+ {
+  "system": "Composite ML-DSA signatures - RFC 10073 (draft-ietf-lamps-pq-composite-sigs)",
+  "category": "Hybrid signature standard (X.509/CMS)",
+  "status_2026": "RFC 10073, Proposed Standard, November 2026 (from draft -19).",
+  "algorithms": "ML-DSA-44/65/87 with RSA-PSS/PKCS1, ECDSA, Ed25519, Ed448. Includes id-MLDSA87-Ed448-SHAKE256 (OID 1.3.6.1.5.5.7.6.51), pre-hash SHAKE256/64 - same pairing as TAMGARUN's signature.",
+  "hybrid_construction": "M' = Prefix('CompositeAlgorithmSignatures2025') || Label || len(ctx) || ctx || PH(M); ML-DSA signs M' with Label as context; traditional signs M'; both must verify (AND). Prefix enables optional anti-stripping check.",
+  "envelope_or_protocol": "X.509 certificates, CMS SignedData.",
+  "functional_correctness_evidence": "Test vectors in RFC appendix.",
+  "constant_time_evidence": "N/A at spec level.",
+  "standards_validation": "Components FIPS 204 / FIPS 186-5 (Ed448 in 186-5); composite not in CAVP.",
+  "maintainer": "IETF LAMPS WG",
+  "independent_audit": "Non-separability analysis in document; no machine-checked proof found.",
+  "sources": [
+   "https://datatracker.ietf.org/doc/draft-ietf-lamps-pq-composite-sigs/"
+  ],
+  "uncertain": [
+   "Exact RFC publication day."
+  ]
+ },
+ {
+  "system": "COSE/JOSE PQ (RFC 9964 ML-DSA; draft-ietf-cose-hpke-pq-pqt; draft-ietf-jose-hpke-pq-pqt; draft-ietf-cose-hpke)",
+  "category": "Object signing/encryption formats",
+  "status_2026": "RFC 9964 'ML-DSA for JOSE and COSE' published 2026-05-19, Proposed Standard. draft-ietf-cose-hpke-25 (2026-04-07, classical DHKEM suites). draft-ietf-cose-hpke-pq-pqt-01 adopted at IETF 126. draft-ietf-jose-hpke-pq-pqt-02 (Oct 2026). Composite signatures for JOSE/COSE: status not found.",
+  "algorithms": "ML-DSA-44/65/87 (pure). HPKE PQ suites: ML-KEM-512/768/1024, MLKEM768-X25519, MLKEM1024-P384, SHAKE256 KDF. No X448 hybrid.",
+  "hybrid_construction": "Inherited from draft-ietf-hpke-pq.",
+  "envelope_or_protocol": "COSE_Encrypt/COSE_Sign, JWE/JWS. Sign and encrypt are separate layers.",
+  "functional_correctness_evidence": "Examples in drafts.",
+  "constant_time_evidence": "N/A.",
+  "standards_validation": "None.",
+  "maintainer": "IETF COSE and JOSE WGs",
+  "independent_audit": "None found.",
+  "sources": [
+   "https://datatracker.ietf.org/doc/rfc9964/history/",
+   "https://datatracker.ietf.org/doc/draft-ietf-cose-hpke/",
+   "https://datatracker.ietf.org/doc/draft-ietf-cose-hpke-pq-pqt/",
+   "https://datatracker.ietf.org/doc/draft-ietf-jose-hpke-pq-pqt/",
+   "https://github.com/ietf-wg-pquip/state-of-protocols-and-pqc"
+  ],
+  "uncertain": [
+   "Existence/status of composite ML-DSA drafts for JOSE/COSE.",
+   "Whether draft-ietf-cose-hpke has advanced to RFC after -25."
+  ]
+ },
+ {
+  "system": "Signal PQXDH",
+  "category": "Messaging handshake (async AKE)",
+  "status_2026": "Specification revision 3 (2023-05-24, updated 2024-01-23); deployed in Signal since 2023.",
+  "algorithms": "KEM application-chosen; spec example CRYSTALS-Kyber-1024 (Signal deployment uses Kyber-1024 / ML-KEM-1024 class, cat 5); X25519 (or X448 option); XEdDSA prekey signatures; HKDF with SHA-256 or SHA-512.",
+  "hybrid_construction": "HKDF over concatenation DH1||DH2||DH3||[DH4]||SS_KEM.",
+  "envelope_or_protocol": "Async AKE feeding Double Ratchet / Triple Ratchet.",
+  "functional_correctness_evidence": "libsignal (Rust) with tests.",
+  "constant_time_evidence": "libsignal uses libcrux ML-KEM (Cryspen, formally verified); not separately verified here.",
+  "standards_validation": "None (not FIPS).",
+  "maintainer": "Signal Foundation",
+  "independent_audit": "Bhargavan, Jacomme, Kiefer, Schmidt, USENIX Security 2024: ProVerif (symbolic) + CryptoVerif (computational); found KEM re-encapsulation issue -> spec revised (key identifiers, disjoint encodings); defined and proved required KEM binding property for Kyber. IBM reductionist analysis of PQXDH. Spec notes full proof under joint GapDH+UF-CMA assumption still outstanding. DeepMind 'AlphaProof Code' report (2026-11-10) claims machine-code-level proofs for PQXDH and Triple Ratchet.",
+  "key_formats": "Signal prekey bundles; authentication via identity keys (XEdDSA-signed prekeys), mutual implicit authentication; not a transferable signature.",
+  "sources": [
+   "https://signal.org/docs/specifications/pqxdh/",
+   "https://www.usenix.org/conference/usenixsecurity24/presentation/bhargavan",
+   "https://cryspen.com/post/pqxdh/",
+   "https://research.ibm.com/publications/security-analysis-of-signals-pqxdh-handshake",
+   "https://deepmind.google/documents/36/Formal_Verification_of_Signal_4.pdf"
+  ],
+  "uncertain": [
+   "Signal's deployed parameter set named as ML-KEM-1024 (FIPS 203 final) vs Kyber-1024 round-3.",
+   "Scope/assumptions of the DeepMind machine-code verification report."
+  ]
+ },
+ {
+  "system": "Signal SPQR / Triple Ratchet (ML-KEM Braid)",
+  "category": "Messaging continuous key agreement",
+  "status_2026": "Announced 2025-10-02; gradual rollout; future update to enforce SPQR on all sessions. ML-KEM Braid spec published (author R. Schmidt).",
+  "algorithms": "ML-KEM-768 (cat 3); encapsulation key 1184 B in 37 chunks (first 64 B seed+hash), ciphertext 1088 B in 34 chunks; erasure-coded chunking; symmetric chain ratchet; mixed with Double Ratchet (X25519) via KDF.",
+  "hybrid_construction": "KDF over Double Ratchet key and SPQR key ('Triple Ratchet').",
+  "envelope_or_protocol": "Sparse Continuous Key Agreement in parallel with Double Ratchet; SPQR data covered by message MAC; downgrade allowed only on first received message.",
+  "functional_correctness_evidence": "Rust crate signalapp/SparsePostQuantumRatchet; hax->F* proofs run in CI (panic-freedom, pre/postconditions, field arithmetic correctness) - Cryspen; Lean4/Aeneas project (Beneficial AI Foundation) specifying Braid properties.",
+  "constant_time_evidence": "Not specifically claimed for SPQR crate.",
+  "standards_validation": "None.",
+  "memory_safety_evidence": "Rust; F*-proved panic-freedom for core.",
+  "maintainer": "Signal Foundation",
+  "independent_audit": "Handwritten ProVerif models of ML-KEM Braid and symmetric ratchet in repo, checked in CI. Design paper Dodis, Jost, Katsumata, Prest, Schmidt (eprint 2025/078). DeepMind report notes its ratchet theorems let attacker choose SPQR keys, so PQ healing of SPQR is not proven there. Cheval/Jacomme Double Ratchet analysis models insecure SPQR.",
+  "sources": [
+   "https://signal.org/blog/spqr/",
+   "https://signal.org/docs/specifications/mlkembraid/",
+   "https://github.com/signalapp/SparsePostQuantumRatchet",
+   "https://cryspen.com/post/signal-spqr-verification/",
+   "https://eprint.iacr.org/2025/078.pdf",
+   "https://github.com/Beneficial-AI-Foundation/spqr-verify-monitor",
+   "https://deepmind.google/documents/36/Formal_Verification_of_Signal_4.pdf"
+  ],
+  "uncertain": [
+   "Enforcement date (SPQR mandatory) as of 2026-12."
+  ]
+ },
+ {
+  "system": "Apple iMessage PQ3",
+  "category": "Messaging protocol",
+  "status_2026": "Deployed from iOS 17.4 / iPadOS 17.4 / macOS 14.4 / watchOS 10.4 (2024).",
+  "algorithms": "Initial key establishment Kyber-1024 (cat 5) + ECDH P-256; PQ rekey ratchet Kyber-768 (~every 50 messages, at least every 7 days); ECDSA P-256 device signing key in Secure Enclave, each message signed; HKDF-SHA384; AES-CTR message encryption.",
+  "hybrid_construction": "HKDF-SHA384-Extract on each shared secret, then combined with domain separation and session info in further Extract; rekey secrets mixed sequentially.",
+  "envelope_or_protocol": "Proprietary iMessage protocol over APNs/IDS.",
+  "functional_correctness_evidence": "Third-party source code review reported by Apple (no findings).",
+  "constant_time_evidence": "Not public.",
+  "standards_validation": "Not public.",
+  "maintainer": "Apple",
+  "independent_audit": "Stebila: game-based reductions (confidentiality if ECDH or Kyber secure). Linker, Sasse, Basin: Tamarin machine-checked proofs incl. unbounded loops, USENIX Security 2025; injective agreement (replay protection) holds only under additional session-layer assumptions. Signing is classical only (ECDSA P-256) -> authentication not PQ.",
+  "sources": [
+   "https://security.apple.com/blog/imessage-pq3/",
+   "https://eprint.iacr.org/2024/1395.pdf",
+   "https://www.usenix.org/system/files/conference/usenixsecurity25/sec25cycle1-prepub-595-linker.pdf"
+  ],
+  "uncertain": [
+   "Whether Apple migrated PQ3 from Kyber round-3 to FIPS 203 ML-KEM.",
+   "AES-CTR as message cipher based on prior Apple docs, not re-verified in this run."
+  ]
+ },
+ {
+  "system": "TLS 1.3 X25519MLKEM768 (RFC 10024)",
+  "category": "Transport key exchange (deployment benchmark)",
+  "status_2026": "RFC 10024 'Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3', Proposed Standard, August 2026.",
+  "algorithms": "X25519MLKEM768 (cat 3), SecP256r1MLKEM768, SecP384r1MLKEM1024. Authentication still classical certificates (ECDSA/RSA) in mainstream deployment.",
+  "hybrid_construction": "Concatenation of shared secrets fed into TLS 1.3 key schedule (HKDF).",
+  "envelope_or_protocol": "TLS 1.3 key_share.",
+  "functional_correctness_evidence": "Broad interop (browsers, Go, BoringSSL, OpenSSL 3.5).",
+  "constant_time_evidence": "Implementation dependent.",
+  "standards_validation": "X25519 hybrid not usable under Go fips140=only; P-256/P-384 hybrids are FIPS-compatible.",
+  "deployment": "Cloudflare Radar compilations: ~71% of human HTTPS requests PQ in Oct 2026 (secondary source); origin support ~12-18%.",
+  "maintainer": "IETF TLS WG",
+  "independent_audit": "TLS 1.3 key schedule formally analysed (prior Tamarin/CryptoVerif work); hybrid-specific machine-checked proof not identified in this run.",
+  "sources": [
+   "https://www.rfc-editor.org/info/rfc10024",
+   "https://blog.cloudflare.com/post-quantum-visibility/",
+   "https://technologychecker.io/blog/post-quantum-encryption-statistics",
+   "https://www.infoq.com/news/2026/09/cloudflare-automatic-key-exchang/",
+   "https://github.com/golang/go/issues/78178"
+  ],
+  "uncertain": [
+   "Draft name mapping to RFC 10024 (expected draft-ietf-tls-ecdhe-mlkem) not shown on RFC Editor page.",
+   "Traffic share figures are from secondary compilations of Cloudflare Radar."
+  ]
+ },
+ {
+  "system": "Jasmin language + CT / SCT type checker",
+  "category": "Constant-time verification (source/compiler-level, type system)",
+  "status_2026": "Active. jasmin-compiler releases continue (v2026.09.0 listed on opam). POPL 2025 work found SCT failures in Jasmin output, patched the SCT checker, and fixed all Jasmin crypto code with small performance cost. Not confirmed whether that patched checker is the default in current releases.",
+  "algorithms": "Used for libjade ML-KEM-512/768/1024 (x86-64 AVX2 and ref), X25519, ChaCha20-Poly1305, SHA-3/Keccak and others",
+  "functional_correctness_evidence": "Jasmin programs are extracted to EasyCrypt; ML-KEM-768 implementations proved functionally equivalent to the spec (ePrint 2024/843). arXiv 2511.11292 (Nov 2025) on KEM-IND-CCA-preserving compilation of Jasmin ML-KEM.",
+  "constant_time_evidence": "Type system shipped with the compiler checks CT and speculative CT (Spectre-v1 via selSLH protection). Return-table extension with a Coq proof that compilation preserves SCT (ePrint 2024/1070). libjade ML-KEM declassifies only for rejection sampling of the public matrix.",
+  "standards_validation": "No CMVP certificate for Jasmin code itself. libjade ML-KEM README states FIPS 203 public-key validation not yet implemented (at time of fetch).",
+  "platforms_aarch64": "x86-64 mature. ARMv7-M (Cortex-M4) backend exists (labeled experimental in 2023.06 notes). AArch64 backend design documented on jasmin-lang.readthedocs.io; maturity not confirmed.",
+  "maintainer": "Formosa Crypto (MPI-SP, Inria, IMDEA, U. Porto/INESC TEC and others)",
+  "deployment": "libjade; mlkem-libjade in PQ Code Package (Linux Foundation PQCA)",
+  "key_formats": "n/a (toolchain)",
+  "memory_safety_evidence": "Compiler proves safety of generated code under checked preconditions; safety checker in compiler.",
+  "guarantees": "",
+  "sources": [
+   "https://gh.r-mj.com/pq-code-package/mlkem-libjade",
+   "https://eprint.iacr.org/2024/843.pdf",
+   "https://eprint.iacr.org/2024/1070.pdf",
+   "https://arxiv.org/pdf/2511.11292",
+   "https://ocaml.org/p/jasmin/latest/src/jasmin.jasmin/pp_arm_m4.ml.html",
+   "https://jasmin-lang.readthedocs.io/en/latest/compiler/advanced/armv8a_register_model.html",
+   "https://formosa-crypto.gitlab.io/news/2025-02-28/jasmin-2025.02.0",
+   "https://hal.univ-lorraine.fr/hal-04663857v2/document"
+  ],
+  "uncertain": [
+   "Whether the POPL 2025 patched SCT checker is default in 2026 releases",
+   "Production status of Jasmin AArch64 backend as of late 2026",
+   "Whether arXiv 2511.11292 result is fully machine-checked end to end"
+  ]
+ },
+ {
+  "system": "Jasmin compiler correctness (Coq)",
+  "category": "Certified/verified compilation",
+  "status_2026": "Active; compiler proved in Coq to preserve functional semantics, plus CT/SCT preservation results for compiler passes.",
+  "algorithms": "Toolchain-level",
+  "functional_correctness_evidence": "Mechanized Coq proof of semantic preservation from Jasmin source to assembly (assembly semantics modeled, assembler/linker outside the proof).",
+  "constant_time_evidence": "Proof that compilation preserves CT (and with ePrint 2024/1070, SCT with return tables).",
+  "standards_validation": "None (toolchain).",
+  "platforms_aarch64": "See Jasmin row; x86-64 primary.",
+  "maintainer": "Formosa Crypto",
+  "sources": [
+   "https://eprint.iacr.org/2024/1070.pdf",
+   "https://github.com/jasmin-lang/jasmin/releases"
+  ],
+  "uncertain": [
+   "Exact TCB boundary (assembler, linker, OCaml extraction) for current release not re-verified"
+  ]
+ },
+ {
+  "system": "CompCert / CompCert-CT (constant-time preserving C compiler)",
+  "category": "Certified/verified compilation",
+  "status_2026": "CompCert commercially maintained by AbsInt; CT-preserving variant is a research artifact (POPL 2020).",
+  "algorithms": "Toolchain-level",
+  "functional_correctness_evidence": "Coq proof of semantic preservation C to assembly (CompCert). CT variant reuses CompCert correctness proof.",
+  "constant_time_evidence": "Barthe, Blazy, Gregoire, Hutin, Laporte, Pichardie, Trieu POPL 2020: modified CompCert, instrumented intermediate-language semantics with leakage, proved CT preservation. Follow-up (Indocrypt 2020) CT verifier on CompCert pre-assembly.",
+  "standards_validation": "None (toolchain). CompCert has industrial qualification kits (DO-178C/ISO 26262) via AbsInt, not crypto validation.",
+  "platforms_aarch64": "CompCert supports AArch64; CT variant targets not confirmed for AArch64.",
+  "maintainer": "Inria / AbsInt; CT variant: academic",
+  "limits": "",
+  "sources": [
+   "https://eprint.iacr.org/2019/926",
+   "https://popl20.sigplan.org/details/POPL-2020-Research-Papers/9/Formal-Verification-of-a-Constant-Time-Preserving-C-Compiler",
+   "https://eprint.iacr.org/2024/1203"
+  ],
+  "uncertain": [
+   "Whether CT-preserving CompCert is merged upstream or maintained in 2026",
+   "AArch64 coverage of the CT-preserving variant"
+  ]
+ },
+ {
+  "system": "ct-verif (Almeida, Barbosa, Barthe, Dupressoir, Emmi)",
+  "category": "Constant-time verification (LLVM-IR, product programs)",
+  "status_2026": "Research tool (USENIX Security 2016); low maintenance activity. Superseded in practice by binary-level tools for compiler-introduced leaks.",
+  "algorithms": "Applied to libsodium, OpenSSL, mbedTLS, FourQ routines in original paper",
+  "functional_correctness_evidence": "None (CT only).",
+  "constant_time_evidence": "Sound verification of CT at LLVM IR via product-program construction and SMACK/Boogie. Does not cover backend-introduced leaks (Binsec/Rel showed clang backend passes introduce CT violations into code ct-verif accepted).",
+  "standards_validation": "n/a",
+  "platforms_aarch64": "IR-level; architecture-agnostic but blind to backend codegen.",
+  "maintainer": "Academic",
+  "sources": [
+   "https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/almeida",
+   "https://arxiv.org/pdf/1912.08788"
+  ],
+  "uncertain": [
+   "Maintenance status in 2026"
+  ]
+ },
+ {
+  "system": "Binsec/Rel",
+  "category": "Constant-time verification (binary-level relational symbolic execution)",
+  "status_2026": "Open-source extension of Binsec (CEA List); papers IEEE S&P 2020 and journal version 2022 (arXiv 2209.01129).",
+  "algorithms": "Evaluated on 296 crypto implementations; replayed known bugs in 42 programs",
+  "functional_correctness_evidence": "None (CT and secret-erasure only).",
+  "constant_time_evidence": "Relational symbolic execution on x86 and ARM binaries; bounded verification, and full proof if initial state fully symbolic and exploration exhaustive. Found that gcc -O0 and clang backend passes introduce CT violations into code verified at LLVM level. Models control-flow and memory-address leakage, not variable-latency instructions by default.",
+  "standards_validation": "n/a",
+  "platforms_aarch64": "ARM (32-bit) and x86 stated; AArch64 support not confirmed in sources.",
+  "maintainer": "CEA List (Daniel, Bardin, Rezk)",
+  "sources": [
+   "https://arxiv.org/pdf/1912.08788",
+   "https://arxiv.org/pdf/2209.01129",
+   "https://github.com/binsec/Rel",
+   "https://binsec.github.io/nutshells/sp-20.html"
+  ],
+  "uncertain": [
+   "AArch64 (ARMv8) support in current Binsec release",
+   "Handling of loops with unbounded iteration (bounded by design)"
+  ]
+ },
+ {
+  "system": "CacheAudit",
+  "category": "Constant-time / cache side-channel static analysis (quantitative)",
+  "status_2026": "Research tool (USENIX Sec 2013, ACM TISSEC 2015; PLDI 2017 follow-up). Not actively used in PQC pipelines.",
+  "algorithms": "AES, sorting; OpenSSL scatter/gather modexp (2017)",
+  "functional_correctness_evidence": "None.",
+  "constant_time_evidence": "Abstract interpretation over x86 binaries plus a cache model; gives quantitative upper bounds on leaked bits for cache-state, hit/miss-trace, and timing adversaries. Bounds depend on the cache model; no speculative or prefetcher modeling.",
+  "standards_validation": "n/a",
+  "platforms_aarch64": "x86 32-bit only in published versions.",
+  "maintainer": "IMDEA Software / Saarland (Doychev, Köpf, Reineke)",
+  "sources": [
+   "https://www.usenix.org/conference/usenixsecurity13/technical-sessions/paper/doychev",
+   "https://ia.cr/2013/253",
+   "https://software.imdea.org/projects/cacheaudit/",
+   "https://arxiv.org/pdf/1603.02187"
+  ],
+  "uncertain": [
+   "Any AArch64 support"
+  ]
+ },
+ {
+  "system": "ctgrind / Valgrind memcheck secret-poisoning (incl. TIMECOP in SUPERCOP, KyberSlash-patched valgrind)",
+  "category": "Constant-time testing (dynamic, binary)",
+  "status_2026": "Widely used in CI: technique from Langley 2010; TIMECOP integrated into SUPERCOP (applied to >2,700 implementations); BoringSSL, mbedTLS, mldsa-native use valgrind-based CT tests. KyberSlash paper patched valgrind to also flag variable-time instructions (div) on secret data and ran it across >1,000 SUPERCOP implementations.",
+  "algorithms": "Algorithm-agnostic",
+  "functional_correctness_evidence": "None.",
+  "constant_time_evidence": "Secrets marked undefined via VALGRIND_MAKE_MEM_UNDEFINED; memcheck flags secret-dependent branches and addresses on the executed path. Limits: path coverage only (single input set per run), stock memcheck does not flag variable-latency instructions (div, some mul) unless patched, no speculative or microarchitectural modeling, valgrind AArch64 support exists but tests the actual compiled binary only.",
+  "standards_validation": "n/a",
+  "platforms_aarch64": "Valgrind supports arm64-linux; used on AArch64 CI by some projects.",
+  "maintainer": "Langley (ctgrind), Neikes/Bernstein (TIMECOP/SUPERCOP), Valgrind project",
+  "sources": [
+   "https://www.imperialviolet.org/2010/04/01/ctgrind.html",
+   "https://github.com/agl/ctgrind",
+   "https://crocs-muni.github.io/ct-tools/tools/timecop",
+   "https://mbed-tls.readthedocs.io/en/latest/kb/testing/testing-constant-flow/",
+   "https://trailofbits.github.io/testing-handbook-preview/pr-preview/pr-2/docs/crypto/constant_time_tool/timecop",
+   "https://eprint.iacr.org/2024/1049",
+   "https://github.com/pq-code-package/mldsa-native"
+  ],
+  "uncertain": [
+   "Whether the KyberSlash variable-time-instruction patch is upstream in Valgrind",
+   "TIMECOP authorship attribution not confirmed by search"
+  ]
+ },
+ {
+  "system": "dudect",
+  "category": "Constant-time testing (statistical, black-box)",
+  "status_2026": "Widely used (C original; Rust ports). Reparaz, Balasch, Verbauwhede DATE 2017.",
+  "algorithms": "Algorithm-agnostic",
+  "functional_correctness_evidence": "None.",
+  "constant_time_evidence": "Fixed-vs-random Welch t-test on measured execution time (threshold |t|>4.5). Detects leakage observable on the tested machine only; a pass is evidence, not proof; no root-cause localisation; noise-sensitive; input-class choice determines power. A 2026 pre-registered Cortex-M4 study flagged 4-15 cycle differences in ML-KEM decapsulation across nine pqm4 implementations (per search summary).",
+  "standards_validation": "n/a (ISO 17825 / TVLA-style methodology analog)",
+  "platforms_aarch64": "Portable; runs on AArch64 with cycle counter access (PMCCNTR or CNTVCT).",
+  "maintainer": "Oscar Reparaz (original)",
+  "sources": [
+   "https://redirect.github.com/oreparaz/dudect",
+   "https://crocs-muni.github.io/ct-tools/tools/dudect",
+   "https://trailofbits.github.io/testing-handbook-preview/pr-preview/pr-2/docs/crypto/constant_time_tool/dudect",
+   "https://trailofbits.com/skills/constant-time-testing/",
+   "https://eprint.iacr.org/2026/2744"
+  ],
+  "uncertain": [
+   "Exact identity of the 2026 pre-registered Cortex-M4 timing study (ePrint 2026/2744 vs 2026/1414)"
+  ]
+ },
+ {
+  "system": "Arm FEAT_DIT (PSTATE.DIT, Data Independent Timing)",
+  "category": "Microarchitectural CT guarantee (AArch64 hardware)",
+  "status_2026": "Architectural feature since Armv8.4 (mandatory from v8.4). Go crypto/subtle exposes DIT toggling; Linux kernel RFC to enable DIT in-kernel discussed.",
+  "algorithms": "n/a",
+  "functional_correctness_evidence": "n/a",
+  "constant_time_evidence": "With DIT=1, listed data-processing instructions must have timing independent of register values and NZCV; loads/stores timing must not depend on loaded/stored data value. With DIT=0, no timing promise. Gaps: branches largely absent from guarantee; address-dependent timing not covered (CT discipline still required); does not address data memory-dependent prefetchers on all cores. Arm states some cores (e.g. Neoverse-V1) behave data-independently regardless of DIT. GoFetch artifact: Apple M3 DMP behavior changes with DIT set; M1/M2 not.",
+  "standards_validation": "n/a",
+  "platforms_aarch64": "Yes (Armv8.4+; Apple M1+, Neoverse N1/V1+, Cortex-A76+ class cores implement FEAT_DIT per typical feature lists)",
+  "maintainer": "Arm Ltd",
+  "sources": [
+   "https://df.lth.se/~getz/ARM/SysReg/AArch64-dit.html",
+   "https://getz.sdf.org/ARM/SysReg/2024-03/AArch64-dit.html",
+   "https://golang.org/issue/49702",
+   "https://tip.golang.org/src/crypto/subtle/dit.go?m=text",
+   "https://lore.kernel.org/linux-arm-kernel/CAMj1kXFv5gyp=jkgHPJPT9nLW16jpBF4rdo6tDCZYAPgkRma3Q@mail.gmail.com/T/",
+   "https://arxiv.org/pdf/2311.14246",
+   "https://usenix.org/system/files/usenixsecurity24-appendix-chen-boru.pdf"
+  ],
+  "uncertain": [
+   "Exact per-core FEAT_DIT implementation list (Cortex-A72 is Armv8.0 and does NOT have FEAT_DIT; Cortex-A76 is v8.2 with DIT listed in some docs, needs TRM check)",
+   "Whether Linux enables DIT for kernel crypto by default in 2026"
+  ]
+ },
+ {
+  "system": "Data memory-dependent prefetcher attacks (GoFetch, Augury) and Hertzbleed-class frequency leakage",
+  "category": "Microarchitectural leakage beyond CT model",
+  "status_2026": "GoFetch USENIX Security 2024 (disclosed to Apple Dec 2023, public Mar 2024). 2026 paper (arXiv 2601.12270) proposes compiler-based DMP defence and reports DIT affects M3 but not M1/M2.",
+  "algorithms": "End-to-end key extraction from CT OpenSSL DH, Go RSA, CRYSTALS-Kyber, CRYSTALS-Dilithium on Apple M1",
+  "functional_correctness_evidence": "n/a",
+  "constant_time_evidence": "Demonstrates that the classical CT model (no secret branches/addresses) is insufficient on cores whose DMP dereferences pointer-like data values. Mitigation options: DIT on M3+, run on efficiency cores, input blinding, compiler splitting of secrets.",
+  "standards_validation": "n/a",
+  "platforms_aarch64": "Apple M1/M2/M3, A14; Intel Raptor Lake DMP noted with narrower activation.",
+  "maintainer": "Academic (Chen, Wang, et al.)",
+  "sources": [
+   "https://www.usenix.org/conference/usenixsecurity24/presentation/chen-boru",
+   "https://gofetch.fail/",
+   "https://arxiv.org/pdf/2601.12270",
+   "https://usenix.org/system/files/usenixsecurity24-appendix-chen-boru.pdf"
+  ],
+  "uncertain": [
+   "DMP presence on non-Apple AArch64 cores (Cortex-A, Neoverse) in 2026",
+   "Hertzbleed applicability to AArch64 not researched here"
+  ]
+ },
+ {
+  "system": "Vale (Verified Assembly Language for Everest)",
+  "category": "Verified assembly / DSL",
+  "status_2026": "Part of Project Everest/HACL* packaging (EverCrypt); research-maintained.",
+  "algorithms": "Verified: SHA-256 (x86, ARM), Poly1305 (x64), AES-CBC/AES-GCM (x64 AES-NI), Curve25519 field ops (x64, used in EverCrypt)",
+  "functional_correctness_evidence": "Proofs in Dafny (original) and F* (current) of correctness, memory safety, and secret-independence for assembly.",
+  "constant_time_evidence": "Taint-based analysis verifying absence of secret-dependent branches and addresses in Vale code (POPL 2019 / USENIX Sec 2017).",
+  "standards_validation": "No CMVP certificate for Vale code identified.",
+  "platforms_aarch64": "EverCrypt hand-optimised verified assembly is x64 only per EverCrypt paper; ARM work covered SHA-256 on 32-bit ARM. No verified AArch64 Vale backend confirmed.",
+  "maintainer": "Microsoft Research, CMU, Inria (Project Everest)",
+  "sources": [
+   "https://www.microsoft.com/en-us/research/publication/vale-verifying-high-performance-cryptographic-assembly-code/",
+   "https://microsoft.com/en-us/research/uploads/prod/2018/12/popl19-vale.pdf",
+   "https://www.microsoft.com/en-us/research/uploads/prod/2019/10/evercrypt.pdf"
+  ],
+  "uncertain": [
+   "Any AArch64 Vale effort as of 2026"
+  ]
+ },
+ {
+  "system": "s2n-bignum + HOL Light (AWS) as used by mlkem-native / mldsa-native",
+  "category": "Verified assembly (object-code level)",
+  "status_2026": "Active. mlkem-native: all AArch64 and x86-64 assembly proved functionally correct, memory-safe and constant-time at object-code level in HOL Light (README claim); C proved memory/type safe with CBMC. mlkem-native integrated into AWS-LC. mldsa-native: valgrind-based CT tests; one sampler's timing not yet backed by proof. 2026 talk lists CT verification as ongoing work.",
+  "algorithms": "ML-KEM-512/768/1024 (mlkem-native), ML-DSA-44/65/87 (mldsa-native), big-integer/EC ops (s2n-bignum)",
+  "functional_correctness_evidence": "HOL Light machine-code semantics for AArch64 and x86-64 instructions; per-routine specs (NTT, invNTT, basemul, poly reduce etc.). CBMC contracts for C. SOUNDNESS.md documents the assumptions.",
+  "constant_time_evidence": "Object-code CT proofs for assembly (secret-independent addresses and branches, per README). Rejection sampling declared safely variable-time on public data. C layer CT is by review/testing, not proof (per 2026 talk ongoing).",
+  "standards_validation": "AWS-LC FIPS module includes ML-KEM (CMVP cert numbers not retrieved here).",
+  "platforms_aarch64": "Yes: AArch64 Neon backend with HOL Light proofs; also x86-64 AVX2.",
+  "maintainer": "AWS + PQ Code Package (Linux Foundation PQCA)",
+  "sources": [
+   "https://gh.r-mj.com/pq-code-package/mlkem-native",
+   "https://github-users.yhajoa.workers.dev/pq-code-package/mlkem-native/blob/main/SOUNDNESS.md",
+   "https://github.com/pq-code-package/mldsa-native",
+   "https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/lHKjNPZIXa0",
+   "https://archive.org/details/oscw-2026-dusan-kostic-aws-lc-deploying-formally-verified-pq-crypto-at-scale",
+   "https://pq-code-package.github.io/mlkem-native/dev/bench"
+  ],
+  "uncertain": [
+   "Exact CMVP certificate numbers for AWS-LC FIPS modules containing ML-KEM/ML-DSA",
+   "Whether HOL Light CT proofs model variable-latency instructions or only branches/addresses",
+   "Cortex-A cycle counts for mlkem-native (bench page exists, numbers not retrieved)"
+  ]
+ },
+ {
+  "system": "SAW + Cryptol (Galois) incl. AWS-LC verification; NSym for AArch64",
+  "category": "Single-source spec + equivalence proof (DSL/spec-driven)",
+  "status_2026": "Active in aws-lc-verification: SAW/Cryptol proofs for C and x86-64 asm inherited from BoringSSL (AES-GCM, SHA-2, HMAC, ECDSA/ECDH P-384, etc.); AArch64 proofs in NSym; Coq proofs of some Cryptol spec properties.",
+  "algorithms": "AES-256-GCM, SHA-384/512, HMAC, HKDF, ECDSA/ECDH P-384, others; ML-KEM SAW proof not found",
+  "functional_correctness_evidence": "Bounded symbolic execution of LLVM/x86 to functional term, SMT-checked equivalence to Cryptol spec. Bounded (fixed input sizes) in most proofs.",
+  "constant_time_evidence": "Not a CT tool; CT not established by SAW proofs.",
+  "standards_validation": "AWS-LC FIPS 140-3 validated (cert numbers not retrieved).",
+  "platforms_aarch64": "AArch64 via NSym (not SAW).",
+  "maintainer": "Galois, AWS",
+  "sources": [
+   "https://www.github.com/awslabs/aws-lc-verification",
+   "https://link.springer.com/chapter/10.1007/978-3-030-81685-8_31",
+   "https://www.nist.gov/system/files/documents/2024/06/11/01-ChapmanPHPLBK.pdf",
+   "https://www.nist.gov/document/formal-speci-cations-certi-able-cryptography"
+  ],
+  "uncertain": [
+   "Existence of SAW/Cryptol proof of ML-KEM in AWS-LC in 2026"
+  ]
+ },
+ {
+  "system": "Fiat Cryptography",
+  "category": "Correct-by-construction code generation (DSL/synthesis)",
+  "status_2026": "Mature; generated field arithmetic shipped in BoringSSL, AWS-LC, Go (some curves), Rust crates, Linux? (not verified).",
+  "algorithms": "Prime-field arithmetic for Curve25519, P-256, P-384, P-521, secp256k1, Poly1305-style moduli; not NTT-based lattice arithmetic",
+  "functional_correctness_evidence": "Coq-proved synthesis pipeline from high-level field spec to straight-line C/Rust/Go/Zig/Java code (IEEE S&P 2019, PLDI 2022 assembly-equivalence checker CryptOpt-related work).",
+  "constant_time_evidence": "Generated code is straight-line, branch-free and table-free by construction; CT not separately proved at binary level.",
+  "standards_validation": "Included indirectly in FIPS-validated modules (BoringCrypto, AWS-LC).",
+  "platforms_aarch64": "Portable C (compiles to AArch64).",
+  "maintainer": "MIT PLV (Chlipala, Erbsen, Gross et al.)",
+  "sources": [
+   "https://dspace.mit.edu/bitstream/handle/1721.1/131080/fiat-crypto.pdf",
+   "https://www.github.com/awslabs/aws-lc-verification"
+  ],
+  "uncertain": [
+   "Fiat applicability to ML-KEM/ML-DSA modular arithmetic (q=3329, q=8380417) in production"
+  ]
+ },
+ {
+  "system": "hacspec / hax + F* (Cryspen libcrux)",
+  "category": "Single-source executable spec + Rust verification",
+  "status_2026": "Active. libcrux ML-KEM verified for panic freedom and functional correctness via hax extraction to F*; deployed (Signal PQXDH/SPQR, OpenSSH sntrup/mlkem? not verified, Firefox NSS via HACL* path). ~21k lines F* for ML-KEM per RWC 2025. ePrint 2026/670 (Kobeissi) claims semantic gaps in hax translation (e.g. release-mode integer overflow wrap vs F* strict addition).",
+  "algorithms": "ML-KEM-512/768/1024; ML-DSA in libcrux (verification extent not confirmed); X25519, ChaCha20-Poly1305, SHA-3 via HACL*",
+  "functional_correctness_evidence": "hax extracts Rust to F* modules; F* proofs against spec; panic freedom; AVX2 and Neon SIMD variants verified per Cryspen.",
+  "constant_time_evidence": "Secret-independence enforced by libcrux-secrets/secret integer types (typing discipline); no binary-level CT proof.",
+  "standards_validation": "Not confirmed CMVP-validated.",
+  "platforms_aarch64": "Portable and Neon backends for ML-KEM.",
+  "maintainer": "Cryspen; hax is open source",
+  "sources": [
+   "https://cryspen.com/post/ml-kem-verification/",
+   "https://cryspen.com/post/rwc-2025/RWC_2025_Slides.pdf",
+   "https://eprint.iacr.org/2026/670",
+   "https://symbolic.software/blog/2026-04-07-cryspen-hax/"
+  ],
+  "uncertain": [
+   "Extent of libcrux ML-DSA verification in 2026",
+   "Validity and impact of ePrint 2026/670 claims; Cryspen response not retrieved",
+   "Canonical repo location (search returned celabshq/libcrux)"
+  ]
+ },
+ {
+  "system": "NIST ACVP (ACVP-Server gen-val JSON vectors, draft-celi-acvp-ml-kem / ml-dsa)",
+  "category": "Differential/conformance testing corpus",
+  "status_2026": "Authoritative for CAVP validation. ACVP-Server publishes pre-generated vector sets under gen-val/json-files. Specs for ML-KEM (keyGen, encapDecap incl. VAL tests for encapsulation/decapsulation key checks) and ML-DSA (keyGen, sigGen, sigVer; external/internal interface, pre-hash) revised through 2026.",
+  "algorithms": "ML-KEM (FIPS 203 Alg 16/17 and internal), ML-DSA (FIPS 204), SLH-DSA (FIPS 205)",
+  "functional_correctness_evidence": "Known-answer and validation tests; coverage of edge cases is limited by sampling (random parameters).",
+  "constant_time_evidence": "None.",
+  "standards_validation": "Passing ACVP via accredited lab is prerequisite for CAVP certificate and CMVP FIPS 140-3. NIST presentation Feb 2025: 45 validations ML-KEM keyGen, 52 encap/decap. Early reports of missing HashML-DSA vectors.",
+  "platforms_aarch64": "n/a",
+  "maintainer": "NIST CSD / CAVP",
+  "sources": [
+   "https://pages.nist.gov/ACVP/draft-celi-acvp-ml-kem.html",
+   "https://pages.nist.gov/ACVP/draft-celi-acvp-ml-dsa.html",
+   "https://csrc.nist.gov/Projects/Post-Quantum-Cryptography/PQC-Archive",
+   "https://csrc.nist.gov/csrc/media/Presentations/2025/cavp-cmvp-perspective-on-kems/images-media/cavp-cmvp-kems.pdf",
+   "https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/9Zsw141M8Lw"
+  ],
+  "uncertain": [
+   "Whether HashML-DSA vectors are now present in gen-val",
+   "Exact count of ML-KEM/ML-DSA CAVP certificates issued by late 2026"
+  ]
+ },
+ {
+  "system": "C2SP CCTV (Community Cryptography Test Vectors) for ML-KEM",
+  "category": "Differential testing corpus (edge cases)",
+  "status_2026": "Published under CC0. Includes intermediate values, negative vectors for invalid encapsulation keys (modulus check), 'unlucky' vectors needing unusually many XOF bytes (e.g. 575 bytes, ~2^-38 probability), strcmp vectors, and accumulated vectors (10,000 random tests hashed, from pq-crystals ref; 1,000,000 variant). Used by Go, fips203 Rust crate, others.",
+  "algorithms": "ML-KEM-512/768/1024; no C2SP CCTV ML-DSA directory confirmed (ML-DSA edge cases in Wycheproof)",
+  "functional_correctness_evidence": "Targets rejection-sampling extremes and input validation paths that random KATs miss.",
+  "constant_time_evidence": "None (strcmp vectors target implicit-rejection comparison bugs, functionally).",
+  "standards_validation": "Community, non-normative.",
+  "platforms_aarch64": "n/a",
+  "maintainer": "C2SP (Filippo Valsorda et al.)",
+  "sources": [
+   "https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/aCAX-2QrUFw/m/MuCObaS2AgAJ",
+   "https://rust-digger.code-maven.com/src/fips203-0.4.1/tests/cctv_vectors/ML-KEM/README.md",
+   "https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/OzMYMWPnMYY"
+  ],
+  "uncertain": [
+   "Whether C2SP CCTV added ML-DSA vectors in 2026"
+  ]
+ },
+ {
+  "system": "Project Wycheproof (C2SP)",
+  "category": "Differential testing corpus (negative/edge cases)",
+  "status_2026": "Moved to C2SP organisation. Contains ML-KEM (keygen_seed, encaps, decaps for 512/768/1024) and ML-DSA vectors (incl. Endignoux edge cases: wrong lengths, many SHAKE bytes/blocks, context strings). Consumed by Go crypto/mlkem tests, BoringSSL; Linux kernel ML-DSA verify passes Wycheproof empty-context vectors but did not import them.",
+  "algorithms": "ML-KEM, ML-DSA, plus classical (ECDSA, EdDSA, AES-GCM, RSA, X25519, etc.)",
+  "functional_correctness_evidence": "Large negative-test suites targeting known bug classes (malleability, non-canonical encodings, bounds).",
+  "constant_time_evidence": "None.",
+  "standards_validation": "Community, non-normative.",
+  "platforms_aarch64": "n/a",
+  "maintainer": "C2SP (originally Google)",
+  "sources": [
+   "https://packagist.org/packages/c2sp/wycheproof",
+   "https://tip.golang.org/src/crypto/mlkem/mlkem_wycheproof_test.go",
+   "https://boringssl.googlesource.com/boringssl/+/742a4d2db6321baf8af8e856b812630ef741fc24",
+   "https://lkml.iu.edu/2602.3/05140.html",
+   "https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/OzMYMWPnMYY"
+  ],
+  "uncertain": [
+   "Exact dates ML-KEM/ML-DSA files were merged"
+  ]
+ },
+ {
+  "system": "NIST intermediate values for ML-KEM / ML-DSA",
+  "category": "Differential testing corpus (step-level)",
+  "status_2026": "NIST PQC archive states intermediate values posted were for draft versions; directs implementers to CAVP/ACVP vectors for final FIPS 203/204. CCTV provides final-version intermediate values for ML-KEM.",
+  "algorithms": "ML-KEM, ML-DSA",
+  "functional_correctness_evidence": "Allows step-by-step debugging (NTT, sampling, compression).",
+  "constant_time_evidence": "None.",
+  "standards_validation": "Draft-era only.",
+  "sources": [
+   "https://csrc.nist.gov/Projects/Post-Quantum-Cryptography/PQC-Archive"
+  ],
+  "uncertain": [
+   "Whether NIST published final-version intermediate values"
+  ]
+ },
+ {
+  "system": "Reproducible builds (reproducible-builds.org, SOURCE_DATE_EPOCH)",
+  "category": "Build-integrity methodology",
+  "status_2026": "Established practice in Debian, Arch, NixOS/Guix, Yocto, Buildroot, Android kernel, Docker BuildKit. SOURCE_DATE_EPOCH is the standard env var for timestamp clamping; spec requires build systems not to overwrite it if set.",
+  "algorithms": "n/a",
+  "functional_correctness_evidence": "Guarantees bit-identical artifact from same source+toolchain+environment; does not guarantee source or compiler correctness (trusting-trust addressed only by diverse double-compiling or bootstrappable builds).",
+  "constant_time_evidence": "None directly; enables CT analysis of the exact shipped binary to transfer to all rebuilt copies.",
+  "standards_validation": "n/a; referenced by SLSA build levels.",
+  "platforms_aarch64": "Platform-independent.",
+  "maintainer": "Reproducible Builds project (Software Freedom Conservancy)",
+  "sources": [
+   "https://reproducible-builds.org/docs/source-date-epoch/",
+   "https://wiki.debian.org/ReproducibleBuilds/StandardEnvironmentVariables",
+   "https://android.googlesource.com/kernel/common/+/e253c52bbdfce1f214777784549a350a8f9ba3b8/Documentation/kbuild/reproducible-builds.rst",
+   "https://docs.docker.com/build/ci/github-actions/reproducible-builds/"
+  ],
+  "uncertain": [
+   "Bit-for-bit definition wording not fetched"
+  ]
+ },
+ {
+  "system": "pqm4 / mupq benchmarking framework",
+  "category": "Embedded PQ benchmarking + testing",
+  "status_2026": "Active de-facto benchmark for Cortex-M4 (STM32F4 discovery, nucleo-l4r5zi). Measures cycles, stack, code size; runs KAT/test vectors. Variants m4, m4f, m4fspeed, m4fstack. 2026 ePrint measurement: ML-KEM-1024 keygen ~980k cycles on STM32F407 (derived, not official table). 2026 study found functional bug in pqm4 ML-KEM-1024 m4fstack (already fixed upstream) and small timing differences.",
+  "algorithms": "ML-KEM, ML-DSA, SLH-DSA, Falcon/FN-DSA, HQC and others",
+  "functional_correctness_evidence": "Test/KAT comparison against reference; no formal verification.",
+  "constant_time_evidence": "Not systematically checked by pqm4 itself.",
+  "standards_validation": "n/a",
+  "platforms_aarch64": "No (Cortex-M4 only; sister projects pqriscv, mupq for other targets). Cortex-A equivalents: SUPERCOP bench.cr.yp.to (e.g. Raspberry Pi 5 Cortex-A76), mlkem-native bench page.",
+  "maintainer": "mupq (Kannwischer et al.)",
+  "sources": [
+   "https://github.com/mupq/pqm4",
+   "https://learn.arm.com/learning-paths/embedded-and-microcontrollers/pqc_pqm4/introduction/",
+   "https://eprint.iacr.org/2026/2744",
+   "https://eprint.iacr.org/2026/1414",
+   "https://arxiv.org/abs/2603.19340",
+   "https://bench.cr.yp.to/web-impl/aarch64-pi5-crypto_kem-kyber512.html"
+  ],
+  "uncertain": [
+   "Official pqm4 cycle tables for ML-KEM/ML-DSA as of late 2026 not retrieved",
+   "Which ePrint (2026/2744 vs 2026/1414) holds the timing study"
+  ]
+ },
+ {
+  "system": "mlkem-native / SUPERCOP AArch64 Cortex-A benchmarking",
+  "category": "Bare-metal / Cortex-A PQ benchmarking",
+  "status_2026": "mlkem-native publishes continuous benchmark page (cycle counts, multiple platforms incl. AArch64). SUPERCOP eBACS publishes Kyber results on Raspberry Pi 5 (Cortex-A76). No Cortex-A72-specific mlkem-native numbers retrieved.",
+  "algorithms": "ML-KEM",
+  "functional_correctness_evidence": "See mlkem-native row.",
+  "constant_time_evidence": "See mlkem-native row.",
+  "standards_validation": "n/a",
+  "platforms_aarch64": "Yes",
+  "maintainer": "PQCA / AWS; Bernstein-Lange (eBACS)",
+  "sources": [
+   "https://pq-code-package.github.io/mlkem-native/dev/bench",
+   "https://bench.cr.yp.to/web-impl/aarch64-pi5-crypto_kem-kyber1024.html"
+  ],
+  "uncertain": [
+   "Actual cycle counts on Cortex-A72/A76 for mlkem-native"
+  ]
+ },
+ {
+  "system": "KyberSlash (KyberSlash1/2) secret-dependent division",
+  "category": "ML-KEM implementation attack 2023-2026",
+  "status_2026": "Published ePrint 2024/1049; TCHES 2025 issue 2 (CHES 2025 best paper). Libraries patched after disclosure.",
+  "algorithms": "Kyber/ML-KEM reference and derived libraries",
+  "functional_correctness_evidence": "n/a",
+  "constant_time_evidence": "Division by KYBER_Q on secret data compiled to variable-time DIV (gcc -Os on x86; RISC-V at -O3 too). Key recovery in minutes (KyberSlash2) to hours (KyberSlash1) on Raspberry Pi 2 (Cortex-A7) and Cortex-M4. Lesson: CT checkers must flag variable-latency instructions, not only branches/addresses.",
+  "standards_validation": "n/a",
+  "platforms_aarch64": "Cortex-A7 (ARMv7-A) demonstrated; AArch64 UDIV/SDIV latency is data-dependent on many cores unless covered by DIT.",
+  "maintainer": "Bernstein, Bhargavan, Bhasin, Chattopadhyay, Chia, Kannwischer, Kiefer, Paiva, Ravi, Tamvada",
+  "sources": [
+   "https://eprint.iacr.org/2024/1049",
+   "https://kyberslash.cr.yp.to/faq.html",
+   "https://tches.iacr.org/index.php/TCHES/article/view/12046"
+  ],
+  "uncertain": [
+   "Whether UDIV is in the FEAT_DIT covered list (not confirmed here)"
+  ]
+ },
+ {
+  "system": "Clangover (CVE-2024-37880, CVE-2024-36405)",
+  "category": "ML-KEM implementation attack 2023-2026 (compiler-introduced)",
+  "status_2026": "Disclosed June 2024 (PQShield, Purnal). Clang 15-18 turned poly_frommsg masking into a secret-dependent branch at -Os/-O1/-O2 -fno-vectorize on x86. PoC recovered ML-KEM-512 key in ~5-10 min. Fixed in pq-crystals commit 9b8d306; liboqs 0.10.1.",
+  "algorithms": "ML-KEM reference code and copies",
+  "functional_correctness_evidence": "n/a",
+  "constant_time_evidence": "Shows source-level CT is not preserved by mainstream compilers; mitigations: value barriers / volatile optblocker, binary-level checks.",
+  "standards_validation": "n/a",
+  "platforms_aarch64": "Demonstrated on x86; AArch64 susceptibility depends on compiler output.",
+  "maintainer": "n/a",
+  "sources": [
+   "https://github.com/antoonpurnal/clangover",
+   "https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/hqbtIGFKIpU/m/H14H0wOlBgAJ",
+   "https://nvd.nist.gov/vuln/detail/cve-2024-37880",
+   "https://nvd.nist.gov/vuln/detail/CVE-2024-36405"
+  ],
+  "uncertain": [
+   "Whether clang 19+ still produces the branch without barriers"
+  ]
+ },
+ {
+  "system": "ML-DSA fault-attack research and countermeasures (2023-2026)",
+  "category": "Fault-attack countermeasures / implementation attacks",
+  "status_2026": "Active area. Known attacks: differential fault on deterministic Dilithium (Bruinderink-Pessl 2018; ElGhamrawy et al. FDTC 2023 incl. randomized), faults in verification rounding (Power2Round/Decompose/MakeHint/UseHint, ePrint 2023/1074 style), loop-abort / instruction-skip incl. hedged mode (ePrint 2024/138), shuffling bypass, linear-programming fault attack (<30 min, Thales 2025, ePrint 2025/195), rejection-sampling fault evaluation showing two countermeasures needed jointly (ePrint 2026/2567). RIT 2026 thesis: large runtime fraction of deterministic ML-DSA in OpenSSL 3.5.2 susceptible to Bruinderink-Pessl class fault.",
+  "algorithms": "ML-DSA / Dilithium",
+  "functional_correctness_evidence": "n/a",
+  "constant_time_evidence": "n/a",
+  "standards_validation": "FIPS 204 recommends hedged (randomized) signing as default; hedging does not fully prevent instruction-skip attacks per 2024 work. Common countermeasures: hedged signing, verify-after-sign, redundant computation, loop-counter checks, shuffling, masking of y/s1.",
+  "platforms_aarch64": "Most experiments on Cortex-M4 / embedded; relevant to any device with physical exposure.",
+  "maintainer": "Academic/industry (Thales, NXP, Ruhr-Bochum, etc.)",
+  "sources": [
+   "https://eprint.iacr.org/2026/2567",
+   "https://eprint.iacr.org/2025/195.pdf",
+   "https://eprint.iacr.org/2024/138.pdf",
+   "https://eprint.iacr.org/2023/1074.pdf",
+   "https://eprint.iacr.org/2023/1796.pdf",
+   "https://repository.rit.edu/theses/12505",
+   "https://eshard.com/posts/expert-review-6-dilithium-dis-faulting",
+   "https://www.intel.com/content/www/us/en/security/security-practices/blogs/fault-injection-attacks.html",
+   "https://eprint.iacr.org/2025/2029"
+  ],
+  "uncertain": [
+   "Exact attribution of ePrint 2023/1796 and 2025/2029 contents",
+   "Author name for ePrint 2026/2567 (search summary says Yulong Meng)"
+  ]
+ },
+ {
+  "system": "ML-KEM / ML-DSA side-channel implementation attacks (power/EM, 2023-2026) summary",
+  "category": "Implementation attacks",
+  "status_2026": "Beyond timing (KyberSlash, Clangover, GoFetch): power/EM attacks on NTT, message encoding (poly_frommsg), FO re-encryption comparison, and ML-DSA y/c*s1 computations remain the focus; masking (first/higher order) is the main countermeasure and is not provided by mlkem-native/libjade/libcrux.",
+  "algorithms": "ML-KEM, ML-DSA",
+  "functional_correctness_evidence": "n/a",
+  "constant_time_evidence": "CT does not address power/EM leakage.",
+  "standards_validation": "FIPS 140-3 non-invasive (ISO 17825) testing optional/levels 3-4.",
+  "sources": [
+   "https://eprint.iacr.org/2024/1049",
+   "https://www.usenix.org/conference/usenixsecurity24/presentation/chen-boru"
+  ],
+  "uncertain": [
+   "No specific power/EM papers verified in this pass; row is a scoping placeholder requiring dedicated search"
+  ]
+ },
+ {
+  "system": "CBMC (bounded model checking for C) as used in mlkem-native/mldsa-native",
+  "category": "Memory-safety / functional proof for C",
+  "status_2026": "Active; used in mlkem-native and mldsa-native CI with function contracts and loop invariants for memory safety, type safety (no UB, no overflow), and some functional properties.",
+  "algorithms": "ML-KEM, ML-DSA C layers",
+  "functional_correctness_evidence": "Partial (some functions).",
+  "constant_time_evidence": "None.",
+  "standards_validation": "n/a",
+  "platforms_aarch64": "Source-level; arch-independent.",
+  "maintainer": "diffblue/cbmc, AWS",
+  "memory_safety_evidence": "Contract-based proofs of absence of out-of-bounds and integer overflow UB for C code.",
+  "sources": [
+   "https://gh.r-mj.com/pq-code-package/mlkem-native",
+   "https://github-users.yhajoa.workers.dev/pq-code-package/mlkem-native/blob/main/SOUNDNESS.md"
+  ],
+  "uncertain": []
+ },
+ {
+  "system": "NIST SP 800-227 (Recommendations for Key-Encapsulation Mechanisms)",
+  "category": "Standard / guidance (KEM usage, combiners)",
+  "status_2026": "Final, published 2025-09-18 (DOI 10.6028/NIST.SP.800-227). FIPS 203 refers to SP 800-227 for application-level ML-KEM requirements. IR 8547 (final, Oct 2026) points to SP 800-227 for key-combiner guidance.",
+  "algorithms": "Generic KEM definitions; ML-KEM usage requirements; KEM combiners; KEM-only authenticated key-establishment examples (added in the final version).",
+  "functional_correctness_evidence": "N/A (guidance document)",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "Normative reference for FIPS 203 deployments and for hybrid composite key establishment in FIPS 140 validation",
+  "hybrid_construction": "Combiner guidance. IR 8547 sec. 3.2.1: SP 800-56C generic composite Z'=Z||T, or reversed T||Z, may be validated even when T comes from a non-approved algorithm.",
+  "deployment": "Reference for CMVP labs and implementers",
+  "maintainer": "NIST CSD (Alagic, Barker, Chen, Moody, Robinson, Silberg, Waller)",
+  "sources": [
+   "https://csrc.nist.gov/pubs/sp/800/227/final",
+   "https://csrc.nist.gov/News/2025/nist-publishes-sp-800-227",
+   "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf"
+  ],
+  "uncertain": [
+   "I did not extract the exact combiner list or section numbers of the final text in this pass."
+  ]
+ },
+ {
+  "system": "NIST IR 8547 (final) - Transition to PQC Standards",
+  "category": "Policy / transition timeline",
+  "status_2026": "Final, 2026-10-27, superseding the IPD of 2024-11-12. ECDSA, EdDSA, RSA (FIPS 186), DH and MQV (SP 800-56A) are deprecated after 2030 and disallowed after 2035, regardless of key size. The final drops the 2031 112-bit disallow step from SP 800-57. It references EO 14412 and OMB M-26-15, which set PQC key establishment by 2030-12-31 and PQC signatures by 2031-12-31 for the most sensitive federal systems, and TLS 1.3 support by 2030-01-02.",
+  "algorithms": "Target set: FIPS 203/204/205, draft FIPS 206, and HQC once it is standardized",
+  "functional_correctness_evidence": "N/A",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "NIST will accommodate a hybrid key-establishment mode and dual signatures in FIPS 140 validation when they are suitably combined with an approved scheme. SP 800-56C is to be updated to allow FIPS 203 output as Z.",
+  "hybrid_construction": "Composite KE via SP 800-56C Z||T (either order allowed). Dual or composite signatures are described as temporary measures.",
+  "maintainer": "NIST",
+  "sources": [
+   "https://csrc.nist.gov/pubs/ir/8547/final",
+   "https://csrc.nist.gov/pubs/ir/8547/ipd",
+   "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf"
+  ],
+  "uncertain": [
+   "The EO 14412 and OMB M-26-15 details come from the IR 8547 text. I did not read those primary documents."
+  ]
+ },
+ {
+  "system": "NSA CNSA 2.0 (CNSSP 15 update)",
+  "category": "Policy / national-security algorithm suite",
+  "status_2026": "In force. FAQ v2.1 is dated Dec 2024. Milestones (per NSA FAQ and secondary sources): software/firmware signing support-and-prefer by 2025; web/cloud and networking equipment by 2025-2026; new NSS acquisitions CNSA 2.0 compliant from 2027-01-01; exclusive use 2030-2033; full transition by 2035. Only single-tree LMS/XMSS variants from SP 800-208 are allowed.",
+  "algorithms": "ML-KEM-1024, ML-DSA-87, LMS/XMSS (SP 800-208), AES-256, SHA-384/512. No ML-KEM-512/768, no ML-DSA-44/65.",
+  "functional_correctness_evidence": "N/A",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "Requires NIAP/CMVP-validated products for NSS",
+  "hybrid_construction": "NSA FAQ treats hybrids as permitted only where protocol constraints require them. It does not require hybrids.",
+  "maintainer": "NSA",
+  "sources": [
+   "https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0_FAQ_.PDF",
+   "https://www.nsa.gov/Press-Room/News-Highlights/Article/Article/3148990/nsa-releases-future-quantum-resistant-qr-algorithm-requirements-for-national-se/",
+   "https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/LjxXXEOzgZ4",
+   "https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite"
+  ],
+  "uncertain": [
+   "Exact per-category milestone years and the May 2025 advisory revision were not read from the primary PDF in this pass.",
+   "I did not verify the NSA position on hybrids from the primary text."
+  ]
+ },
+ {
+  "system": "EU Coordinated Implementation Roadmap for the Transition to PQC (NIS Cooperation Group)",
+  "category": "Policy / regional timeline",
+  "status_2026": "v1.1 dated 2025-06-11, published 2025-06-23. Milestones: national PQC roadmaps by end of 2026; high-risk use cases and critical infrastructure migrated by end of 2030 (quantum-safe software and firmware updates by default); all risk levels by 2035. A second deliverable was in progress.",
+  "algorithms": "Not algorithm-prescriptive at EU level. National agencies (BSI, ANSSI) recommend hybrids.",
+  "functional_correctness_evidence": "N/A",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "N/A",
+  "maintainer": "EU Member States / European Commission / NIS CG",
+  "sources": [
+   "https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography",
+   "https://digital-strategy.ec.europa.eu/en/news/eu-reinforces-its-cybersecurity-post-quantum-cryptography",
+   "https://cyber.gouv.fr/en/publications/jointly-led-international-publications/roadmap-for-the-transition-to-pqc/"
+  ],
+  "uncertain": [
+   "Whether any second-deliverable document was published by Dec 2026."
+  ]
+ },
+ {
+  "system": "FIPS 206 FN-DSA (Falcon) and HQC (fifth PQC standard)",
+  "category": "Standard (pending)",
+  "status_2026": "FN-DSA: NIST's MPTS 2026 slides list 'Draft FIPS 206' and it was not final as of Dec 2026. NIST's Sep 2025 status update said the IPD was in clearance. HQC was selected 2025-03-11 and the NIST slides say a draft is underway. NIST planned a final in 2027. As of Nov 2026 I found no HQC draft on CSRC.",
+  "algorithms": "FN-DSA-512/1024 (floating-point Gaussian sampling, making constant-time implementation hard); HQC-128/192/256 (code-based KEM)",
+  "functional_correctness_evidence": "N/A",
+  "constant_time_evidence": "FN-DSA signing needs constant-time floating-point or emulated FP. This is a known implementation risk.",
+  "standards_validation": "No CAVP or ACVP testing for FN-DSA or HQC until finalized",
+  "hybrid_construction": "IETF drafts: draft-ietf-lamps-fn-dsa-certificates, draft-ietf-cose-falcon, draft-reddy-hpke-hqc, draft-preussmattsson-tls-hqckem",
+  "maintainer": "NIST",
+  "sources": [
+   "https://csrc.nist.gov/csrc/media/presentations/2026/mpts2026-3b1/images-media/mpts2026-3b1-slides-nist-pqc-moody.pdf",
+   "https://csrc.nist.gov/csrc/media/Presentations/2025/fips-206-fn-dsa-(falcon)/images-media/fips_206-perlner_2.1.pdf",
+   "https://www.nist.gov/news-events/news/2025/03/nist-selects-hqc-fifth-algorithm-post-quantum-encryption",
+   "https://nvlpubs.nist.gov/nistpubs/ir/2025/NIST.IR.8545.pdf"
+  ],
+  "uncertain": [
+   "Whether the FIPS 206 IPD Federal Register comment period opened, and its dates.",
+   "The 'FIPS 207' designation for HQC is not official."
+  ]
+ },
+ {
+  "system": "Anthropic lattice papers (2026-11-30): quantum quasi-polynomial algorithm for some module-lattice problems",
+  "category": "Cryptanalysis (2026 development)",
+  "status_2026": "Published 2026-11-30: four papers with Lean 4 proofs (132 main statements kernel-checked) at github.com/anthropics/formal-math/tree/main/lattices. The algorithm is asymptotic and impractical for the standard parameters. A CIRG group of 21 cryptographers rated it 'galactic': its cost against ML-KEM-512 and ML-DSA-44 exceeds 2^1000 quantum operations. No classical improvement. Its effect is mainly on degree scaling, and ML-KEM/ML-DSA scale by rank k at a fixed n=256. Anthropic states lower long-term confidence in structured lattices.",
+  "algorithms": "Ring-LWE / Module-LWE variants (underlying ML-KEM, ML-DSA)",
+  "functional_correctness_evidence": "Lean 4 machine-checked statements. Anthropic leaves it to readers to judge how faithfully the formalization matches the papers.",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "No change to FIPS 203/204 status reported",
+  "hybrid_construction": "Recommendations: use the highest security level (e.g. ML-KEM-1024), use hybrids with different mathematical foundations, design for crypto-agility",
+  "maintainer": "Anthropic research; assessment by CIRG",
+  "sources": [
+   "https://thehackernews.com/2026/12/anthropics-ai-discovers-new-attack-on.html",
+   "https://www.theblock.co/news/ecosystems/2026-12-01-a-complete-nothingburger-anthropic-releases-lattice-cryptography-research-says-findings-pose-no-practical-threat-today-448218"
+  ],
+  "uncertain": [
+   "I did not read the primary Anthropic repo or papers in this pass. Facts are from news reports of 2026-12-01.",
+   "I did not identify CIRG's full name or membership."
+  ]
+ },
+ {
+  "system": "HAWK withdrawal from NIST additional signatures (July 2026)",
+  "category": "Cryptanalysis (2026 development)",
+  "status_2026": "Anthropic disclosed a key-recovery attack on pqc-forum on 2026-07-28. HAWK was withdrawn from NIST Round 3 on 2026-07-29. Key recovery reduces to SVP in dimension n/2+1. HAWK-256 challenge keys were recovered in hours. Estimated cost: HAWK-512 drops from 2^150 to 2^108, HAWK-1024 from 2^288 to 2^182. ML-KEM and ML-DSA are not affected (the attack uses HAWK-specific structure).",
+  "algorithms": "HAWK (lattice isomorphism signatures)",
+  "functional_correctness_evidence": "N/A",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "Removed from the NIST onramp",
+  "maintainer": "Anthropic research",
+  "sources": [
+   "https://www-cdn.anthropic.com/e8d50c167ad47beeb03d6109a4a484be95cb38ea/hawk_key_recovery.pdf",
+   "https://thequbitreport.com/security-policy/2026/08/13/hawk-lattice-signature-scheme-withdrawn-from-nist-round-3-after-ai-assisted-key-recovery-attack/",
+   "https://thehackernews.com/2026/12/anthropics-ai-discovers-new-attack-on.html"
+  ],
+  "uncertain": [
+   "I did not check the NIST Round 3 page directly. The specific cost numbers come from secondary sources."
+  ]
+ },
+ {
+  "system": "Formally verifying Kyber Episode V (EasyCrypt IND-CCA proof of ML-KEM + Jasmin implementations)",
+  "category": "Formal verification (spec security + implementation)",
+  "status_2026": "CRYPTO 2024 (LNCS 14921), artifact published. Follow-up ePrint 2025/1607 reports a formally verified x86-64 ML-KEM with performance comparable to the fastest unverified implementation.",
+  "algorithms": "ML-KEM-768",
+  "functional_correctness_evidence": "EasyCrypt machine-checked proof: correctness (decryption failure bound), IND-CPA of the base PKE, and IND-CCA of ML-KEM. Jasmin reference and AVX2 implementations proven functionally equivalent to the EasyCrypt spec.",
+  "constant_time_evidence": "Jasmin implementations proven constant-time (Jasmin CT type system)",
+  "standards_validation": "Not CMVP. Spec aligned with FIPS 203.",
+  "platforms_aarch64": "No (x86-64 only in the paper)",
+  "maintainer": "Formosa Crypto (Almeida, Barbosa, Barthe, Grégoire, Hülsing, Strub et al.)",
+  "sources": [
+   "https://eprint.iacr.org/2024/843",
+   "https://artifacts.iacr.org/crypto/2024/a3/",
+   "https://eprint.iacr.org/2025/1607"
+  ],
+  "uncertain": [
+   "Whether the 2025/1607 result covers all ML-KEM parameter sets."
+  ]
+ },
+ {
+  "system": "KEM binding properties (Cremers-Dax-Medinger 'Keeping Up with the KEMs'; Schmieg 'Unbindable Kemmy Schmidt')",
+  "category": "Security definition / envelope-design requirement",
+  "status_2026": "ePrint 2023/1933 (CCS 2024) defines X-BIND-K-PK and K-CT binding notions. ePrint 2024/523 shows ML-KEM is neither MAL-BIND-K-CT nor MAL-BIND-K-PK when an attacker controls the expanded private key encoding. Mitigation: seed-only private keys or re-deriving the cached H(ek). Presented at the NIST KEM workshop, Feb 2025. The seed-only private key format is now required by RFC 9964 (JOSE/COSE). draft-rosomakho-lamps-mldsa-mlkem-seed-only proposes the same for RFC 9881/9935.",
+  "algorithms": "ML-KEM (and KEMs in general)",
+  "functional_correctness_evidence": "Symbolic (Tamarin) analysis method in 2023/1933",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "Relevant to envelope designs: combiners such as X-Wing and HPKE-PQ bind ct and pk in the KDF for this reason",
+  "hybrid_construction": "Envelope designs should hash ek and ct into the KDF, or use seed-only keys",
+  "sources": [
+   "https://eprint.iacr.org/2023/1933",
+   "https://eprint.iacr.org/2024/523",
+   "https://csrc.nist.gov/presentations/2025/misbinding-kems",
+   "https://yaroslavros.github.io/lamps-mldsa-deprecate-key/draft-rosomakho-lamps-mldsa-mlkem-seed-only.html"
+  ],
+  "uncertain": []
+ },
+ {
+  "system": "PQXDH formal verification (ProVerif + CryptoVerif; Bhargavan, Jacomme, Kiefer, Schmidt, USENIX Security 2024)",
+  "category": "Protocol formal verification",
+  "status_2026": "Published at USENIX Security 2024. Found a key-confusion attack (when encodings collide and public keys are not validated) and a KEM re-encapsulation issue in PQXDH spec v1. Neither was exploitable in the Signal app. Fixed in spec v2. Defines a KEM binding property and proves it for Kyber.",
+  "algorithms": "X25519 + Kyber/ML-KEM-1024 (PQXDH)",
+  "functional_correctness_evidence": "ProVerif symbolic secrecy and authentication proofs; CryptoVerif computational proofs against passive quantum attackers",
+  "constant_time_evidence": "N/A (protocol level)",
+  "standards_validation": "N/A",
+  "hybrid_construction": "PQXDH KDF over DH1..DH4 || KEM ss",
+  "maintainer": "Cryspen / Inria",
+  "sources": [
+   "https://www.usenix.org/conference/usenixsecurity24/presentation/bhargavan",
+   "https://cryspen.com/post/pqxdh/",
+   "https://research.ibm.com/publications/security-analysis-of-signals-pqxdh-handshake"
+  ],
+  "uncertain": []
+ },
+ {
+  "system": "IETF PQC RFC set (late 2026) not yet in survey rows",
+  "category": "Standards (IETF)",
+  "status_2026": "Published: RFC 9881 (ML-DSA X.509, Oct 2025); RFC 9935 (ML-KEM X.509, Mar 2026); RFC 9909 (SLH-DSA X.509, Dec 2025); RFC 9814 (SLH-DSA CMS, Jul 2025); RFC 9882 (ML-DSA CMS); RFC 9936 (ML-KEM CMS, Mar 2026); RFC 10073 (composite ML-DSA X.509); RFC 10082 (composite ML-DSA CMS, Nov 2026, Ounsworth/Gray/Klaußner/Van Geest); RFC 9954 (hybrid key exchange in TLS 1.3); RFC 10024 (ECDHE-MLKEM TLS, X25519MLKEM768 codepoint 0x11EC); RFC 10042 (ML-KEM hybrid KEX in SSH, Informational, Aug 2026); RFC 9941 (sntrup761x25519-sha512 SSH); RFC 9980 (PQC in OpenPGP); RFC 9964 (ML-DSA JOSE/COSE); RFC 9802 (HSS/LMS and XMSS X.509). In the RFC Editor queue (Nov 2026): draft-ietf-tls-mlkem (pure ML-KEM), draft-ietf-tls-mldsa, draft-ietf-ipsecme-ikev2-mlkem, draft-ietf-ipsecme-ikev2-pqc-auth, draft-ietf-lamps-pq-composite-kem, draft-ietf-lamps-cms-composite-kem. Active WG drafts: draft-ietf-hpke-pq, draft-ietf-cose-hpke-pq-pqt, draft-ietf-jose-pq-composite-sigs, draft-ietf-tls-composite-mldsa, draft-ietf-sshm-composite-sigs. draft-ietf-cose-sphincs-plus is in IESG review. DNSSEC has no PQ RFC.",
+  "algorithms": "ML-KEM, ML-DSA, SLH-DSA, LMS/XMSS, composites, sntrup761",
+  "functional_correctness_evidence": "N/A",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "IANA registries (TLS group 4588 recommended Y)",
+  "hybrid_construction": "TLS: concatenated secrets (ML-KEM first for X25519MLKEM768, ECDHE first for P-curve variants). SSH RFC 10042: mlkem768x25519-sha256. OpenPGP RFC 9980: required ML-KEM-768+X25519 (alg ID 35) and ML-DSA-65+Ed25519 (alg ID 30).",
+  "sources": [
+   "https://github.com/ietf-wg-pquip/state-of-protocols-and-pqc",
+   "https://datatracker.ietf.org/doc/draft-ietf-sshm-mlkem-hybrid-kex/",
+   "https://www.rfc-editor.org/info/rfc10082/",
+   "https://www.rfc-editor.org/info/rfc9881/",
+   "https://datatracker.ietf.org/doc/html/rfc9935",
+   "https://rfc-editor.org/rfc/rfc9909",
+   "https://datatracker.ietf.org/doc/html/rfc9814",
+   "https://datatracker.ietf.org/doc/rfc10024/",
+   "https://datatracker.ietf.org/doc/html/rfc9980",
+   "https://www.rfc-editor.org/info/rfc9964/",
+   "https://mailarchive.ietf.org/arch/msg/ietf-announce/vz2uanDpTtCeYeStrC_sko6ZDAU/"
+  ],
+  "uncertain": [
+   "The pquip list was checked 2026-11-10. Drafts in the RFC Editor queue may have received numbers since then.",
+   "Publication month of RFC 9882 not verified.",
+   "The pquip list shows HSS/LMS CMS as RFC 8708. That RFC was obsoleted by RFC 9708 (I did not verify this in this pass)."
+  ]
+ },
+ {
+  "system": "OpenSSH 10.x (mlkem768x25519-sha256 default)",
+  "category": "Deployed protocol implementation",
+  "status_2026": "mlkem768x25519-sha256 was added in 9.9 and became the default KEX in 10.0 (2025-04-09). 10.0 disables finite-field DH in sshd by default. 10.1 warns when a non-PQ KEX is negotiated (WarnWeakCrypto). Standardized as RFC 10042 (Aug 2026, Informational).",
+  "algorithms": "ML-KEM-768 + X25519 (SHA-256); sntrup761x25519-sha512 (RFC 9941)",
+  "functional_correctness_evidence": "Not formally verified. ML-KEM code imported from libcrux (formally verified via hax/F*).",
+  "constant_time_evidence": "Inherits libcrux constant-time claims for ML-KEM",
+  "standards_validation": "No CMVP for upstream OpenSSH",
+  "platforms_aarch64": "Yes",
+  "maintainer": "OpenBSD / OpenSSH project",
+  "sources": [
+   "https://www.openssh.com/pq.html",
+   "https://www.openssh.com/txt/release-10.0",
+   "https://datatracker.ietf.org/doc/draft-ietf-sshm-mlkem-hybrid-kex/"
+  ],
+  "uncertain": [
+   "I did not re-verify the libcrux origin of OpenSSH's ML-KEM code in this pass (it is libcrux_mlkem768_sha3.h in the OpenSSH tree)."
+  ]
+ },
+ {
+  "system": "CMVP certificates covering PQC (verified on csrc.nist.gov)",
+  "category": "Validation facts",
+  "status_2026": "#5298 AWS-LC 3 Cryptographic Module (dynamic): validated 2026-06-03 by atsec, active to 2031-06-02. ML-KEM KeyGen/EncapDecap (CAVP A6176-A6180, A6184, A6278, A6279). No ML-DSA on the cert. #5314 AWS-LC-FIPS 3.1 (static), per AWS FIPS.md. AWS-LC #4816 is FIPS 2.0 static, pre-ML-KEM. AWS-LC-FIPS 4.0 is in process. #5247 Go Cryptographic Module v1.0.0 (Geomys LLC): initial validation 2026-04-27, update 2026-07-07, active to 2031-04-26. ML-KEM (CAVP A6650, A8668). No ML-DSA. Go docs list v1.26.0 as #5581 (CAVP A8028). #5586 OpenSSL FIPS Provider (3.5.x): initial 2026-11-13 (Lightship), updates 11-20 and 11-25, active to 2031-11-12. ML-KEM, ML-DSA and SLH-DSA (CAVP A9077).",
+  "algorithms": "ML-KEM; ML-DSA and SLH-DSA (OpenSSL only)",
+  "functional_correctness_evidence": "N/A (CAVP tests are conformance vectors, not proofs)",
+  "constant_time_evidence": "N/A (FIPS 140-3 Level 1 does not assess timing side channels)",
+  "standards_validation": "CMVP #5298, #5314, #5247, #5581, #5586",
+  "sources": [
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5298",
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5247",
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5586",
+   "https://github.com/aws/aws-lc/blob/main/crypto/fipsmodule/FIPS.md",
+   "https://go.dev/doc/security/fips140",
+   "https://aws.amazon.com/blogs/security/aws-lc-fips-3-0-first-cryptographic-library-to-include-ml-kem-in-fips-140-3-validation"
+  ],
+  "uncertain": [
+   "I did not open the #5314 and #5581 certificate pages directly.",
+   "I did not verify that the exact OpenSSL version on #5586 is 3.5.9 (secondary GitHub issue only)."
+  ]
+ },
+ {
+  "system": "Web PQ key-agreement deployment share (Cloudflare Radar / Chrome)",
+  "category": "Deployment metric",
+  "status_2026": "Cloudflare reports about 73% of human traffic to its network was PQ key-agreement protected as of 2026-12-01 (secondary reporting of a Cloudflare post), up from more than 50% in April 2026. Machine and API clients lag well behind. Chrome switched its default hybrid from Kyber to X25519MLKEM768 in Chrome 131 (Nov 2024).",
+  "algorithms": "X25519MLKEM768",
+  "functional_correctness_evidence": "N/A",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "RFC 10024 codepoint",
+  "sources": [
+   "https://fourweekmba.com/ai-cloudflare-73-of-human-traffic-is-post-quantum-still-safe/",
+   "https://technologychecker.io/blog/post-quantum-encryption-statistics",
+   "https://security.googleblog.com/2024/09/a-new-path-for-kyber-on-web.html"
+  ],
+  "uncertain": [
+   "The 73% figure comes from secondary sources. I did not fetch the Cloudflare blog or Radar directly."
+  ]
+ },
+ {
+  "system": "CORRECTION: AWS-LC (incl. AWS-LC FIPS 3.x / 4.x modules)",
+  "category": "Correction / precision",
+  "status_2026": "If any row says AWS-LC's first CMVP cert was ML-KEM-capable or cites #4816 for ML-KEM, that is wrong. #4816 is AWS-LC-FIPS 2.0 (static). The ML-KEM-bearing certificates are #5298 (3.x dynamic, 2026-06-03) and #5314 (3.1 static). The Dec 2024 AWS blog claim of being 'first' referred to the Modules In Process list, not an issued certificate. ML-DSA is absent from #5298. FIPS 4.0 is still in process.",
+  "algorithms": "ML-KEM",
+  "functional_correctness_evidence": "N/A",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "CMVP #5298, #5314; #4816 = v2.0 static (no ML-KEM)",
+  "sources": [
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5298",
+   "https://github.com/aws/aws-lc/blob/main/crypto/fipsmodule/FIPS.md",
+   "https://aws.amazon.com/blogs/security/aws-lc-fips-3-0-first-cryptographic-library-to-include-ml-kem-in-fips-140-3-validation"
+  ],
+  "uncertain": [
+   "I did not see the existing AWS-LC row text, so this correction is conditional."
+  ]
+ },
+ {
+  "system": "CORRECTION: Go standard library crypto/mlkem, crypto/mldsa + Go Cryptographic Module (FIPS 140-3)",
+  "category": "Correction / precision",
+  "status_2026": "CMVP #5247 (Go Cryptographic Module v1.0.0, Geomys LLC, 2026-04-27) covers ML-KEM only, with no ML-DSA in its approved algorithms. Any claim that the validated Go module covers ML-DSA must cite a different certificate (v1.26.0 is #5581, which I did not verify).",
+  "algorithms": "ML-KEM",
+  "functional_correctness_evidence": "N/A",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "CMVP #5247 (CAVP A6650, A8668)",
+  "sources": [
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5247",
+   "https://go.dev/doc/security/fips140"
+  ],
+  "uncertain": [
+   "I did not check the algorithm list on #5581."
+  ]
+ },
+ {
+  "system": "CORRECTION: OpenSSL 3.5+ (default provider + FIPS Provider 3.5.9)",
+  "category": "Correction / precision",
+  "status_2026": "Confirmed with a certificate number: OpenSSL FIPS Provider CMVP #5586, initial validation 2026-11-13, includes ML-KEM, ML-DSA and SLH-DSA under CAVP A9077. Older FIPS provider certificates (e.g. #4985) do not cover PQC. Rows should cite #5586 and the date, which is about two weeks before this survey date.",
+  "algorithms": "ML-KEM, ML-DSA, SLH-DSA",
+  "functional_correctness_evidence": "N/A",
+  "constant_time_evidence": "N/A",
+  "standards_validation": "CMVP #5586; CAVP A9077",
+  "sources": [
+   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5586",
+   "https://github.com/Cosmian/kms/issues/1502"
+  ],
+  "uncertain": [
+   "The '3.5.9' version string comes from a GitHub issue, not the cert page."
+  ]
+ }
+]

@@ -1,0 +1,12 @@
+#PRAGMA BIOS64
+#PRAGMA FREESTANDING
+
+╔═ SY ═╗
+
+△ sy ○ i ─ U64 ─ U64 ═╗
+║  · big ─ U8[300] ─ 0 ◇
+║  · s ─ U8[8] ─ "ab" ◇
+║  → s[i] ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝

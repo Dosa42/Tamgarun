@@ -1,0 +1,24 @@
+17:34:00 START
+17:38:26 cpu0 v2 compare exit 0
+17:42:48 cpu0 v2ns compare exit 0
+17:43:05 cpu0 v1 selftest exit 0
+17:43:05 cpu0 v1 kat exit 0
+17:43:08 cpu0 v1 scan exit 0
+17:43:24 cpu0 v2 selftest exit 0
+17:43:25 cpu0 v2 kat exit 0
+17:43:27 cpu0 v2 scan exit 0
+17:43:44 cpu0 v2ns selftest exit 0
+17:43:45 cpu0 v2ns kat exit 0
+17:43:47 cpu0 v2ns scan exit 0
+17:46:58 cpu6 v2 compare exit 0
+17:50:14 cpu6 v2ns compare exit 0
+17:50:22 cpu6 v1 selftest exit 0
+17:50:23 cpu6 v1 kat exit 0
+17:50:24 cpu6 v1 scan exit 0
+17:50:32 cpu6 v2 selftest exit 0
+17:50:32 cpu6 v2 kat exit 0
+17:50:33 cpu6 v2 scan exit 0
+17:50:41 cpu6 v2ns selftest exit 0
+17:50:42 cpu6 v2ns kat exit 0
+17:50:43 cpu6 v2ns scan exit 0
+17:50:43 DONE

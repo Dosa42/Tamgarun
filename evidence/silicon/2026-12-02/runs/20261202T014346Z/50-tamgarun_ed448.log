@@ -1,0 +1,2 @@
+cpu0 Cortex-A53: INSUFFICIENT SAMPLES |t|max 3.10 (crop p0.898) n=310+343 invalid 67 exit clean capsule /var/lib/eecct/capsules/00018-cd2ceb6dcbdfc4ea.json 
+cpu6 Cortex-A73: INSUFFICIENT SAMPLES |t|max 2.25 (crop p0.732) n=827+897 invalid 4 exit clean capsule /var/lib/eecct/capsules/00019-3ca1e304bb11150b.json 

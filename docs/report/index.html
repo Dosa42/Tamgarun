@@ -1,0 +1,240 @@
+<title>TAMGARUN World Position</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: cold technical position report, re-scored over time
+   IDEA a weather-chart scorecard: each assurance dimension is a band of cells, colder = less assured, hot = machine-checked/validated
+   PICTURE the TAMGARUN blueprint: seal and open data paths over the build and assurance planes, boundaries drawn dashed
+   COLOUR navy ground #0b1433 in both themes; scale #3b4fd8 → #4fc1c6 → #f7e463 → #e8452c; ink #eef2ff
+   TYPE Red Hat Display 800 + Red Hat Text, Red Hat Mono for sizes and identifiers
+   LAYOUT finding + key figures across the top, blueprint full width beneath, then definition, ladder heatmap, peers, boundaries */
+:root{color-scheme:dark;--bg:#0b1433;--panel:#111c45;--line:#2a3a78;--ink:#eef2ff;--mute:#a9b5e0;--s0:#2a3570;--s1:#3b4fd8;--s2:#4fc1c6;--s3:#f7e463;--s4:#e8452c;--warn:#f7e463}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,3.4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,4.4vw,52px)/1.05 "Red Hat Display",sans-serif;letter-spacing:-.02em;margin:0 0 14px;max-width:22ch}
+h2{font:700 clamp(22px,2.4vw,28px)/1.15 "Red Hat Display",sans-serif;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{color:var(--mute);font-size:17px}
+code,.mono{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:.92em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:10px;margin-top:22px}
+.kpi{border-top:2px solid var(--s2);padding-top:8px}
+.kpi b{display:block;font:800 clamp(24px,2.6vw,32px)/1 "Red Hat Display",sans-serif;white-space:nowrap}
+.kpi span{font-size:13.5px;color:var(--mute)}
+.fig{overflow-x:auto;border:1px solid var(--line);background:#0d1840;border-radius:4px}
+.fig svg{display:block;min-width:1060px;width:100%;height:auto}
+.fig text{font-family:"Red Hat Text",sans-serif;fill:var(--ink)}
+.cap{font-size:13.5px;color:var(--mute);margin-top:8px}
+.def{border-left:3px solid var(--s3);padding:4px 0 4px 18px;font-size:17px;max-width:88ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.c{text-align:center;font:600 14px "Red Hat Mono",monospace;color:#0b1433;white-space:nowrap}
+.sc0{background:var(--s0);color:var(--ink)!important}.sc1{background:var(--s1);color:#fff!important}.sc2{background:var(--s2)}.sc3{background:var(--s3)}.sc4{background:var(--s4);color:#fff!important}
+tr.us td{border-top:2px solid var(--s3);border-bottom:2px solid var(--s3)}
+tr.us td:first-child{font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin:10px 0}
+.legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:5px;border-radius:2px}
+ol.b{padding-left:0;list-style:none;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:10px 28px}
+ol.b li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+ol.b li b.id{font:700 15px "Red Hat Mono",monospace;color:var(--s3)}
+ol.b li small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}
+details{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+summary{cursor:pointer;color:var(--mute)}
+a{color:var(--s2)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+
+<section class="band"><div class="wrap">
+<h1>TAMGARUN is a UAGL-only post-quantum stack with its own ML-KEM-1024, measured on silicon</h1>
+<p class="lede">Position as of 2026-12-02 evening (about 20:00 UTC). By the owner's decision at 19:37 UTC, TAMGARUN contains only UAGL code: the owner's own <span class="mono">src/primitives.uagl</span> (5,742 lines, 183 functions: SHA-256/512, HMAC/HKDF-SHA256, X25519, Ed25519 with strict encodings, AES-256-GCM, SHA-3/SHAKE, ML-DSA-87), the product of the owner's years of work in the owner's own UAGL language and assemblers, plus the UAGL ML-KEM-1024 port, written by the owner's other AI session at the owner's direction. It runs with no C library and no OS dependency, fully offline on a 2018 phone. The wire-v1 envelope written in this project on 1–2 December (X448/Ed448, HMAC/HKDF-SHA512 + HMAC_DRBG, IETF composites, suite 0x01) and the mlkem-native C stand-in are removed from TAMGARUN and kept aside as history. The envelope is being redesigned on the owner's own primitives; the owner designs it. <b>Execution-environment policy:</b> evidence comes only from bare-metal ARM silicon (Exynos 7885, Cortex-A53 + Cortex-A73, owner's own OS). Constant-time evidence comes only from the EEC-CT witness on silicon, now 13 channels per call, and reads "no leak detected at N" with N stated. TAMGARUN is not machine-checked, not CMVP-validated and runs on the reference device for research use.</p>
+<div class="kpis">
+ <div class="kpi"><b>5,742 / 183</b><span>lines / functions in the owner's <span class="mono">src/primitives.uagl</span>: no C library, no OS dependency</span></div>
+ <div class="kpi"><b>1170 / 1170</b><span>official vectors with the own UAGL ML-KEM-1024 inside TAMGARUN (no C linked), Cortex-A53 and Cortex-A73, twice; that bundle still contained the now-removed modules</span></div>
+ <div class="kpi"><b>80 / 80 · 0 / 2000</b><span>ML-KEM port v2 and v3: NIST ACVP pass; disagreements vs mlkem-native, both core types</span></div>
+ <div class="kpi"><b>43–59 B</b><span>stack residue after a port call, no secret material (mlkem-native: 233–963 B); v3 about 3.3x faster than v2, no division instructions</span></div>
+ <div class="kpi"><b>13 ch · A/A</b><span>EEC-CT channels per call on both core types; calibration fires and stays quiet as designed; A/A control clean on all 13 after the window fix</span></div>
+ <div class="kpi"><b>452 / 0</b><span>ML-DSA-87 NIST ACVP pass / fail (all FIPS 204 interfaces)</span></div>
+ <div class="kpi"><b>3 ≡</b><span>Python, C and Rust assemblers emit identical machine code</span></div>
+ <div class="kpi"><b>20 / 6</b><span>evidence-graph claims / silicon claims (14 pending silicon re-execution)</span></div>
+ <div class="kpi"><b>0 fail</b><span>owner's K-check codegen auditor (refined) on TAMGARUN and the ML-KEM port; the original bug pattern is still caught</span></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Blueprint: the UAGL-only stack over a build plane and an assurance plane, with the removed envelope as history</h2>
+<div class="fig"><svg viewBox="0 0 1200 760" role="img" aria-label="TAMGARUN blueprint">
+<defs>
+ <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#a9b5e0"/></marker>
+ <style>.n{fill:#15225a;stroke:#3b4fd8;stroke-width:1.5}.k{fill:#16303a;stroke:#4fc1c6;stroke-width:1.5}.s{fill:#3a2a14;stroke:#f7e463;stroke-width:1.5}.b{fill:none;stroke:#f7e463;stroke-width:1.6;stroke-dasharray:6 5}.e{stroke:#a9b5e0;stroke-width:1.4;fill:none;marker-end:url(#ar)}.t{font-size:13px}.h{font-size:14px;font-weight:700}.m{font-size:11.5px;fill:#a9b5e0}.z{fill:#0f1a4a;stroke:#2a3a78}</style>
+</defs>
+<rect class="z" x="10" y="10" width="1180" height="250" rx="6"/>
+<text class="h" x="24" y="34">TAMGARUN NOW (2026-12-02, 19:37 UTC owner decision): UAGL only · src/primitives.uagl + UAGL ML-KEM-1024 port</text>
+<g class="t">
+ <rect class="n" x="24" y="52" width="134" height="62" rx="4"/><text x="34" y="74">SHA-256 / 512</text><text class="m" x="34" y="92">FIPS 180-4</text><text class="m" x="34" y="106">owner primitive</text>
+ <rect class="n" x="167" y="52" width="134" height="62" rx="4"/><text x="177" y="74">HMAC/HKDF-256</text><text class="m" x="177" y="92">RFC 2104 / 5869</text><text class="m" x="177" y="106">owner primitive</text>
+ <rect class="k" x="310" y="52" width="134" height="62" rx="4"/><text x="320" y="74">X25519</text><text class="m" x="320" y="92">RFC 7748</text><text class="m" x="320" y="106">owner primitive</text>
+ <rect class="s" x="453" y="52" width="134" height="62" rx="4"/><text x="463" y="74">Ed25519 strict</text><text class="m" x="463" y="92">RFC 8032, canonical</text><text class="m" x="463" y="106">owner primitive</text>
+ <rect class="n" x="596" y="52" width="134" height="62" rx="4"/><text x="606" y="74">AES-256-GCM</text><text class="m" x="606" y="92">SP 800-38D</text><text class="m" x="606" y="106">owner primitive</text>
+ <rect class="n" x="739" y="52" width="134" height="62" rx="4"/><text x="749" y="74">SHA-3 / SHAKE</text><text class="m" x="749" y="92">FIPS 202</text><text class="m" x="749" y="106">owner primitive</text>
+ <rect class="s" x="882" y="52" width="134" height="62" rx="4"/><text x="892" y="74">ML-DSA-87</text><text class="m" x="892" y="92">FIPS 204</text><text class="m" x="892" y="106">owner primitive</text>
+ <rect class="k" x="1025" y="52" width="134" height="62" rx="4"/><text x="1035" y="74">ML-KEM-1024</text><text class="m" x="1035" y="92">FIPS 203 · UAGL port v3</text><text class="m" x="1035" y="106">no C linked</text>
+ <path class="e" d="M24 124H1016" style="marker-end:none"/><text class="m" x="24" y="140">owner's src/primitives.uagl · 5,742 lines · 183 functions · UAGL language + own assemblers · years of work</text>
+ <text class="m" x="1025" y="134">port: owner's other</text><text class="m" x="1025" y="148">AI session, owner's</text><text class="m" x="1025" y="162">direction</text>
+ <text class="m" x="24" y="172">1170/1170 official vectors, own UAGL ML-KEM inside TAMGARUN, A53 + A73, twice (that bundle still held the now-removed modules)</text>
+ <text class="m" x="24" y="190">port v2/v3: 80/80 NIST ACVP · 0/2000 vs mlkem-native · stack residue 43-59 B, no secret material (mlkem-native 233-963 B)</text>
+ <text class="m" x="24" y="208">port v3: same correctness and residue, about 3.3x faster than v2, no division instructions</text>
+ <text class="m" x="24" y="226">owner's K-check codegen auditor (refined): TAMGARUN and the ML-KEM port pass, 0 failures</text>
+ <rect class="b" x="882" y="176" width="294" height="72" rx="6"/><text x="894" y="198" fill="#f7e463">Envelope on the owner's primitives</text><text class="m" x="894" y="218">next target · the owner designs it</text><text class="m" x="894" y="236">replaces the removed wire v1 below</text>
+</g>
+<rect class="z" x="10" y="272" width="1180" height="128" rx="6"/>
+<text class="h" x="24" y="296" fill="#a9b5e0">HISTORY · removed from TAMGARUN 2026-12-02 19:37 UTC, kept aside: wire-v1 envelope written in this project on 1-2 Dec</text>
+<g class="t">
+ <rect class="z" x="24" y="312" width="180" height="56" rx="4" stroke-dasharray="4 4"/><text x="34" y="334" fill="#a9b5e0">HMAC_DRBG-SHA512</text><text class="m" x="34" y="352">kdf512.uagl</text>
+ <path class="e" d="M204 340H212"/>
+ <rect class="z" x="214" y="312" width="180" height="56" rx="4" stroke-dasharray="4 4"/><text x="224" y="334" fill="#a9b5e0">Composite KEM</text><text class="m" x="224" y="352">ML-KEM-1024 + X448 (IETF)</text>
+ <path class="e" d="M394 340H402"/>
+ <rect class="z" x="404" y="312" width="180" height="56" rx="4" stroke-dasharray="4 4"/><text x="414" y="334" fill="#a9b5e0">HKDF-SHA512</text><text class="m" x="414" y="352">kdf512.uagl</text>
+ <path class="e" d="M584 340H592"/>
+ <rect class="z" x="594" y="312" width="180" height="56" rx="4" stroke-dasharray="4 4"/><text x="604" y="334" fill="#a9b5e0">AES-256-GCM</text><text class="m" x="604" y="352">owner primitive, stays</text>
+ <path class="e" d="M774 340H782"/>
+ <rect class="z" x="784" y="312" width="180" height="56" rx="4" stroke-dasharray="4 4"/><text x="794" y="334" fill="#a9b5e0">Composite signature</text><text class="m" x="794" y="352">ML-DSA-87 + Ed448 (RFC 10073)</text>
+ <path class="e" d="M964 340H972"/>
+ <rect class="z" x="974" y="312" width="180" height="56" rx="4" stroke-dasharray="4 4"/><text x="984" y="334" fill="#a9b5e0">wire v1 · suite 0x01</text><text class="m" x="984" y="352">seal_v1.uagl · +6433 B</text>
+ <text class="m" x="24" y="390">Also removed: curve448.uagl (X448 + Ed448), composite.uagl, and the mlkem-native v1.3.0 C stand-in. None of this is current TAMGARUN; it is kept aside, not deleted.</text>
+</g>
+<rect class="z" x="10" y="412" width="700" height="338" rx="6"/>
+<text class="h" x="24" y="436">BUILD PLANE: one source, three assemblers, one static ELF</text>
+<g class="t">
+ <rect class="n" x="24" y="452" width="200" height="150" rx="4"/><text x="34" y="474">UAGL source</text>
+ <text class="m" x="34" y="494">primitives.uagl (owner) · SHA-2,</text><text class="m" x="34" y="508">HMAC/HKDF-256, AES-GCM, Keccak,</text><text class="m" x="34" y="524">ML-DSA-87, X25519, Ed25519</text><text class="m" x="34" y="540">mlkem1024 · UAGL port v3</text><text class="m" x="34" y="560">removed, kept aside:</text><text class="m" x="34" y="574">kdf512 · curve448 · composite</text><text class="m" x="34" y="590">seal_v1 · mlkem-native</text>
+ <rect class="n" x="250" y="452" width="170" height="96" rx="4"/><text x="260" y="474">Assemblers</text><text class="m" x="260" y="494">Python (reference)</text><text class="m" x="260" y="510">C · Rust</text><text class="m" x="260" y="530">≡ machine code (xcheck)</text>
+ <rect class="n" x="446" y="452" width="240" height="96" rx="4"/><text x="456" y="474">Gates</text><text class="m" x="456" y="494">no "// unresolved" · exact nm -u set</text><text class="m" x="456" y="510">block-depth lint · owner K-check: 0 fail</text><text class="m" x="456" y="526">GNU as → all.o</text>
+ <rect class="n" x="250" y="574" width="436" height="160" rx="4"/><text x="260" y="596">Link profiles</text>
+ <text class="m" x="260" y="618">P0 hosted test · glibc static harnesses · native on silicon</text>
+ <text class="m" x="260" y="636">P1 freestanding static ELF · _start + raw syscalls · getrandom · no libc</text>
+ <text class="m" x="260" y="654">P2 static-pie · zero relocations · ASLR</text>
+ <text class="m" x="260" y="672" fill="#f7e463">P3 bare-metal EL1 image · boundary</text>
+ <text class="m" x="260" y="690" fill="#f7e463">P4 library + C header · boundary</text>
+ <text class="m" x="260" y="712">baseline ARMv8.0-A scalar; FEAT_DIT / AES-CE / SHA3 not yet used</text>
+ <path class="e" d="M224 500H248"/><path class="e" d="M420 500H444"/><path class="e" d="M566 548V572"/>
+</g>
+<rect class="z" x="722" y="412" width="468" height="338" rx="6"/>
+<text class="h" x="736" y="436">ASSURANCE PLANE: nothing trusted on its own output</text>
+<g class="t">
+ <rect class="k" x="736" y="452" width="440" height="58" rx="4"/><text x="746" y="474">Independent oracles</text><text class="m" x="746" y="494">cryptography 50 · kyber-py 1.2 · dilithium-py 1.1 · libjade (x86) · mlkem-native</text>
+ <rect class="k" x="736" y="518" width="440" height="58" rx="4"/><text x="746" y="540">Official vectors</text><text class="m" x="746" y="560">NIST ACVP c719d09b · NIST CAVP · RFC 4231/7748/8032 · golden</text>
+ <rect class="b" x="736" y="584" width="440" height="58" rx="4"/><text x="746" y="606" fill="#f7e463">Silicon witness: EEC-CT, 13 channels per call</text><text class="m" x="746" y="626">cycles · instr · branches · mispred · mem · L1D/L1I/L2 · TLB · bus · A/A clean</text>
+ <rect class="s" x="736" y="650" width="440" height="84" rx="4"/><text x="746" y="672">Evidence gate</text><text class="m" x="746" y="692">claim → executed test → vector / oracle / spec</text><text class="m" x="746" y="708">sha256-pinned files · canonical graph · run receipts</text><text class="m" x="746" y="724">./stack.sh evidence · 20 claims, 6 silicon</text>
+</g>
+</svg></div>
+<p class="cap">Top band: TAMGARUN as it is now. Yellow nodes are signature-side or evidence components; teal nodes are KEM-side or independent references. Second band: the wire-v1 envelope written in this project on 1–2 December, removed from TAMGARUN by the owner and kept aside; it is shown as history, not as current TAMGARUN. Dashed yellow outlines mark the next targets, starting with the envelope on the owner's own primitives.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+<div>
+<h2>Candidate definition (v2, 2026-12-02 evening)</h2>
+<p class="def"><b>TAMGARUN</b> is a UAGL-only post-quantum primitive stack for AArch64 at CNSA 2.0 parameter level. It consists of the owner's own <span class="mono">src/primitives.uagl</span> (SHA-256/512, HMAC/HKDF-SHA256, X25519, Ed25519 with strict encodings, AES-256-GCM, SHA-3/SHAKE, ML-DSA-87), written over years in the owner's own UAGL language and assembled by the owner's own assemblers (Python, C and Rust emit identical machine code), plus a UAGL port of ML-KEM-1024 written by the owner's other AI session at the owner's direction. No C code is linked and no OS dependency is needed; it runs fully offline on a 2018 phone. Its correctness rests on official NIST/RFC vectors and differential testing against independent implementations, re-executed on Cortex-A53 and Cortex-A73 silicon with hash-pinned receipts, and its constant-time status is stated only from the EEC-CT witness on silicon as "no leak detected at N". The sign-and-encrypt envelope on these primitives is the next target; the owner designs it.</p>
+<details><summary>History: candidate definition v1 (2026-12-01), superseded 2026-12-02 19:37 UTC</summary>
+<p class="def"><b>TAMGARUN</b> is a single-source, assembler-diverse, hybrid post-quantum sign-and-encrypt envelope for AArch64. It is composed only of IETF-registered Category-5 composites: <span class="mono">id-MLKEM1024-X448-SHA3-256</span> and <span class="mono">id-MLDSA87-Ed448-SHAKE256</span> (RFC 10073). Its key schedule follows NIST SP 800-56C and SP 800-90A. Key commitment and verify-after-sign go beyond the standards. It ships as a freestanding static ELF, and its correctness is established by differential testing against independent implementations and official NIST/IETF vectors, with a hash-pinned evidence gate; every claim is pending re-execution on the reference silicon, and constant-time status is established only by silicon measurement (EEC-CT).</p>
+<p class="cap">The v1 envelope, its composites, X448/Ed448 and the SHA-512 key schedule were written in this project on 1–2 December and are removed from TAMGARUN, kept aside.</p></details>
+<p class="cap">Boundaries are listed below as next targets. A claim enters this definition only once the evidence gate links it to an executed test and an independent vector, oracle or spec.</p>
+</div>
+<div>
+<h2>Closest standardised peer</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>TAMGARUN now (UAGL-only)</th><th>OpenPGP RFC 9980</th><th>age v1.3</th></tr></thead>
+<tbody>
+<tr><td data-l="">KEM</td><td data-l="TAMGARUN">ML-KEM-1024 (own UAGL port) and X25519, as primitives; the pairing is part of the new envelope</td><td data-l="RFC 9980">ML-KEM-768/1024 + X25519/X448</td><td data-l="age">X-Wing (768+X25519)</td></tr>
+<tr><td data-l="">Signature</td><td data-l="TAMGARUN">ML-DSA-87 and Ed25519 (strict), as primitives</td><td data-l="RFC 9980">ML-DSA-65/87 + Ed25519/Ed448</td><td data-l="age">none</td></tr>
+<tr><td data-l="">Combiner</td><td data-l="TAMGARUN">HKDF-SHA256 available; the combiner is part of the new envelope (owner designs it)</td><td data-l="RFC 9980">SHA3-256 KEK, AES-KW</td><td data-l="age">X-Wing in HPKE</td></tr>
+<tr><td data-l="">Sender auth</td><td data-l="TAMGARUN">next target, in the new envelope</td><td data-l="RFC 9980">separate signature</td><td data-l="age">none</td></tr>
+<tr><td data-l="">Key commitment</td><td data-l="TAMGARUN">next target, in the new envelope (the removed v1 had it)</td><td data-l="RFC 9980">no (SEIPDv2 AEAD)</td><td data-l="age">no</td></tr>
+<tr><td data-l="">Status</td><td data-l="TAMGARUN">UAGL-only primitive stack, research use on the reference device</td><td data-l="RFC 9980">Proposed Standard, Jun 2026</td><td data-l="age">released</td></tr>
+</tbody></table></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Assurance ladder: TAMGARUN tests every layer, peers prove theirs</h2>
+<p>Each dimension is scored 0–4 against a fixed rubric (open the details below the table), so later snapshots of TAMGARUN can be scored on the same scale. Peer scores are assessor judgments from the cited facts in <span class="mono">docs/world_comparison_rows.json</span>.</p>
+<div class="legend"><span><i style="background:var(--s0)"></i>0 none</span><span><i style="background:var(--s1)"></i>1</span><span><i style="background:var(--s2)"></i>2 tested</span><span><i style="background:var(--s3)"></i>3 machine-checked / validated in part</span><span><i style="background:var(--s4)"></i>4 end to end</span></div>
+<div class="scroll"><table id="ladder"></table></div>
+<details><summary>Rubric (0–4 per dimension)</summary>
+<div class="scroll"><table id="rubric"></table></div></details>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Boundaries: the next targets, each with its exit test</h2>
+<ol class="b" id="bounds"></ol>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+<div>
+<h2>2026 context that constrains the design</h2>
+<div class="scroll"><table class="stack"><tbody id="ctx"></tbody></table></div>
+</div>
+<div>
+<h2>Method</h2>
+<p>Four research sweeps (verified implementations, production and validated modules, envelope and protocol peers, assurance methods) plus a completeness critic produced 81 cited rows, stored in <span class="mono">docs/world_comparison_rows.json</span>. TAMGARUN figures come only from runs in this repository: <span class="mono">tools/evidence/runs.jsonl</span> holds the receipts, and <span class="mono">./stack.sh hosted|oracle|xcheck</span> reruns them. Rows the researchers marked uncertain are not used for scores. The lattice-cryptanalysis item rests on secondary reports, and is labelled as such.</p>
+<p class="cap">This page reports position and scope. Per-operation cycle medians measured on the reference device by EEC-CT are listed in the constant-time audit (§S2); there is no dedicated benchmark yet.</p>
+</div>
+</div></section>
+
+<script>
+{
+const dims=[["D1","Conformance vectors"],["D2","Functional correctness"],["D3","Memory safety"],["D4","Constant time"],["D5","Toolchain trust"],["D6","FIPS 140-3 validation"],["D7","Construction analysis"],["D8","Evidence traceability"],["D9","Deployment"]];
+const sys=[
+ ["TAMGARUN (2026-12-02 evening, UAGL-only)",[2,2,1,1,2,0,2,3,1],"us"],
+ ["TAMGARUN v1 (2026-12-02 first silicon results; envelope since removed)",[2,2,1,1,2,0,2,3,1],""],
+ ["TAMGARUN checkpoint 3 (start of 2026-12-01)",[1,1,0,0,0,0,1,0,0],""],
+ ["libjade / Jasmin (ML-KEM)",[3,4,3,4,3,0,4,2,1],""],
+ ["mlkem-native v2.1",[3,3,3,3,2,0,2,2,4],""],
+ ["AWS-LC FIPS 4 (#5595)",[4,3,3,3,1,3,2,2,4],""],
+ ["OpenSSL 3.5 FIPS (#5586)",[4,2,1,1,1,3,2,1,4],""],
+ ["libcrux (hax/F*)",[2,3,3,1,1,0,2,2,4],""],
+ ["Sequoia / RFC 9980",[2,2,2,1,1,1,2,1,2],""],
+ ["age v1.3",[2,2,3,1,1,0,2,1,3],""]];
+const rub={D1:["none","own KATs","official KATs for some components","official ACVP/IETF/RFC vectors for every component","+ CAVP certificates"],
+ D2:["none","tests against one reference","differential vs ≥2 independent implementations + official vectors","machine-checked proof for core parts","machine-checked against the spec end to end"],
+ D3:["none","tests","sanitizers + fuzzing in CI","machine-checked for core code","whole artifact proven or safe language + proofs"],
+ D4:["none","inspection or best-effort typing","empirical measurement on silicon (cycle counter, PMU, cache footprint)","machine-checked or type-enforced for core code","machine-checked incl. speculative CT"],
+ D5:["single unverified compiler","standard compiler + binary checks","independent diverse toolchains agree","certified compiler on part of the path","certified compiler end to end"],
+ D6:["none","CAVP algorithm certificates","CMVP covering some PQ algorithms","CMVP covering ML-KEM and ML-DSA","higher security level / physical testing"],
+ D7:["none","informal spec","only standardised constructions","symbolic proof (ProVerif/Tamarin)","computational proof"],
+ D8:["none","claims in prose","test logs","hash-pinned evidence graph as a gate","+ independent re-execution of receipts"],
+ D9:["none","research use","early adopters","production in one major product","internet scale"]};
+const cls=v=>"c sc"+v;
+document.getElementById('ladder').innerHTML="<thead><tr><th>System</th>"+dims.map(d=>`<th title="${d[1]}">${d[0]}<br><span style="font-weight:400">${d[1]}</span></th>`).join('')+"</tr></thead><tbody>"+
+ sys.map(s=>`<tr class="${s[2]}"><td>${s[0]}</td>`+s[1].map(v=>`<td class="${cls(v)}">${v}</td>`).join('')+"</tr>").join('')+"</tbody>";
+document.getElementById('rubric').innerHTML="<thead><tr><th>Dim</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody>"+
+ dims.map(d=>`<tr><td>${d[0]} ${d[1]}</td>`+rub[d[0]].map(x=>`<td>${x}</td>`).join('')+"</tr>").join('')+"</tbody>";
+const b=[
+ ["B1","UAGL ML-KEM-1024 slot","Integrated (2026-12-02 evening): the slot is the own UAGL port, no C linked; 1170/1170 official vectors inside TAMGARUN on Cortex-A53 and Cortex-A73, twice (that bundle still contained the now-removed modules). Port v2/v3: 80/80 NIST ACVP and 0/2000 disagreements vs mlkem-native on both core types; stack residue 43-59 B with no secret material (mlkem-native leaves 233-963 B); v3 about 3.3x faster than v2, no division instructions. Next: the golden corpus (1052 cases) + 207 ACVP tests byte-exact on the UAGL-only build, and 13-channel EEC-CT capsules for the port on both core types. D1 → 3 together with official vectors for every primitive."],
+ ["B2","Machine-checked correctness","No proofs. Exit: an equivalence proof for at least one primitive (e.g. via an EasyCrypt/Cryptol model of the emitted AArch64), or translation validation of assembler output. D2 → 3."],
+ ["B3","Constant time on silicon","Witness in place (2026-12-02): EEC-CT measures 13 channels per call (cycles, instructions, branches, mispredictions, memory accesses, L1D/L1I/L2 cache, TLB, bus) on both core types. Calibration on silicon: the clean control is quiet on all 13 channels; early exit is caught in instruction count and branches; operand-dependent multiply/divide in cycles with identical instruction counts; secret-indexed tables in the cache/TLB channels. An A/A control (a target that never reads its input) exposed a flaw in the witness's own measurement window on the A73 (input cache-line state differed by class); fix: clean+invalidate the input lines and a barrier before every measured call, and the A/A control is now clean on all 13 channels on both cores. The earlier A73-only ML-DSA signals came from that flaw and are not TAMGARUN findings. Silicon finding: 64-bit MADD latency depends on operand values on both cores; UDIV and secret-indexed tables also leak. Exit: 13-channel capsules for every secret-handling function of the UAGL-only TAMGARUN, A53 and A73 separately, each stated as no leak detected at N (ARMv8.0: no FEAT_DIT). D4 → 2."],
+ ["B4","Assembler correctness","Silent miscompile classes are documented (#74–#84 plus leading ~/−, inf/nan names). Exit: each becomes a hard assembler error, and the OCaml port is fixed or retired. D5 → 3 requires a certified path."],
+ ["B5","Re-entrant ML-DSA","Global state means concurrent signers hang. Exit: per-call context struct, concurrent-signing test green."],
+ ["B6","Construction proof","The new envelope on the owner's primitives has no construction proof yet. Exit: a Tamarin/ProVerif model of its seal/open (sender binding, commitment, KEM binding properties). D7 → 3."],
+ ["B7","Memory safety evidence","Tests only. Exit: bounded checks of the emitted code (CBMC-class or symbolic execution) for every exported function. D3 → 3."],
+ ["B8","Edge-case corpora","Next run. Exit: Wycheproof (ML-KEM, ML-DSA, X25519, Ed25519, AES-GCM, HKDF) and C2SP CCTV unlucky and strcmp vectors green."],
+ ["B9","FIPS 140-3 path","No module boundary yet, and X25519 is not approved for key establishment. Exit: a documented module boundary plus an ACVP lab run, or a P-384-based FIPS option per IR 8547 hybrid accommodation."],
+ ["B10","Silicon re-execution","Closed for the hosted suite (2026-12-02): ./stack.sh hosted passes natively on the A8, and the 1170-vector bundle passes on Cortex-A53 and Cortex-A73 with pinned receipts. Evidence graph: 20 claims, 6 silicon (silicon-kat-1170, -kat-1170-uagl-mlkem, -hosted-suite, -mlkem-slot-compare, -mlkem-port-v2, -mlkem-port-v3), 14 dev claims pending. Next: re-run every suite on the UAGL-only build with env=silicon receipts, evidence gate --silicon green."],
+ ["B11","Bare-metal P3 and library P4","Not built. Exit: boot image on the reference device (owner\'s OS) + C header/static library with the same vectors."],
+ ["B12","Independent review","Single-developer project, no external audit yet. Exit: a third-party audit or published review, re-executed from the evidence receipts. D8 → 4."],
+ ["B13","Envelope on the owner's primitives","TAMGARUN now has no sign-and-encrypt envelope: the wire-v1 envelope (suite 0x01, 6433-byte overhead) is removed and kept aside. Next target: an envelope built only on the owner's src/primitives.uagl and the UAGL ML-KEM-1024 port; the owner designs it. Exit: wire format specified, byte-identical to an independent model with negatives, official vectors for every component, run on silicon with receipts."]];
+document.getElementById('bounds').innerHTML=b.map(x=>`<li><b class="id">${x[0]}</b><div><b>${x[1]}</b><small>${x[2]}</small></div></li>`).join('');
+const ctx=[["NIST IR 8547 (final, Oct 2026)","ECDSA/EdDSA/RSA deprecated after 2030 and disallowed after 2035. Hybrid KE via SP 800-56C Z‖T, and dual signatures, are accommodated in FIPS 140."],
+ ["NIST SP 800-227 (final, Sep 2025)","KEM usage and combiner guidance. The removed v1 combiner matched the §4.6 composite form; the combiner of the new envelope is the owner's design."],
+ ["CNSA 2.0","ML-KEM-1024, ML-DSA-87, AES-256 and SHA-384/512. Hybrids are not required. TAMGARUN's classical layer is additional."],
+ ["RFC 10073 / composite-kem-23","Registered Category-5 pairings with X448/Ed448. The removed TAMGARUN v1 envelope used exactly these; the new envelope on the owner's primitives is the owner's design."],
+ ["Implementation attacks","KyberSlash (variable-time division), Clangover (compiler-introduced branch), GoFetch (DMP). Source level: no secret division (multiply-shift); ML-KEM port v3 has no division instructions. Silicon: EEC-CT 13-channel witness (B3); ARMv8.0 has no FEAT_DIT."],
+ ["Lattice cryptanalysis (secondary reports, 2026-11-30)","A reported asymptotic quantum algorithm for some module-lattice problems, rated impractical for the standard parameters. The reported guidance (highest level + hybrid with different foundations) matches TAMGARUN's parameter level (ML-KEM-1024, ML-DSA-87) and its classical primitives; the hybrid pairing is part of the new envelope."]];
+document.getElementById('ctx').innerHTML=ctx.map(x=>`<tr><td data-l="" style="width:34%"><b>${x[0]}</b></td><td data-l="">${x[1]}</td></tr>`).join('');
+}
+</script>

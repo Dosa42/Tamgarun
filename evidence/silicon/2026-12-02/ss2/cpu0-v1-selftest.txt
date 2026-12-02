@@ -1,0 +1,10 @@
+# pinned cpu0 midr 0x00000000410fd034
+selftest e1_i32 copy at 1000 then m copy at 20000: rec_over=0 e1=1 m=1 records=17694: ok
+selftest e1+m vs unbounded reference: 529377 raw candidates, reference 17694 records, scan 17694 records, rec_over=0: ok
+selftest mixed classes vs unbounded reference: 2805296 raw candidates, reference 117226 records, scan 117226 records, rec_over=0: ok
+selftest forced overflow (record store of 1), row must FAIL:
+FAIL round=0 impl=T op=overflow match record store overflowed: hit counts of this row are incomplete
+ROW round=0 impl=T op=overflow rc=0x0 check=FAIL sp_ok=1 snap=65536 footprint=64536 touched=4128 residue=1625 d_footprint=0 d_touched=0 d_residue=0 strong=0 weak=1 dense=0 ctl_strong=0 ctl_weak=0 ctl_dense=0 rec_overflow=1 c.d=0/0/0/0/0/0/0/0 c.z=0/0/0/0/0/0/0/0 c.m=0/0/0/0/0/0/0/0 c.r=0/0/0/0/0/0/0/0 c.K=0/0/0/0/0/0/0/0 c.Kbar=0/0/0/0/0/0/0/0 c.ss=0/0/0/0/0/0/0/0 c.sigma=0/0/0/0/0/0/0/0 c.dk_shat_bytes=0/0/0/0/0/0/0/0 c.shat_i16=0/0/0/0/0/0/0/0 c.shat_i32=0/0/0/0/0/0/0/0 c.shat_u64=0/0/0/0/0/0/0/0 c.s_i16=0/1/0/8/0/0/0/0 c.s_i32=0/0/0/0/0/0/0/0 c.e_i16=0/0/0/0/0/0/0/0 c.e_i32=0/0/0/0/0/0/0/0 c.y_i16=0/0/0/0/0/0/0/0 c.y_i32=0/0/0/0/0/0/0/0 c.e1_i16=0/0/0/0/0/0/0/0 c.e1_i32=0/0/0/0/0/0/0/0 c.e2_i16=0/0/0/0/0/0/0/0 c.e2_i32=0/0/0/0/0/0/0/0 c.yhat_i16=0/0/0/0/0/0/0/0 c.yhat_i32=0/0/0/0/0/0/0/0
+HIT round=0 impl=T op=overflow set=real class=s_i16 len=8 nz=8 depth=64536 src_off=282
+selftest forced overflow: ok
+SELFTEST ok

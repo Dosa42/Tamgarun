@@ -1,0 +1,32 @@
+#PRAGMA BIOS64
+#PRAGMA FREESTANDING
+
+╔═ WK ═╗
+
+· wk_i16 ─ INT64[4] ─ 0 ◇
+
+△ wk_mont ○ a ─ INT64 ─ INT64 ═╗
+║  · t ─ INT64 ─ (a * 62209) & 0xFFFF ◇
+║  Φ t >= 32768 ═╗
+║  ║  t ─ t - 65536 ◇
+║  ╚═══ 2 ═══╝
+║  · u ─ INT64 ─ (a - t * 3329) >> 16 ◇
+║  → u ◇
+╚═══ 1 ═══╝
+
+△ wk_neglit ○ a ─ INT64 ─ INT64 ═╗
+║  · r ─ INT64 ─ a * -3 ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ wk_neglit2 ○ a ─ INT64 ─ INT64 ═╗
+║  · r ─ INT64 ─ a * (0 - 3) ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ wk_mask32 ○ a ─ U64 ─ b ─ U64 ─ U64 ═╗
+║  · r ─ U64 ─ (a * b) & 0xFFFFFFFF ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝

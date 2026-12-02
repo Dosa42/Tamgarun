@@ -1,0 +1,390 @@
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* MODULE GROUP: stackcli — freestanding CLI around TAMGARUN v1 (no libc/malloc)*/
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* Runtime (runtime/rt_aarch64.S): _start → stackcli_main(argc, argv); exit_group(return).            */
+/*   sys_read/sys_write/sys_openat/sys_close/sys_getrandom return raw kernel values (-errno on error). */
+/*   rt_buf_a / rt_buf_b return two static 16 MiB + 8 KiB .bss arenas.                               */
+/* Commands (wire v1, docs/WIRE_V1.md; keys are seeds, public keys are derived):                     */
+/*   stackcli keygen-sender OUT       89 getrandom bytes = sender_sk → OUT (89B, 0600) + OUT.pub (2649B) */
+/*   stackcli keygen-recipient OUT   120 getrandom bytes = recipient_sk → OUT (120B, 0600) + OUT.pub     */
+/*                                   (1624B); refused if tmgr_recipient_pk returns -1                    */
+/*   stackcli seal SENDER_SK RCPT_PK < plaintext > wire   (48 entropy bytes, plaintext ≤ 16 MiB)        */
+/*   stackcli open RCPT_SK SENDER_PK < wire > plaintext   exit 1, no stdout on any failure              */
+/* Exit codes: 0 ok, 1 failure, 2 usage.                                                              */
+/* CODEGEN NOTES (verified on this assembler):                                                        */
+/*   - relational compares (< > <= >=) on U64 are emitted as SIGNED (B.LT/B.LE/...). Every syscall    */
+/*     result is therefore screened with (r >> 32) ╱ 0 (LSR) before any magnitude compare, so all     */
+/*     compared values are < 2^32.                                                                    */
+/*   - only U64 / @U8 / @U64 params; no narrow types at the asm/C boundary.                           */
+
+╔═ STACKCLI ═╗
+
+△ cli_wipe ○ p ─ @U8 ─ n ─ U64 ─ VOID ═╗
+║  · i ─ U64 ─ 0 ◇
+║  ⁿ i < n ═╗
+║  ║  p[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* length of a NUL-terminated string, scanning at most lim bytes (returns lim if no NUL found) */
+△ cli_strnlen ○ s ─ @U8 ─ lim ─ U64 ─ U64 ═╗
+║  · i ─ U64 ─ 0 ◇
+║  · go ─ U64 ─ 1 ◇
+║  ⁿ go ╱ 0 ═╗
+║  ║  Φ i == lim ═╗
+║  ║  ║  go ─ 0 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  Φ go ╱ 0 ═╗
+║  ║  ║  Φ s[i] == 0 ═╗
+║  ║  ║  ║  go ─ 0 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  Φ go ╱ 0 ═╗
+║  ║  ║  ║  i ─ i + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  → i ◇
+╚═══ 1 ═══╝
+
+/* 1 if NUL-terminated a and b are equal, else 0 */
+△ cli_streq ○ a ─ @U8 ─ b ─ @U8 ─ U64 ═╗
+║  · i ─ U64 ─ 0 ◇
+║  ⁿ a[i] == b[i] ═╗
+║  ║  Φ a[i] == 0 ═╗
+║  ║  ║  → 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+/* write exactly n bytes; returns 0 on success, 1 on error */
+△ cli_write_all ○ fd ─ U64 ─ buf ─ @U8 ─ n ─ U64 ─ U64 ═╗
+║  · t ─ U64 ─ 0 ◇
+║  · r ─ U64 ─ 0 ◇
+║  · e ─ U64 ─ 0 ◇
+║  ⁿ t < n ═╗
+║  ║  r ─ sys_write ○ fd ─ &buf[t] ─ n - t ◇
+║  ║  e ─ r >> 32 ◇
+║  ║  Φ e ╱ 0 ═╗
+║  ║  ║  → 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  Φ r == 0 ═╗
+║  ║  ║  → 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  t ─ t + r ◇
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+△ cli_puts ○ fd ─ U64 ─ s ─ @U8 ─ VOID ═╗
+║  · n ─ U64 ─ 0 ◇
+║  · r ─ U64 ─ 0 ◇
+║  n ─ cli_strnlen ○ s ─ 256 ◇
+║  r ─ cli_write_all ○ fd ─ s ─ n ◇
+╚═══ 1 ═══╝
+
+/* read until EOF or until cap bytes are buffered; returns the count (≤ cap), or 2^64-1 on error */
+△ cli_read_all ○ fd ─ U64 ─ buf ─ @U8 ─ cap ─ U64 ─ U64 ═╗
+║  · t ─ U64 ─ 0 ◇
+║  · r ─ U64 ─ 0 ◇
+║  · e ─ U64 ─ 0 ◇
+║  · go ─ U64 ─ 1 ◇
+║  ⁿ go ╱ 0 ═╗
+║  ║  Φ t == cap ═╗
+║  ║  ║  go ─ 0 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  Φ go ╱ 0 ═╗
+║  ║  ║  r ─ sys_read ○ fd ─ &buf[t] ─ cap - t ◇
+║  ║  ║  e ─ r >> 32 ◇
+║  ║  ║  Φ e ╱ 0 ═╗
+║  ║  ║  ║  → 0 - 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  Φ r == 0 ═╗
+║  ║  ║  ║  go ─ 0 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  t ─ t + r ◇
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  → t ◇
+╚═══ 1 ═══╝
+
+/* fill buf[0,n) from getrandom(2); loops on short reads, fails closed (returns 1) on any error */
+△ cli_random ○ buf ─ @U8 ─ n ─ U64 ─ U64 ═╗
+║  · t ─ U64 ─ 0 ◇
+║  · r ─ U64 ─ 0 ◇
+║  · e ─ U64 ─ 0 ◇
+║  ⁿ t < n ═╗
+║  ║  r ─ sys_getrandom ○ &buf[t] ─ n - t ─ 0 ◇
+║  ║  e ─ r >> 32 ◇
+║  ║  Φ e ╱ 0 ═╗
+║  ║  ║  cli_wipe ○ buf ─ n ◇
+║  ║  ║  → 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  Φ r == 0 ═╗
+║  ║  ║  cli_wipe ○ buf ─ n ◇
+║  ║  ║  → 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  t ─ t + r ◇
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+/* read a file that must be exactly size bytes; returns 0 ok, 1 error (buffer wiped on error) */
+△ cli_read_file ○ path ─ @U8 ─ buf ─ @U8 ─ size ─ U64 ─ U64 ═╗
+║  · fd ─ U64 ─ 0 ◇
+║  · n ─ U64 ─ 0 ◇
+║  · e ─ U64 ─ 0 ◇
+║  · c ─ U64 ─ 0 ◇
+║  · one ─ U8[8] ─ 0 ◇
+║  fd ─ sys_openat ○ 0 - 100 ─ path ─ 0 ─ 0 ◇
+║  e ─ fd >> 32 ◇
+║  Φ e ╱ 0 ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  n ─ cli_read_all ○ fd ─ buf ─ size ◇
+║  Φ n == size ═╗
+║  ║  c ─ cli_read_all ○ fd ─ &one[0] ─ 1 ◇
+║  ║  Φ c ╱ 0 ═╗
+║  ║  ║  n ─ 0 - 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  c ─ sys_close ○ fd ◇
+║  Φ n ╱ size ═╗
+║  ║  cli_wipe ○ buf ─ size ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+/* create/truncate path (O_WRONLY|O_CREAT|O_TRUNC = 577) with mode, write n bytes; 0 ok, 1 error */
+△ cli_write_file ○ path ─ @U8 ─ buf ─ @U8 ─ n ─ U64 ─ mode ─ U64 ─ U64 ═╗
+║  · fd ─ U64 ─ 0 ◇
+║  · e ─ U64 ─ 0 ◇
+║  · r ─ U64 ─ 0 ◇
+║  · c ─ U64 ─ 0 ◇
+║  fd ─ sys_openat ○ 0 - 100 ─ path ─ 577 ─ mode ◇
+║  e ─ fd >> 32 ◇
+║  Φ e ╱ 0 ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ cli_write_all ○ fd ─ buf ─ n ◇
+║  c ─ sys_close ○ fd ◇
+║  Φ c ╱ 0 ═╗
+║  ║  r ─ 1 ◇
+║  ╚═══ 2 ═══╝
+║  → r ◇
+╚═══ 1 ═══╝
+
+/* out = path ‖ ".pub" ‖ NUL; out has room for 4096 bytes. returns 0 ok, 1 if path too long */
+△ cli_pub_path ○ out ─ @U8 ─ path ─ @U8 ─ U64 ═╗
+║  · n ─ U64 ─ 0 ◇
+║  · i ─ U64 ─ 0 ◇
+║  n ─ cli_strnlen ○ path ─ 4091 ◇
+║  Φ n == 4091 ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  ⁿ i < n ═╗
+║  ║  out[i] ─ path[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  out[n] ─ 46 ◇
+║  out[n + 1] ─ 112 ◇
+║  out[n + 2] ─ 117 ◇
+║  out[n + 3] ─ 98 ◇
+║  out[n + 4] ─ 0 ◇
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+△ cli_keygen_sender ○ path ─ @U8 ─ U64 ═╗
+║  · ssk ─ U8[96] ─ 0 ◇
+║  · spk ─ U8[2656] ─ 0 ◇
+║  · pp ─ U8[4096] ─ 0 ◇
+║  · r ─ U64 ─ 0 ◇
+║  r ─ cli_pub_path ○ &pp[0] ─ path ◇
+║  Φ r ╱ 0 ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ cli_random ○ &ssk[0] ─ 89 ◇
+║  Φ r ╱ 0 ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  tmgr_sender_pk ○ &spk[0] ─ &ssk[0] ◇
+║  r ─ cli_write_file ○ path ─ &ssk[0] ─ 89 ─ 384 ◇
+║  cli_wipe ○ &ssk[0] ─ 96 ◇
+║  Φ r ╱ 0 ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ cli_write_file ○ &pp[0] ─ &spk[0] ─ 2649 ─ 420 ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ cli_keygen_recipient ○ path ─ @U8 ─ U64 ═╗
+║  · rsk ─ U8[120] ─ 0 ◇
+║  · rpk ─ U8[1624] ─ 0 ◇
+║  · pp ─ U8[4096] ─ 0 ◇
+║  · r ─ U64 ─ 0 ◇
+║  r ─ cli_pub_path ○ &pp[0] ─ path ◇
+║  Φ r ╱ 0 ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ cli_random ○ &rsk[0] ─ 120 ◇
+║  Φ r ╱ 0 ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  /* refuse a seed whose public key cannot be formed (tmgr_recipient_pk returns -1) */
+║  r ─ tmgr_recipient_pk ○ &rpk[0] ─ &rsk[0] ◇
+║  Φ r ╱ 0 ═╗
+║  ║  cli_wipe ○ &rsk[0] ─ 120 ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ cli_write_file ○ path ─ &rsk[0] ─ 120 ─ 384 ◇
+║  cli_wipe ○ &rsk[0] ─ 120 ◇
+║  Φ r ╱ 0 ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ cli_write_file ○ &pp[0] ─ &rpk[0] ─ 1624 ─ 420 ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+/* plaintext cap 16 MiB = 16777216; stdin is read with cap+1 to detect oversize input */
+△ cli_seal ○ sp ─ @U8 ─ rp ─ @U8 ─ U64 ═╗
+║  · ssk ─ U8[96] ─ 0 ◇
+║  · rpk ─ U8[1624] ─ 0 ◇
+║  · ent ─ U8[48] ─ 0 ◇
+║  · m ─ U8[36] ─ "stackcli: plaintext exceeds 16 MiB\n" ◇
+║  · pt ─ @U8 ─ 0 ◇
+║  · w ─ @U8 ─ 0 ◇
+║  · n ─ U64 ─ 0 ◇
+║  · e ─ U64 ─ 0 ◇
+║  · r ─ U64 ─ 0 ◇
+║  r ─ cli_read_file ○ sp ─ &ssk[0] ─ 89 ◇
+║  Φ r ╱ 0 ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ cli_read_file ○ rp ─ &rpk[0] ─ 1624 ◇
+║  Φ r ╱ 0 ═╗
+║  ║  cli_wipe ○ &ssk[0] ─ 96 ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  pt ─ rt_buf_a ○ ◇
+║  w ─ rt_buf_b ○ ◇
+║  n ─ cli_read_all ○ 0 ─ pt ─ 16777217 ◇
+║  e ─ n >> 32 ◇
+║  Φ e ╱ 0 ═╗
+║  ║  cli_wipe ○ &ssk[0] ─ 96 ◇
+║  ║  cli_wipe ○ pt ─ 16777217 ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ n > 16777216 ═╗
+║  ║  cli_wipe ○ &ssk[0] ─ 96 ◇
+║  ║  cli_wipe ○ pt ─ n ◇
+║  ║  cli_puts ○ 2 ─ &m[0] ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ cli_random ○ &ent[0] ─ 48 ◇
+║  Φ r ╱ 0 ═╗
+║  ║  cli_wipe ○ &ssk[0] ─ 96 ◇
+║  ║  cli_wipe ○ pt ─ n ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ tmgr_seal ○ w ─ pt ─ n ─ &ssk[0] ─ &rpk[0] ─ &ent[0] ◇
+║  cli_wipe ○ &ent[0] ─ 48 ◇
+║  cli_wipe ○ &ssk[0] ─ 96 ◇
+║  cli_wipe ○ pt ─ n ◇
+║  Φ r ╱ n + 6433 ═╗
+║  ║  cli_wipe ○ w ─ n + 6433 ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ cli_write_all ○ 1 ─ w ─ r ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+/* wire cap = 16 MiB + 6433 = 16783649; stdin is read with cap+1 */
+△ cli_open ○ rp ─ @U8 ─ sp ─ @U8 ─ U64 ═╗
+║  · rsk ─ U8[120] ─ 0 ◇
+║  · spk ─ U8[2656] ─ 0 ◇
+║  · w ─ @U8 ─ 0 ◇
+║  · pt ─ @U8 ─ 0 ◇
+║  · n ─ U64 ─ 0 ◇
+║  · e ─ U64 ─ 0 ◇
+║  · r ─ U64 ─ 0 ◇
+║  r ─ cli_read_file ○ rp ─ &rsk[0] ─ 120 ◇
+║  Φ r ╱ 0 ═╗
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ cli_read_file ○ sp ─ &spk[0] ─ 2649 ◇
+║  Φ r ╱ 0 ═╗
+║  ║  cli_wipe ○ &rsk[0] ─ 120 ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  w ─ rt_buf_a ○ ◇
+║  pt ─ rt_buf_b ○ ◇
+║  n ─ cli_read_all ○ 0 ─ w ─ 16783650 ◇
+║  e ─ n >> 32 ◇
+║  Φ e ╱ 0 ═╗
+║  ║  cli_wipe ○ &rsk[0] ─ 120 ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ n > 16783649 ═╗
+║  ║  cli_wipe ○ &rsk[0] ─ 120 ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ n < 6433 ═╗
+║  ║  cli_wipe ○ &rsk[0] ─ 120 ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ tmgr_open ○ pt ─ w ─ n ─ &rsk[0] ─ &spk[0] ◇
+║  cli_wipe ○ &rsk[0] ─ 120 ◇
+║  Φ r ╱ n - 6433 ═╗
+║  ║  cli_wipe ○ pt ─ n - 6433 ◇
+║  ║  → 1 ◇
+║  ╚═══ 2 ═══╝
+║  e ─ cli_write_all ○ 1 ─ pt ─ r ◇
+║  cli_wipe ○ pt ─ r ◇
+║  → e ◇
+╚═══ 1 ═══╝
+
+△ stackcli_main ○ argc ─ U64 ─ argv ─ @U64 ─ U64 ═╗
+║  · c_ks ─ U8[14] ─ "keygen-sender" ◇
+║  · c_kr ─ U8[17] ─ "keygen-recipient" ◇
+║  · c_seal ─ U8[5] ─ "seal" ◇
+║  · c_open ─ U8[5] ─ "open" ◇
+║  · u ─ U8[128] ─ "usage: stackcli keygen-sender OUT | keygen-recipient OUT | seal SENDER_SK RCPT_PK <pt >wire | open RCPT_SK SENDER_PK <wire >pt\n" ◇
+║  · m ─ U8[18] ─ "stackcli: failed\n" ◇
+║  · cmd ─ @U8 ─ 0 ◇
+║  · eq ─ U64 ─ 0 ◇
+║  · r ─ U64 ─ 2 ◇
+║  Φ argc == 3 ═╗
+║  ║  cmd ─ argv[1] ◇
+║  ║  eq ─ cli_streq ○ cmd ─ &c_ks[0] ◇
+║  ║  Φ eq ╱ 0 ═╗
+║  ║  ║  r ─ cli_keygen_sender ○ argv[2] ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  eq ─ cli_streq ○ cmd ─ &c_kr[0] ◇
+║  ║  Φ eq ╱ 0 ═╗
+║  ║  ║  r ─ cli_keygen_recipient ○ argv[2] ◇
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  Φ argc == 4 ═╗
+║  ║  cmd ─ argv[1] ◇
+║  ║  eq ─ cli_streq ○ cmd ─ &c_seal[0] ◇
+║  ║  Φ eq ╱ 0 ═╗
+║  ║  ║  r ─ cli_seal ○ argv[2] ─ argv[3] ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  eq ─ cli_streq ○ cmd ─ &c_open[0] ◇
+║  ║  Φ eq ╱ 0 ═╗
+║  ║  ║  r ─ cli_open ○ argv[2] ─ argv[3] ◇
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  Φ r == 2 ═╗
+║  ║  cli_puts ○ 2 ─ &u[0] ◇
+║  ╚═══ 2 ═══╝
+║  Φ r == 1 ═╗
+║  ║  cli_puts ○ 2 ─ &m[0] ◇
+║  ╚═══ 2 ═══╝
+║  → r ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝

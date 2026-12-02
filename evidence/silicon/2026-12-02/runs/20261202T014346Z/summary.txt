@@ -1,0 +1,42 @@
+[1/6 tamgarun selftest]
+tamgarun exit 0
+cpu0 Cortex-A53: 1170 lines, 0 failures, 104.4s, receipt /var/lib/tamgarun/receipts/2026-12-02T014346Z-cpu0-549d6dc9933e.json (sha256 549d6dc9933e5afd2eaa17c2b788a94f7bd9e6a3fec0bf3197484777ffe85d1e)
+cpu6 Cortex-A73: 1170 lines, 0 failures, 62.9s, receipt /var/lib/tamgarun/receipts/2026-12-02T014530Z-cpu6-931fadab81e1.json (sha256 931fadab81e1b0dda6a4c6e5efe59c19048b9c1c279a7153fad26a7d2360ccd4)
+[2/6 negatives]
+negative REJECTED: 9/9
+[3/6 calibration]
+cpu0 Cortex-A53: NO LEAK DETECTED at this N |t|max 1.89 (crop p0.994) n=499123+500858 invalid 19 exit clean capsule /var/lib/eecct/capsules/00000-0f076e693277aa40.json 
+cpu6 Cortex-A73: NO LEAK DETECTED at this N |t|max 1.47 (crop p0.997) n=500440+499557 invalid 3 exit clean capsule /var/lib/eecct/capsules/00001-26cd99cfc2d310b4.json 
+cpu0 Cortex-A53: LEAK DETECTED (strong) |t|max 26208.40 (crop p0.732) n=499524+500476 invalid 0 exit clean capsule /var/lib/eecct/capsules/00002-001e02451887eac5.json 
+cpu6 Cortex-A73: LEAK DETECTED (strong) |t|max 13313.59 (crop p0.767) n=500195+499805 invalid 0 exit clean capsule /var/lib/eecct/capsules/00003-718ad1a3a30faa3b.json 
+calibration: clean exit 0 (want 0), earlyexit exit 1 (want 1)
+[4/6 silicon controls]
+cpu0 Cortex-A53: LEAK DETECTED (strong) |t|max 290.79 (crop p0.905) n=499644+500356 invalid 0 exit clean capsule /var/lib/eecct/capsules/00004-75d714418185b599.json 
+cpu6 Cortex-A73: LEAK DETECTED (strong) |t|max 662.90 (crop p0.999) n=500835+499164 invalid 1 exit clean capsule /var/lib/eecct/capsules/00005-b9ea8e6409abfccb.json 
+cpu0 Cortex-A53: LEAK DETECTED (strong) |t|max 12830.92 (crop p0.956) n=499448+500552 invalid 0 exit clean capsule /var/lib/eecct/capsules/00006-a53c39cf8208817c.json 
+cpu6 Cortex-A73: LEAK DETECTED (strong) |t|max 109758.17 (crop p0.998) n=500094+499906 invalid 0 exit clean capsule /var/lib/eecct/capsules/00007-21e3669b3568cafa.json 
+cpu0 Cortex-A53: LEAK DETECTED (strong) |t|max 158.53 (crop p0.905) n=500373+499626 invalid 1 exit clean capsule /var/lib/eecct/capsules/00008-6bca87695aaaf6dc.json 
+cpu6 Cortex-A73: LEAK DETECTED (strong) |t|max 141.47 (crop p0.994) n=500534+499466 invalid 0 exit clean capsule /var/lib/eecct/capsules/00009-46b34e411063415c.json 
+[5/6 ml-kem lane]
+mlkem-compare exit 1
+ACVP ML-KEM-1024 stand-in (mlkem-native v1.3.0)   74 pass 6 fail (of 80)
+ACVP ML-KEM-1024 UAGL port (staged)               80 pass 0 fail (of 80)
+differential A vs B: 2000 random cases, 0 disagreements (keypair, enc, dec, implicit reject, invalid-ek zeroing, invalid-dk zeroing)
+cpu0 Cortex-A53: NO LEAK DETECTED at this N |t|max 2.59 (crop p0.782) n=1401+1503 invalid 72 exit clean capsule /var/lib/eecct/capsules/00010-2bb3a6d44317527a.json 
+cpu6 Cortex-A73: NO LEAK DETECTED at this N |t|max 1.94 (crop p0.067) n=2335+2348 invalid 5 exit clean capsule /var/lib/eecct/capsules/00011-d650863356fe53be.json 
+[6/6 tamgarun targets]
+cpu0 Cortex-A53: NO LEAK DETECTED at this N |t|max 1.68 (crop p0.973) n=5814+5967 invalid 75 exit clean capsule /var/lib/eecct/capsules/00012-52218d17df6c7730.json 
+cpu6 Cortex-A73: NO LEAK DETECTED at this N |t|max 1.96 (crop p0.293) n=11338+11600 invalid 6 exit clean capsule /var/lib/eecct/capsules/00013-3c482e950d13ff2b.json 
+cpu0 Cortex-A53: INSUFFICIENT SAMPLES |t|max 1.90 (crop p0.188) n=644+688 invalid 76 exit clean capsule /var/lib/eecct/capsules/00014-1123119448b21d7c.json 
+cpu6 Cortex-A73: NO LEAK DETECTED at this N |t|max 1.47 (second-order) n=1629+1674 invalid 9 exit clean capsule /var/lib/eecct/capsules/00015-589cdc8acfcd6b21.json 
+cpu0 Cortex-A53: NO LEAK DETECTED at this N |t|max 3.10 (second-order) n=499325+500675 invalid 0 exit clean capsule /var/lib/eecct/capsules/00016-803e8c146f465d64.json 
+cpu6 Cortex-A73: NO LEAK DETECTED at this N |t|max 0.92 (first-order) n=499968+500030 invalid 2 exit clean capsule /var/lib/eecct/capsules/00017-ea35db9e2bd83b44.json 
+cpu0 Cortex-A53: INSUFFICIENT SAMPLES |t|max 3.10 (crop p0.898) n=310+343 invalid 67 exit clean capsule /var/lib/eecct/capsules/00018-cd2ceb6dcbdfc4ea.json 
+cpu6 Cortex-A73: INSUFFICIENT SAMPLES |t|max 2.25 (crop p0.732) n=827+897 invalid 4 exit clean capsule /var/lib/eecct/capsules/00019-3ca1e304bb11150b.json 
+cpu0 Cortex-A53: NO LEAK DETECTED at this N |t|max 1.97 (first-order) n=93463+93298 invalid 103 exit clean capsule /var/lib/eecct/capsules/00020-2923d58b44415521.json 
+cpu6 Cortex-A73: NO LEAK DETECTED at this N |t|max 1.87 (crop p0.565) n=185660+184850 invalid 18 exit clean capsule /var/lib/eecct/capsules/00021-87628c94ce067412.json 
+cpu0 Cortex-A53: NO LEAK DETECTED at this N |t|max 3.24 (crop p0.823) n=34434+34530 invalid 92 exit clean capsule /var/lib/eecct/capsules/00022-20ae4629cd7c48ba.json 
+cpu6 Cortex-A73: NO LEAK DETECTED at this N |t|max 1.35 (crop p0.989) n=67828+67563 invalid 17 exit clean capsule /var/lib/eecct/capsules/00023-862a1d4a415e4041.json 
+cpu0 Cortex-A53: NO LEAK DETECTED at this N |t|max 2.26 (crop p0.426) n=1341+1427 invalid 160 exit clean capsule /var/lib/eecct/capsules/00024-e783588cc606b79a.json 
+cpu6 Cortex-A73: NO LEAK DETECTED at this N |t|max 2.06 (second-order) n=3489+3542 invalid 9 exit clean capsule /var/lib/eecct/capsules/00025-dc4540835bd14e60.json 
+DONE Wed Dec  2 02:04:49 UTC 2026

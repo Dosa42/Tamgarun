@@ -1,0 +1,14 @@
+#PRAGMA BIOS64
+#PRAGMA FREESTANDING
+
+╔═ L2 ═╗
+
+· l2_i16 ─ INT16[4] ─ 0 ◇
+· l2_guard ─ U64 ─ 0 ◇
+
+△ l2_st ○ v ─ INT64 ─ INT64 ═╗
+║  l2_i16[1] ─ v ◇
+║  → l2_i16[1] ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝

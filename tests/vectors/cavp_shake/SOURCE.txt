@@ -1,0 +1,1 @@
+NIST CAVP SHA-3 XOF byte test vectors, https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/sha3/shakebytetestvectors.zip (zip sha256 debfebc3157b3ceea002b84ca38476420389a3bf7e97dc5f53ea4689a16de4c7), fetched 2026-12-02T19:39:12Z; files kept: SHAKE128/256 ShortMsg, LongMsg, VariableOut

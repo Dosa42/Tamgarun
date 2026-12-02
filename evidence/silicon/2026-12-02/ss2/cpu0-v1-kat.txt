@@ -1,0 +1,2 @@
+# pinned cpu0 midr 0x00000000410fd034
+KAT local reference (MG keygen, ME encaps): 50 pass 0 fail

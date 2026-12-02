@@ -1,0 +1,8 @@
+FAIL stand-in (mlkem-native v1.3.0): MK line 62
+FAIL stand-in (mlkem-native v1.3.0): MK line 69
+FAIL stand-in (mlkem-native v1.3.0): MC line 71
+FAIL stand-in (mlkem-native v1.3.0): MC line 74
+FAIL stand-in (mlkem-native v1.3.0): MC line 77
+ACVP ML-KEM-1024 stand-in (mlkem-native v1.3.0)   74 pass 6 fail (of 80)
+ACVP ML-KEM-1024 UAGL port (staged)               80 pass 0 fail (of 80)
+differential A vs B: 2000 random cases, 0 disagreements (keypair, enc, dec, implicit reject, invalid-ek zeroing, invalid-dk zeroing)

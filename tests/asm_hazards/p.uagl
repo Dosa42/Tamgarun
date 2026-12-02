@@ -1,0 +1,12 @@
+#PRAGMA BIOS64
+#PRAGMA FREESTANDING
+
+╔═ P9 ═╗
+
+· k ─ U64 ─ 0 ◇
+
+△ p9 ○ a ─ U64 ─ b ─ U64 ─ c ─ U64 ─ d ─ U64 ─ e ─ U64 ─ f ─ U64 ─ g ─ U64 ─ h ─ U64 ─ k ─ U64 ─ U64 ═╗
+║  → k ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝

@@ -1,0 +1,15 @@
+[package]
+name = "tamgarun-panel"
+version = "0.1.0"
+edition = "2021"
+description = "TAMGARUN native panel: silicon self-test of the UAGL machine code (owner primitives.uagl + UAGL ML-KEM-1024) against official vectors, receipts, primitives demo"
+
+[dependencies]
+fbui = { path = "../../fbui" }
+libc = "0.2"
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+codegen-units = 1
+panic = "abort"

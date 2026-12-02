@@ -1,0 +1,11 @@
+# provenance: SM-A530F 2026-12-02 16:52 UTC, stackscan-v1 (staging/mlkem-compare/stackscan.c), sha256 0493961b3ac7c089; unpinned, during Ed448 sweep
+round 0 (7709 secret windows)
+A stand-in (mlkem-native v1.3.0)   valid          footprint  29584 B  touched  26772  residue(nonzero)   1202  secret-window hits     0  (first at depth -1)
+A stand-in (mlkem-native v1.3.0)   implicit-rej   footprint  29584 B  touched  26771  residue(nonzero)   1203  secret-window hits     0  (first at depth -1)
+B UAGL port v1                     valid          footprint  43776 B  touched  40966  residue(nonzero)  15556  secret-window hits     2  (first at depth 9067)
+B UAGL port v1                     implicit-rej   footprint  43776 B  touched  40966  residue(nonzero)  15558  secret-window hits     2  (first at depth 9067)
+round 1 (7709 secret windows)
+A stand-in (mlkem-native v1.3.0)   valid          footprint  29584 B  touched  26772  residue(nonzero)   1209  secret-window hits     0  (first at depth -1)
+A stand-in (mlkem-native v1.3.0)   implicit-rej   footprint  29584 B  touched  26772  residue(nonzero)   1210  secret-window hits     0  (first at depth -1)
+B UAGL port v1                     valid          footprint  43776 B  touched  40970  residue(nonzero)  15535  secret-window hits     3  (first at depth 21102)
+B UAGL port v1                     implicit-rej   footprint  43776 B  touched  40970  residue(nonzero)  15537  secret-window hits     3  (first at depth 21102)

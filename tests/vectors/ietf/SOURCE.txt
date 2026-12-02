@@ -1,0 +1,2 @@
+draft-composite-sigs https://github.com/lamps-wg/draft-composite-sigs commit 7b2bf64dc4a7df710c19ca330adc15a4163100bb src/testvectors.json sha256 a60f697f9fd94c3cd5e4501a40c4396d9a9ffc7cf0f8a1ddd87dedbb46a7abf0
+draft-composite-kem https://github.com/lamps-wg/draft-composite-kem commit 9437c2c91f99f9bc07350f98e93d309a1bfe3698 src/testvectors.json sha256 1b8d80f3ce623f368466eda44820f8b82ca67c9955e213d212c997137ef9ff24

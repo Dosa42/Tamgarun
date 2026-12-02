@@ -1,0 +1,4 @@
+RFC 4231 "Identifiers and Test Vectors for HMAC-SHA-224, HMAC-SHA-256, HMAC-SHA-384, and HMAC-SHA-512"
+URL:    https://www.rfc-editor.org/rfc/rfc4231.txt
+sha256: 72178527ce93500e730bc8eb182b857e583096d652b64ece0879c52ba1df973b  rfc4231.txt
+Fetched 2026-12-01. Unmodified. tests/test_kdf512.py parses Test Cases 1-7 (HMAC-SHA-512 lines) from this file.

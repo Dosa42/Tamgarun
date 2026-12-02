@@ -1,0 +1,1 @@
+NIST CAVP SHS byte-oriented test vectors, https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/shs/shabytetestvectors.zip (zip sha256 929ef80b7b3418aca026643f6f248815913b60e01741a44bba9e118067f4c9b8), fetched 2026-12-02T19:39:12Z; files kept: SHA256/SHA512 ShortMsg+LongMsg

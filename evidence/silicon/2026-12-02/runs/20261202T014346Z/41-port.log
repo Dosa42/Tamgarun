@@ -1,0 +1,2 @@
+cpu0 Cortex-A53: NO LEAK DETECTED at this N |t|max 2.59 (crop p0.782) n=1401+1503 invalid 72 exit clean capsule /var/lib/eecct/capsules/00010-2bb3a6d44317527a.json 
+cpu6 Cortex-A73: NO LEAK DETECTED at this N |t|max 1.94 (crop p0.067) n=2335+2348 invalid 5 exit clean capsule /var/lib/eecct/capsules/00011-d650863356fe53be.json 

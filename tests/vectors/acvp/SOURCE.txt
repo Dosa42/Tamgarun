@@ -1,0 +1,36 @@
+ACVP vectors: https://github.com/usnistgov/ACVP-Server.git
+commit: c719d09ba78c58c8a2083f0967c23fafb2e088bc
+raw base: https://raw.githubusercontent.com/usnistgov/ACVP-Server/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/
+filter: parameterSet in {ML-KEM-1024, ML-DSA-87}; JSON re-serialized (indent=1, key order kept)
+
+# sha256  upstream-file (unmodified upstream bytes)
+e452891e6849605ece0dedaf0d4cd216cda283abd950d7503921e7b46a3f7953  gen-val/json-files/ML-DSA-keyGen-FIPS204/prompt.json
+2de20e48f07d0e3895b84197917f564504670f17c368a36eae1eed4bc20dbf85  gen-val/json-files/ML-DSA-keyGen-FIPS204/expectedResults.json
+ac916a58f4db15d30684686deaec4426b8d713932f0389ff2728e93abd7f62d6  gen-val/json-files/ML-DSA-sigGen-FIPS204/prompt.json
+17bf0355c6e30c58bf2947d01c1018c0290cb675faf1801a480ab2887e435261  gen-val/json-files/ML-DSA-sigGen-FIPS204/expectedResults.json
+86899023a5ecea4885771516b1e89bd2b480313d21aff820075a2a73f05c9dbf  gen-val/json-files/ML-DSA-sigGen-FIPS204-tr1/prompt.json
+944cc5224d1b310f6998f965e28f50dff91ca6179efc57dd6e20e74c2c6b9d07  gen-val/json-files/ML-DSA-sigGen-FIPS204-tr1/expectedResults.json
+c079f98addbde09bb8a577fa37683fa592a32e82ea116f1de21c91eda8c8c9bb  gen-val/json-files/ML-DSA-sigVer-FIPS204/prompt.json
+09404115e6ae01df4d7da39d26923f5e7d0f4f4aa8337968e06151ec322e4013  gen-val/json-files/ML-DSA-sigVer-FIPS204/expectedResults.json
+ace9bd00814c71c9b1043438533c28c81f57b880d795ff1ab0d0b5a5edc2f29d  gen-val/json-files/ML-KEM-encapDecap-FIPS203/prompt.json
+47709884b4d8b462f5fa7de8b5f88a06b9a774e223c55f32c004351c65fcf122  gen-val/json-files/ML-KEM-encapDecap-FIPS203/expectedResults.json
+722b42d0448dbaa74a42ab7573bf3092cf29a9218d7b48113c1f28a794a71563  gen-val/json-files/ML-KEM-encapDecap-FIPS203-tr1/prompt.json
+24dd28a71f537096e10fb0e30c65a4a2db5630937c4a36ed7b5661157d1854d2  gen-val/json-files/ML-KEM-encapDecap-FIPS203-tr1/expectedResults.json
+41fba17a98bd1f1964b0aadc5ea0c719a25c2a147a953a8671e55a5008363fec  gen-val/json-files/ML-KEM-keyGen-FIPS203/prompt.json
+f88e02c023e01202529f4701fcfd81426ba6a074c0d2a64df044fbadf01e170f  gen-val/json-files/ML-KEM-keyGen-FIPS203/expectedResults.json
+
+# sha256  stored subset (relative to this directory)
+0cd88265c32cb0c9d69680a5375f7e0d6d49489499f08d9bf387f70769f4eba0  ML-DSA-keyGen-FIPS204/prompt.json  (25 tests, groups [3])
+5b234d49f0d96a2f0539bef147b626cd3a00c813cc77f120387e8d19a1748b2c  ML-DSA-keyGen-FIPS204/expectedResults.json  (25 tests, groups [3])
+d212377d08a2644caf0c5e20b3dcca6d7a9fd1bcdf0ac7081b7af7ee0fd58484  ML-DSA-sigGen-FIPS204/prompt.json  (120 tests, groups [5, 6, 11, 12, 17, 18, 23, 24])
+d879e300462e08e9112fa176c428d4d4c718b1ad506897bc4c05bdec2da8b403  ML-DSA-sigGen-FIPS204/expectedResults.json  (120 tests, groups [5, 6, 11, 12, 17, 18, 23, 24])
+bb72fb2816f101cc163f1a41c88cd542bd4e3b16d18a88e8eabac05951434d5a  ML-DSA-sigGen-FIPS204-tr1/prompt.json  (240 tests, groups [9, 10, 11, 12, 21, 22, 23, 24, 33, 34, 35, 36, 45, 46, 47, 48])
+201c87e1bd324ba9b2115622feefaac4addab44702e88e8650b2b43df5331942  ML-DSA-sigGen-FIPS204-tr1/expectedResults.json  (240 tests, groups [9, 10, 11, 12, 21, 22, 23, 24, 33, 34, 35, 36, 45, 46, 47, 48])
+963685c599c74f8371949ba091c57f8e07149ade58109ec18d33236663da080b  ML-DSA-sigVer-FIPS204/prompt.json  (60 tests, groups [5, 6, 11, 12])
+bb2647c0f3fd7de63d6bb771be206f5bc8fbd78b00900362bcb223e29ef0b6cb  ML-DSA-sigVer-FIPS204/expectedResults.json  (60 tests, groups [5, 6, 11, 12])
+8eb04700d98bc33749bc8dd0615f44c5333e0414021a588428257a37d3784f65  ML-KEM-encapDecap-FIPS203/prompt.json  (55 tests, groups [3, 6, 11, 12])
+b76041ac25c4e64ae4755047f34b7cd5551beed34edd055b9944219384fb8c66  ML-KEM-encapDecap-FIPS203/expectedResults.json  (55 tests, groups [3, 6, 11, 12])
+334a0db749ce22c2e31d8fb24521aaf4e256431ebd626137704271c7a7a653e8  ML-KEM-encapDecap-FIPS203-tr1/prompt.json  (87 tests, groups [5, 6, 9, 12, 15])
+7ce6a99759610933147a5c9fa24c45709e9c91e8c4b666d8678a0d49b3b35d26  ML-KEM-encapDecap-FIPS203-tr1/expectedResults.json  (87 tests, groups [5, 6, 9, 12, 15])
+332cb57d3b77a2f0e67663c345141fe40077befd060e275347ff8f412b1b220f  ML-KEM-keyGen-FIPS203/prompt.json  (25 tests, groups [3])
+484bb3022ee96f843accd1dc9790a7971e5b6ec88175ec26fe3d5fcaae7c7673  ML-KEM-keyGen-FIPS203/expectedResults.json  (25 tests, groups [3])

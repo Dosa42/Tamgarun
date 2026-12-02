@@ -1,0 +1,41 @@
+# provenance: SM-A530F, ./stack.sh hosted run natively (mode silicon, unpinned; correctness only, not timing), 2026-12-02 16:55:06-17:09:36 UTC; 7.4.0-rc4-jackpotlte-hwmon1-gcc13 Python 3.14.10 gcc (Alpine 15.2.0) 15.2.0 47.0.0 1.1.0 1.2.0 c68cd0841622231b e7dda7bc40ad2512 ; sources = stack-src.tgz (src tests tools runtime ext/mlkem-native@398050c8)
+16:55:06
+
+== hosted tests (mode: silicon)
+
+== asm (shim ML-KEM)
+  lint primitives.uagl:1840: closer 4 at depth 3
+  lint primitives.uagl:1920: closer 6 at depth 5
+  lint primitives.uagl:1921: closer 5 at depth 4
+  lint primitives.uagl:1922: closer 4 at depth 3
+  lint primitives.uagl:2053: closer 6 at depth 5
+  lint primitives.uagl:2054: closer 5 at depth 4
+  lint primitives.uagl:2055: closer 4 at depth 3
+  lint primitives.uagl:2304: closer 6 at depth 5
+  lint primitives.uagl:2305: closer 5 at depth 4
+  lint primitives.uagl:2306: closer 4 at depth 3
+  lint primitives.uagl:2447: closer 6 at depth 5
+  lint primitives.uagl:2448: closer 5 at depth 4
+  lint primitives.uagl:2449: closer 4 at depth 3
+  lint primitives.uagl:2802: closer 3 at depth 2
+  lint primitives.uagl:2805: closer 3 at depth 2
+  lint primitives.uagl:3634: closer 5 at depth 1
+  lint primitives.uagl:3681: closer 5 at depth 1
+  lint primitives.uagl:4738: closer 3 at depth 2
+  lint primitives.uagl:4741: closer 3 at depth 2
+  lint primitives.uagl:4752: closer 3 at depth 2
+depth-lint: 20 mismatched block closers (advisory)
+Output: /root/stack/build/build_all.s (54608 lines)
+gate: no unresolved markers; undefined symbols = 'mlkem1024_dec mlkem1024_enc_derand mlkem1024_keypair_derand '
+RFC 10073 id-MLDSA87-Ed448-SHAKE256: pk derivation, official s/sWithContext verify, negatives, Ed448 part byte-identical
+composite-kem-23 id-MLKEM1024-X448-SHA3-256: ek derivation, official decapsulation, round trip
+kdf512: PASS (0 failures; CAVP vectors checked: 480)
+curve448: 1992 checks passed, 0 failed
+TOTAL 522 FAILS 0
+ML-DSA-87 FIPS 204 API L=20000 |ctx|=1 hedged: ctx/internal/mu/HashML-SHA512/prehash sigs identical to dilithium-py; verifies ok; wrong-ctx, cross-domain, bad length rejected
+ML-DSA-87 FIPS 204 API L=65536 |ctx|=255 hedged: ctx/internal/mu/HashML-SHA512/prehash sigs identical to dilithium-py; verifies ok; wrong-ctx, cross-domain, bad length rejected
+ALL ML-DSA TESTS PASSED
+composite: 72/72 checks (official IETF KEM+SIG vectors, 8 random rounds vs reference, negatives)
+tamgarun v1: 49/49 checks (13 lengths byte-identical + cross-open, 12 tamper regions, length/key/re-sign/commitment/low-order/modulus negatives)
+EXIT 0
+17:09:36

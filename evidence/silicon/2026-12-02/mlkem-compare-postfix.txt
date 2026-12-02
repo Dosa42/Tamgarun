@@ -1,0 +1,6 @@
+# provenance: stdout of /opt/a8-panels/staging/mlkem-compare acvp_mlkem1024.kat 2000, run on SM-A530F 2026-12-02 ~02:06 UTC
+# after the slot shim zero-on-failure fix; captured from the remote terminal session (not a file written on the device)
+ACVP ML-KEM-1024 stand-in (mlkem-native v1.3.0)   80 pass 0 fail (of 80)
+ACVP ML-KEM-1024 UAGL port (staged)               80 pass 0 fail (of 80)
+differential A vs B: 2000 random cases, 0 disagreements (keypair, enc, dec, implicit reject, invalid-ek zeroing, invalid-dk zeroing)
+mlkem-compare exit 0

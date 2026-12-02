@@ -1,0 +1,5742 @@
+#PRAGMA BIOS64
+#PRAGMA FREESTANDING
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* UAGL SEAL/OPEN PRIMITIVES — SINGLE-FILE BUILD v2, NO EXTERNAL IMPORTS      */
+/* Order: SHA256, HMAC_SHA256, HKDF_SHA256, X25519, AES256_GCM, SHA512,       */
+/*        ED25519_NACL, ML-DSA-87 (KECCAK ... DILITHIUM_VERIFY)               */
+/* New in v2: ED25519_NACL replaces the uploaded ref10-style Ed25519 module,  */
+/*  whose C casts / call-shift expressions the assembler left unresolved.     */
+/*  SHA512 is the verified section of that old module.                        */
+/* X25519 helpers fe_* renamed x25519_fe_* (14 names) so nothing collides.    */
+/* Other module bodies verbatim; #PRAGMA lines de-duplicated here.            */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* MODULE GROUP: SHA-256 (native UAGL)  [source: sha256.uagl] */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* SHA-256 — FIPS 180-4 §6.2 — written natively in UAGL, NO external import.   */
+/* Algorithm structure and constants follow the uploaded reference sha256.c    */
+/* (compress / update / final). The POSIX file + hex helpers of that C file    */
+/* (sl_sha256_file, sl_sha256_hex) are NOT ported: they need OS file I/O.      */
+/* 32-bit words are held in U64 and masked with 0xFFFFFFFF after every add and */
+/* left-shift, so correctness does not depend on U32 wrap-around semantics.    */
+/* Control flow depends only on message LENGTH, never on message bytes.        */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+╔═ SHA256 ═╗
+
+□ Sha256State ═╗
+║  h ─ U64[8]
+║  buf ─ U8[64]
+║  buf_len ─ U32
+║  total_len ─ U64
+╚═══ 1 ═══╝
+
+· sha256_K ─ U64[64] ─ 0 ◇
+· sha256_K_ready ─ U32 ─ 0 ◇
+
+△ sha256_k_init ○ VOID ═╗
+║  sha256_K[0] ─ 0x428a2f98 ◇
+║  sha256_K[1] ─ 0x71374491 ◇
+║  sha256_K[2] ─ 0xb5c0fbcf ◇
+║  sha256_K[3] ─ 0xe9b5dba5 ◇
+║  sha256_K[4] ─ 0x3956c25b ◇
+║  sha256_K[5] ─ 0x59f111f1 ◇
+║  sha256_K[6] ─ 0x923f82a4 ◇
+║  sha256_K[7] ─ 0xab1c5ed5 ◇
+║  sha256_K[8] ─ 0xd807aa98 ◇
+║  sha256_K[9] ─ 0x12835b01 ◇
+║  sha256_K[10] ─ 0x243185be ◇
+║  sha256_K[11] ─ 0x550c7dc3 ◇
+║  sha256_K[12] ─ 0x72be5d74 ◇
+║  sha256_K[13] ─ 0x80deb1fe ◇
+║  sha256_K[14] ─ 0x9bdc06a7 ◇
+║  sha256_K[15] ─ 0xc19bf174 ◇
+║  sha256_K[16] ─ 0xe49b69c1 ◇
+║  sha256_K[17] ─ 0xefbe4786 ◇
+║  sha256_K[18] ─ 0x0fc19dc6 ◇
+║  sha256_K[19] ─ 0x240ca1cc ◇
+║  sha256_K[20] ─ 0x2de92c6f ◇
+║  sha256_K[21] ─ 0x4a7484aa ◇
+║  sha256_K[22] ─ 0x5cb0a9dc ◇
+║  sha256_K[23] ─ 0x76f988da ◇
+║  sha256_K[24] ─ 0x983e5152 ◇
+║  sha256_K[25] ─ 0xa831c66d ◇
+║  sha256_K[26] ─ 0xb00327c8 ◇
+║  sha256_K[27] ─ 0xbf597fc7 ◇
+║  sha256_K[28] ─ 0xc6e00bf3 ◇
+║  sha256_K[29] ─ 0xd5a79147 ◇
+║  sha256_K[30] ─ 0x06ca6351 ◇
+║  sha256_K[31] ─ 0x14292967 ◇
+║  sha256_K[32] ─ 0x27b70a85 ◇
+║  sha256_K[33] ─ 0x2e1b2138 ◇
+║  sha256_K[34] ─ 0x4d2c6dfc ◇
+║  sha256_K[35] ─ 0x53380d13 ◇
+║  sha256_K[36] ─ 0x650a7354 ◇
+║  sha256_K[37] ─ 0x766a0abb ◇
+║  sha256_K[38] ─ 0x81c2c92e ◇
+║  sha256_K[39] ─ 0x92722c85 ◇
+║  sha256_K[40] ─ 0xa2bfe8a1 ◇
+║  sha256_K[41] ─ 0xa81a664b ◇
+║  sha256_K[42] ─ 0xc24b8b70 ◇
+║  sha256_K[43] ─ 0xc76c51a3 ◇
+║  sha256_K[44] ─ 0xd192e819 ◇
+║  sha256_K[45] ─ 0xd6990624 ◇
+║  sha256_K[46] ─ 0xf40e3585 ◇
+║  sha256_K[47] ─ 0x106aa070 ◇
+║  sha256_K[48] ─ 0x19a4c116 ◇
+║  sha256_K[49] ─ 0x1e376c08 ◇
+║  sha256_K[50] ─ 0x2748774c ◇
+║  sha256_K[51] ─ 0x34b0bcb5 ◇
+║  sha256_K[52] ─ 0x391c0cb3 ◇
+║  sha256_K[53] ─ 0x4ed8aa4a ◇
+║  sha256_K[54] ─ 0x5b9cca4f ◇
+║  sha256_K[55] ─ 0x682e6ff3 ◇
+║  sha256_K[56] ─ 0x748f82ee ◇
+║  sha256_K[57] ─ 0x78a5636f ◇
+║  sha256_K[58] ─ 0x84c87814 ◇
+║  sha256_K[59] ─ 0x8cc70208 ◇
+║  sha256_K[60] ─ 0x90befffa ◇
+║  sha256_K[61] ─ 0xa4506ceb ◇
+║  sha256_K[62] ─ 0xbef9a3f7 ◇
+║  sha256_K[63] ─ 0xc67178f2 ◇
+║  sha256_K_ready ─ 1 ◇
+╚═══ 1 ═══╝
+
+/* 32-bit rotate right, result masked to 32 bits (x must already be < 2^32) */
+△ sha256_rotr ○ x ─ U64 ─ n ─ U32 ─ U64 ═╗
+║  → ((x >> n) | (x << (32 - n))) & 0xFFFFFFFF ◇
+╚═══ 1 ═══╝
+
+△ sha256_load32_be ○ src ─ @U8 ─ U64 ═╗
+║  · r ─ U64 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · b ─ U64 ─ 0 ◇
+║  ⁿ i < 4 ═╗
+║  ║  b ─ src[i] ◇
+║  ║  r ─ (r << 8) | b ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ sha256_store32_be ○ dst ─ @U8 ─ u ─ U64 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 4 ═╗
+║  ║  dst[i] ─ (u >> (24 - 8 * i)) & 0xFF ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ sha256_init ○ st ─ @Sha256State ─ VOID ═╗
+║  sha256_k_init ○ ◇
+║  st ─ △ h[0] ─ 0x6a09e667 ◇
+║  st ─ △ h[1] ─ 0xbb67ae85 ◇
+║  st ─ △ h[2] ─ 0x3c6ef372 ◇
+║  st ─ △ h[3] ─ 0xa54ff53a ◇
+║  st ─ △ h[4] ─ 0x510e527f ◇
+║  st ─ △ h[5] ─ 0x9b05688c ◇
+║  st ─ △ h[6] ─ 0x1f83d9ab ◇
+║  st ─ △ h[7] ─ 0x5be0cd19 ◇
+║  st ─ △ buf_len ─ 0 ◇
+║  st ─ △ total_len ─ 0 ◇
+╚═══ 1 ═══╝
+
+/* Compression function, FIPS 180-4 §6.2.2 (same structure as compress() in sha256.c) */
+△ sha256_compress ○ st ─ @Sha256State ─ block ─ @U8 ─ VOID ═╗
+║  · w ─ U64[64] ─ 0 ◇
+║  · t ─ U32 ─ 0 ◇
+║  · a ─ U64 ─ 0 ◇
+║  · b ─ U64 ─ 0 ◇
+║  · c ─ U64 ─ 0 ◇
+║  · d ─ U64 ─ 0 ◇
+║  · e ─ U64 ─ 0 ◇
+║  · f ─ U64 ─ 0 ◇
+║  · g ─ U64 ─ 0 ◇
+║  · h ─ U64 ─ 0 ◇
+║  · ch ─ U64 ─ 0 ◇
+║  · maj ─ U64 ─ 0 ◇
+║  · bsig0 ─ U64 ─ 0 ◇
+║  · bsig1 ─ U64 ─ 0 ◇
+║  · ssig0 ─ U64 ─ 0 ◇
+║  · ssig1 ─ U64 ─ 0 ◇
+║  · t1 ─ U64 ─ 0 ◇
+║  · t2 ─ U64 ─ 0 ◇
+║  · x ─ U64 ─ 0 ◇
+║  · tmp ─ U64 ─ 0 ◇
+║
+║  t ─ 0 ◇
+║  ⁿ t < 16 ═╗
+║  ║  w[t] ─ sha256_load32_be ○ &block[4 * t] ◇
+║  ║  t ─ t + 1 ◇
+║  ╚═══ 2 ═══╝
+║  t ─ 16 ◇
+║  ⁿ t < 64 ═╗
+║  ║  x ─ w[t - 15] ◇
+║  ║  ssig0 ─ sha256_rotr ○ x ─ 7 ◇
+║  ║  tmp ─ sha256_rotr ○ x ─ 18 ◇
+║  ║  ssig0 ─ ssig0 ^ tmp ◇
+║  ║  ssig0 ─ ssig0 ^ (x >> 3) ◇
+║  ║  x ─ w[t - 2] ◇
+║  ║  ssig1 ─ sha256_rotr ○ x ─ 17 ◇
+║  ║  tmp ─ sha256_rotr ○ x ─ 19 ◇
+║  ║  ssig1 ─ ssig1 ^ tmp ◇
+║  ║  ssig1 ─ ssig1 ^ (x >> 10) ◇
+║  ║  w[t] ─ (w[t - 16] + ssig0 + w[t - 7] + ssig1) & 0xFFFFFFFF ◇
+║  ║  t ─ t + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  a ─ st ─ △ h[0] ◇
+║  b ─ st ─ △ h[1] ◇
+║  c ─ st ─ △ h[2] ◇
+║  d ─ st ─ △ h[3] ◇
+║  e ─ st ─ △ h[4] ◇
+║  f ─ st ─ △ h[5] ◇
+║  g ─ st ─ △ h[6] ◇
+║  h ─ st ─ △ h[7] ◇
+║
+║  t ─ 0 ◇
+║  ⁿ t < 64 ═╗
+║  ║  bsig1 ─ sha256_rotr ○ e ─ 6 ◇
+║  ║  tmp ─ sha256_rotr ○ e ─ 11 ◇
+║  ║  bsig1 ─ bsig1 ^ tmp ◇
+║  ║  tmp ─ sha256_rotr ○ e ─ 25 ◇
+║  ║  bsig1 ─ bsig1 ^ tmp ◇
+║  ║  ch ─ (e & f) ^ ((~e) & g) ◇
+║  ║  t1 ─ (h + bsig1 + ch + sha256_K[t] + w[t]) & 0xFFFFFFFF ◇
+║  ║  bsig0 ─ sha256_rotr ○ a ─ 2 ◇
+║  ║  tmp ─ sha256_rotr ○ a ─ 13 ◇
+║  ║  bsig0 ─ bsig0 ^ tmp ◇
+║  ║  tmp ─ sha256_rotr ○ a ─ 22 ◇
+║  ║  bsig0 ─ bsig0 ^ tmp ◇
+║  ║  maj ─ (a & b) ^ (a & c) ^ (b & c) ◇
+║  ║  t2 ─ (bsig0 + maj) & 0xFFFFFFFF ◇
+║  ║  h ─ g ◇
+║  ║  g ─ f ◇
+║  ║  f ─ e ◇
+║  ║  e ─ (d + t1) & 0xFFFFFFFF ◇
+║  ║  d ─ c ◇
+║  ║  c ─ b ◇
+║  ║  b ─ a ◇
+║  ║  a ─ (t1 + t2) & 0xFFFFFFFF ◇
+║  ║  t ─ t + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  tmp ─ st ─ △ h[0] ◇
+║  st ─ △ h[0] ─ (tmp + a) & 0xFFFFFFFF ◇
+║  tmp ─ st ─ △ h[1] ◇
+║  st ─ △ h[1] ─ (tmp + b) & 0xFFFFFFFF ◇
+║  tmp ─ st ─ △ h[2] ◇
+║  st ─ △ h[2] ─ (tmp + c) & 0xFFFFFFFF ◇
+║  tmp ─ st ─ △ h[3] ◇
+║  st ─ △ h[3] ─ (tmp + d) & 0xFFFFFFFF ◇
+║  tmp ─ st ─ △ h[4] ◇
+║  st ─ △ h[4] ─ (tmp + e) & 0xFFFFFFFF ◇
+║  tmp ─ st ─ △ h[5] ◇
+║  st ─ △ h[5] ─ (tmp + f) & 0xFFFFFFFF ◇
+║  tmp ─ st ─ △ h[6] ◇
+║  st ─ △ h[6] ─ (tmp + g) & 0xFFFFFFFF ◇
+║  tmp ─ st ─ △ h[7] ◇
+║  st ─ △ h[7] ─ (tmp + h) & 0xFFFFFFFF ◇
+║
+║  /* wipe message schedule */
+║  t ─ 0 ◇
+║  ⁿ t < 64 ═╗
+║  ║  w[t] ─ 0 ◇
+║  ║  t ─ t + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* Absorb `mlen` bytes. May be called any number of times between init and final. */
+△ sha256_update ○ st ─ @Sha256State ─ msg ─ @U8 ─ mlen ─ U32 ─ VOID ═╗
+║  · blk ─ @U8 ─ &st ─ △ buf[0] ◇
+║  · fill ─ U32 ─ st ─ △ buf_len ◇
+║  · total ─ U64 ─ st ─ △ total_len ◇
+║  · i ─ U32 ─ 0 ◇
+║
+║  st ─ △ total_len ─ total + mlen ◇
+║  ⁿ i < mlen ═╗
+║  ║  blk[fill] ─ msg[i] ◇
+║  ║  fill ─ fill + 1 ◇
+║  ║  i ─ i + 1 ◇
+║  ║  Φ fill >= 64 ═╗
+║  ║  ║  sha256_compress ○ st ─ blk ◇
+║  ║  ║  fill ─ 0 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  st ─ △ buf_len ─ fill ◇
+╚═══ 1 ═══╝
+
+/* Pad, finish, write the 32-byte digest to `out`, then wipe the state. */
+△ sha256_final ○ st ─ @Sha256State ─ out ─ @U8 ─ VOID ═╗
+║  · pad ─ U8[128] ─ 0 ◇
+║  · rem ─ U32 ─ st ─ △ buf_len ◇
+║  · total ─ U64 ─ st ─ △ total_len ◇
+║  · bitlen ─ U64 ─ total << 3 ◇
+║  · bit_hi ─ U64 ─ (bitlen >> 32) & 0xFFFFFFFF ◇
+║  · bit_lo ─ U64 ─ bitlen & 0xFFFFFFFF ◇
+║  · total_pad_len ─ U32 ─ 64 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · word ─ U64 ─ 0 ◇
+║
+║  ⁿ i < 128 ═╗
+║  ║  pad[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < rem ═╗
+║  ║  pad[i] ─ st ─ △ buf[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  pad[rem] ─ 0x80 ◇
+║  Φ rem >= 56 ═╗
+║  ║  total_pad_len ─ 128 ◇
+║  ╚═══ 2 ═══╝
+║  sha256_store32_be ○ &pad[total_pad_len - 8] ─ bit_hi ◇
+║  sha256_store32_be ○ &pad[total_pad_len - 4] ─ bit_lo ◇
+║  sha256_compress ○ st ─ &pad[0] ◇
+║  Φ total_pad_len >= 128 ═╗
+║  ║  sha256_compress ○ st ─ &pad[64] ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  word ─ st ─ △ h[i] ◇
+║  ║  sha256_store32_be ○ &out[4 * i] ─ word ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* wipe scratch and state */
+║  i ─ 0 ◇
+║  ⁿ i < 128 ═╗
+║  ║  pad[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 64 ═╗
+║  ║  st ─ △ buf[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  st ─ △ h[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  st ─ △ buf_len ─ 0 ◇
+║  st ─ △ total_len ─ 0 ◇
+╚═══ 1 ═══╝
+
+/* One-shot: hash `mlen` bytes of `msg` into `out[32]`. */
+△ sha256 ○ out ─ @U8 ─ msg ─ @U8 ─ mlen ─ U32 ─ VOID ═╗
+║  · st ─ Sha256State ─ 0 ◇
+║  sha256_init ○ &st ◇
+║  sha256_update ○ &st ─ msg ─ mlen ◇
+║  sha256_final ○ &st ─ out ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* MODULE GROUP: HMAC-SHA256 + HKDF-SHA256 (native UAGL)  [source: hkdf.uagl] */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* HMAC-SHA256 (RFC 2104) + HKDF-SHA256 (RFC 5869) — native UAGL, NO imports.  */
+/* DEPENDS ON: module SHA256 (sha256.uagl) placed ABOVE this file.            */
+/* HKDF = turn a raw shared secret (e.g. the X25519 output) into uniformly     */
+/* random key bytes: EXTRACT (HMAC with a salt -> 32-byte PRK) then EXPAND     */
+/* (HMAC chain with a context string `info` -> any length up to 255*32 bytes). */
+/* Control flow depends only on lengths, never on key/secret bytes.            */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+╔═ HMAC_SHA256 ═╗
+
+/* Build the inner/outer padded key blocks (64 bytes each) from `key`.
+   Keys longer than the 64-byte block are first hashed, per RFC 2104. */
+△ hmac256_prepare ○ key ─ @U8 ─ keylen ─ U32 ─ kipad ─ @U8 ─ kopad ─ @U8 ─ VOID ═╗
+║  · kb ─ U8[64] ─ 0 ◇
+║  · hk ─ U8[32] ─ 0 ◇
+║  · hst ─ Sha256State ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║
+║  ⁿ i < 64 ═╗
+║  ║  kb[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ keylen > 64 ═╗
+║  ║  sha256_init ○ &hst ◇
+║  ║  sha256_update ○ &hst ─ key ─ keylen ◇
+║  ║  sha256_final ○ &hst ─ &hk[0] ◇
+║  ║  i ─ 0 ◇
+║  ║  ⁿ i < 32 ═╗
+║  ║  ║  kb[i] ─ hk[i] ◇
+║  ║  ║  i ─ i + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  Φ keylen <= 64 ═╗
+║  ║  i ─ 0 ◇
+║  ║  ⁿ i < keylen ═╗
+║  ║  ║  kb[i] ─ key[i] ◇
+║  ║  ║  i ─ i + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 64 ═╗
+║  ║  kipad[i] ─ kb[i] ^ 0x36 ◇
+║  ║  kopad[i] ─ kb[i] ^ 0x5c ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* wipe */
+║  i ─ 0 ◇
+║  ⁿ i < 64 ═╗
+║  ║  kb[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  hk[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* Start the inner hash: H(kipad || ...). Feed message pieces with sha256_update. */
+△ hmac256_begin ○ inner ─ @Sha256State ─ kipad ─ @U8 ─ VOID ═╗
+║  sha256_init ○ inner ◇
+║  sha256_update ○ inner ─ kipad ─ 64 ◇
+╚═══ 1 ═══╝
+
+/* Finish: out[32] = H(kopad || H(kipad || msg)). Consumes `inner`. */
+△ hmac256_finish ○ out ─ @U8 ─ inner ─ @Sha256State ─ kopad ─ @U8 ─ VOID ═╗
+║  · ihash ─ U8[32] ─ 0 ◇
+║  · outer ─ Sha256State ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  sha256_final ○ inner ─ &ihash[0] ◇
+║  sha256_init ○ &outer ◇
+║  sha256_update ○ &outer ─ kopad ─ 64 ◇
+║  sha256_update ○ &outer ─ &ihash[0] ─ 32 ◇
+║  sha256_final ○ &outer ─ out ◇
+║  ⁿ i < 32 ═╗
+║  ║  ihash[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* One-shot HMAC-SHA256: out[32] = HMAC(key, msg). Any key length, any msg length. */
+△ hmac_sha256 ○ out ─ @U8 ─ key ─ @U8 ─ keylen ─ U32 ─ msg ─ @U8 ─ mlen ─ U32 ─ VOID ═╗
+║  · kipad ─ U8[64] ─ 0 ◇
+║  · kopad ─ U8[64] ─ 0 ◇
+║  · inner ─ Sha256State ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  hmac256_prepare ○ key ─ keylen ─ &kipad[0] ─ &kopad[0] ◇
+║  hmac256_begin ○ &inner ─ &kipad[0] ◇
+║  sha256_update ○ &inner ─ msg ─ mlen ◇
+║  hmac256_finish ○ out ─ &inner ─ &kopad[0] ◇
+║  ⁿ i < 64 ═╗
+║  ║  kipad[i] ─ 0 ◇
+║  ║  kopad[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+
+╔═ HKDF_SHA256 ═╗
+
+/* RFC 5869 limit: at most 255 blocks of 32 bytes. */
+· HKDF_SHA256_HASHLEN ─ U32 ─ 32 ◇
+· HKDF_SHA256_MAX_OKM ─ U32 ─ 8160 ◇
+
+/* Step 1 — EXTRACT: prk[32] = HMAC(salt, ikm). Empty salt => 32 zero bytes (RFC 5869 §2.2). */
+△ hkdf_sha256_extract ○ prk ─ @U8 ─ salt ─ @U8 ─ saltlen ─ U32 ─ ikm ─ @U8 ─ ikmlen ─ U32 ─ VOID ═╗
+║  · zeros ─ U8[32] ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  zeros[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ saltlen == 0 ═╗
+║  ║  hmac_sha256 ○ prk ─ &zeros[0] ─ 32 ─ ikm ─ ikmlen ◇
+║  ╚═══ 2 ═══╝
+║  Φ saltlen > 0 ═╗
+║  ║  hmac_sha256 ○ prk ─ salt ─ saltlen ─ ikm ─ ikmlen ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* Step 2 — EXPAND: okm[okmlen] from a 32-byte prk and context `info`.
+   T(i) = HMAC(prk, T(i-1) || info || i).   Returns 0 on success, -1 if okmlen > 8160. */
+△ hkdf_sha256_expand ○ okm ─ @U8 ─ okmlen ─ U32 ─ prk ─ @U8 ─ info ─ @U8 ─ infolen ─ U32 ─ INT32 ═╗
+║  · kipad ─ U8[64] ─ 0 ◇
+║  · kopad ─ U8[64] ─ 0 ◇
+║  · t ─ U8[32] ─ 0 ◇
+║  · cb ─ U8[1] ─ 0 ◇
+║  · inner ─ Sha256State ─ 0 ◇
+║  · n ─ U32 ─ 0 ◇
+║  · blk ─ U32 ─ 1 ◇
+║  · done ─ U32 ─ 0 ◇
+║  · take ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║
+║  Φ okmlen > 8160 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  hmac256_prepare ○ prk ─ 32 ─ &kipad[0] ─ &kopad[0] ◇
+║  n ─ (okmlen + 31) / 32 ◇
+║  blk ─ 1 ◇
+║  ⁿ blk <= n ═╗
+║  ║  hmac256_begin ○ &inner ─ &kipad[0] ◇
+║  ║  Φ blk > 1 ═╗
+║  ║  ║  sha256_update ○ &inner ─ &t[0] ─ 32 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  Φ infolen > 0 ═╗
+║  ║  ║  sha256_update ○ &inner ─ info ─ infolen ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  cb[0] ─ blk & 0xFF ◇
+║  ║  sha256_update ○ &inner ─ &cb[0] ─ 1 ◇
+║  ║  hmac256_finish ○ &t[0] ─ &inner ─ &kopad[0] ◇
+║  ║  take ─ okmlen - done ◇
+║  ║  Φ take > 32 ═╗
+║  ║  ║  take ─ 32 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < take ═╗
+║  ║  ║  okm[done + j] ─ t[j] ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  done ─ done + take ◇
+║  ║  blk ─ blk + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* wipe */
+║  j ─ 0 ◇
+║  ⁿ j < 64 ═╗
+║  ║  kipad[j] ─ 0 ◇
+║  ║  kopad[j] ─ 0 ◇
+║  ║  j ─ j + 1 ◇
+║  ╚═══ 2 ═══╝
+║  j ─ 0 ◇
+║  ⁿ j < 32 ═╗
+║  ║  t[j] ─ 0 ◇
+║  ║  j ─ j + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+/* Full HKDF-SHA256: okm[okmlen] = Expand(Extract(salt, ikm), info, okmlen).
+   Returns 0 on success, -1 if okmlen > 8160. */
+△ hkdf_sha256 ○ okm ─ @U8 ─ okmlen ─ U32 ─ salt ─ @U8 ─ saltlen ─ U32 ─ ikm ─ @U8 ─ ikmlen ─ U32 ─ info ─ @U8 ─ infolen ─ U32 ─ INT32 ═╗
+║  · prk ─ U8[32] ─ 0 ◇
+║  · r ─ INT32 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  hkdf_sha256_extract ○ &prk[0] ─ salt ─ saltlen ─ ikm ─ ikmlen ◇
+║  r ─ hkdf_sha256_expand ○ okm ─ okmlen ─ &prk[0] ─ info ─ infolen ◇
+║  ⁿ i < 32 ═╗
+║  ║  prk[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → r ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* MODULE GROUP: X25519 (RFC 7748)  [source: x25519_uagl.md] */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+╔═ X25519 ═╗
+
+
+
+
+
+
+
+
+□ Fe ═╗
+║  l ─ U64[16]
+╚═══ 1 ═══╝
+
+
+
+
+
+△ x25519_fe_zero ○ h ─ @Fe ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  h ─ △ l[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ x25519_fe_one ○ h ─ @Fe ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  x25519_fe_zero ○ h ◇
+║  h ─ △ l[0] ─ 1 ◇
+╚═══ 1 ═══╝
+
+△ x25519_fe_copy ○ h ─ @Fe ─ f ─ @Fe ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  h ─ △ l[i] ─ f ─ △ l[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+
+△ x25519_fe_cswap ○ swap ─ U64 ─ f ─ @Fe ─ g ─ @Fe ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · mask ─ U64 ─ 0 ◇
+║  · t ─ U64 ─ 0 ◇
+║  mask ─ 0 - swap ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  t ─ ((f ─ △ l[i]) ^ (g ─ △ l[i])) & mask ◇
+║  ║  f ─ △ l[i] ─ (f ─ △ l[i]) ^ t ◇
+║  ║  g ─ △ l[i] ─ (g ─ △ l[i]) ^ t ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+
+
+
+
+
+△ x25519_fe_add ○ h ─ @Fe ─ f ─ @Fe ─ g ─ @Fe ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  h ─ △ l[i] ─ (f ─ △ l[i]) + (g ─ △ l[i]) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_carry ○ h ◇
+║  x25519_fe_reduce ○ h ◇                  
+╚═══ 1 ═══╝
+
+
+△ x25519_fe_sub ○ h ─ @Fe ─ f ─ @Fe ─ g ─ @Fe ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · borrow ─ U64 ─ 0 ◇
+║  · tmp ─ U64 ─ 0 ◇
+║  · pi ─ U64 ─ 0 ◇
+║  · mask ─ U64 ─ 0 ◇
+║  · carry ─ U64 ─ 0 ◇
+║
+║  
+║  borrow ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  
+║  ║  tmp ─ (f ─ △ l[i]) - (g ─ △ l[i]) - borrow ◇
+║  ║  
+║  ║  h ─ △ l[i] ─ tmp & 0xffff ◇
+║  ║  borrow ─ (tmp >> 16) & 1 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  
+║  mask ─ 0 - borrow ◇                
+║  carry ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  
+║  ║  pi ─ 0xffff ◇
+║  ║  Φ i == 0 ═╗
+║  ║  ║  pi ─ 0xffed ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  Φ i == 15 ═╗
+║  ║  ║  pi ─ 0x7fff ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  
+║  ║  tmp ─ (h ─ △ l[i]) + (pi & mask) + carry ◇
+║  ║  h ─ △ l[i] ─ tmp & 0xffff ◇
+║  ║  carry ─ (tmp >> 16) & 1 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  
+╚═══ 1 ═══╝
+
+
+
+
+
+
+△ x25519_fe_reduce ○ h ─ @Fe ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · c ─ U64 ─ 0 ◇
+║  · g ─ U64[16] ─ 0 ◇
+║  · t ─ U64 ─ 0 ◇
+║
+║  
+║  c ─ 19 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  t ─ (h ─ △ l[i]) + c ◇
+║  ║  g[i] ─ t & 0xffff ◇
+║  ║  c ─ t >> 16 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  
+║  c ─ (g[15] >> 15) & 1 ◇
+║  c ─ 0 - c ◇
+║
+║  
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  t ─ (g[i] & c) | ((h ─ △ l[i]) & ~c) ◇
+║  ║  h ─ △ l[i] ─ t & 0xffff ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  
+║  h ─ △ l[15] ─ (h ─ △ l[15]) & 0x7fff ◇
+╚═══ 1 ═══╝
+
+
+
+
+
+△ x25519_fe_carry ○ h ─ @Fe ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · c ─ U64 ─ 0 ◇
+║  
+║  c ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  h ─ △ l[i] ─ (h ─ △ l[i]) + c ◇
+║  ║  c ─ (h ─ △ l[i]) >> 16 ◇
+║  ║  h ─ △ l[i] ─ (h ─ △ l[i]) & 0xffff ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  h ─ △ l[0] ─ (h ─ △ l[0]) + 38 * c ◇
+║
+║  
+║  c ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  h ─ △ l[i] ─ (h ─ △ l[i]) + c ◇
+║  ║  c ─ (h ─ △ l[i]) >> 16 ◇
+║  ║  h ─ △ l[i] ─ (h ─ △ l[i]) & 0xffff ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  h ─ △ l[0] ─ (h ─ △ l[0]) + 38 * c ◇
+║
+║  
+║  c ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  h ─ △ l[i] ─ (h ─ △ l[i]) + c ◇
+║  ║  c ─ (h ─ △ l[i]) >> 16 ◇
+║  ║  h ─ △ l[i] ─ (h ─ △ l[i]) & 0xffff ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  h ─ △ l[0] ─ (h ─ △ l[0]) + 38 * c ◇
+╚═══ 1 ═══╝
+
+
+
+
+
+
+△ x25519_fe_mul ○ h ─ @Fe ─ f ─ @Fe ─ g ─ @Fe ─ VOID ═╗
+║  · t ─ U64[16] ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║  · k ─ U32 ─ 0 ◇
+║  · prod ─ U64 ─ 0 ◇
+║
+║  
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  t[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < 16 ═╗
+║  ║  ║  prod ─ (f ─ △ l[i]) * (g ─ △ l[j]) ◇
+║  ║  ║  k ─ i + j ◇
+║  ║  ║  Φ k < 16 ═╗
+║  ║  ║  ║  t[k] ─ t[k] + prod ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  ▽ ═╗
+║  ║  ║  ║  t[k - 16] ─ t[k - 16] + 38 * prod ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  h ─ △ l[i] ─ t[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_carry ○ h ◇
+║  x25519_fe_reduce ○ h ◇                  
+╚═══ 1 ═══╝
+
+
+△ x25519_fe_sqr ○ h ─ @Fe ─ f ─ @Fe ─ VOID ═╗
+║  x25519_fe_mul ○ h ─ f ─ f ◇
+╚═══ 1 ═══╝
+
+
+△ x25519_fe_mul121665 ○ h ─ @Fe ─ f ─ @Fe ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · c ─ U64 ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  h ─ △ l[i] ─ (f ─ △ l[i]) * 121665 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_carry ○ h ◇
+║  x25519_fe_reduce ○ h ◇                  
+╚═══ 1 ═══╝
+
+
+
+
+
+
+△ x25519_fe_invert ○ out ─ @Fe ─ z ─ @Fe ─ VOID ═╗
+║  · t0 ─ Fe ─ 0 ◇
+║  · t1 ─ Fe ─ 0 ◇
+║  · t2 ─ Fe ─ 0 ◇
+║  · t3 ─ Fe ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║
+║  
+║  x25519_fe_sqr ○ &t0 ─ z ◇
+║  
+║  x25519_fe_sqr ○ &t1 ─ &t0 ◇
+║  
+║  x25519_fe_sqr ○ &t1 ─ &t1 ◇
+║  
+║  x25519_fe_mul ○ &t1 ─ z ─ &t1 ◇
+║  
+║  x25519_fe_mul ○ &t0 ─ &t0 ─ &t1 ◇
+║  
+║  x25519_fe_sqr ○ &t2 ─ &t0 ◇
+║  
+║  x25519_fe_mul ○ &t1 ─ &t2 ─ &t1 ◇
+║  
+║  x25519_fe_sqr ○ &t2 ─ &t1 ◇
+║  i ─ 1 ◇
+║  ⁿ i < 5 ═╗
+║  ║  x25519_fe_sqr ○ &t2 ─ &t2 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_mul ○ &t1 ─ &t2 ─ &t1 ◇
+║  
+║  x25519_fe_sqr ○ &t2 ─ &t1 ◇
+║  i ─ 1 ◇
+║  ⁿ i < 10 ═╗
+║  ║  x25519_fe_sqr ○ &t2 ─ &t2 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_mul ○ &t2 ─ &t2 ─ &t1 ◇
+║  
+║  x25519_fe_sqr ○ &t3 ─ &t2 ◇
+║  i ─ 1 ◇
+║  ⁿ i < 20 ═╗
+║  ║  x25519_fe_sqr ○ &t3 ─ &t3 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_mul ○ &t2 ─ &t3 ─ &t2 ◇
+║  
+║  x25519_fe_sqr ○ &t2 ─ &t2 ◇
+║  i ─ 1 ◇
+║  ⁿ i < 10 ═╗
+║  ║  x25519_fe_sqr ○ &t2 ─ &t2 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_mul ○ &t1 ─ &t2 ─ &t1 ◇
+║  
+║  x25519_fe_sqr ○ &t2 ─ &t1 ◇
+║  i ─ 1 ◇
+║  ⁿ i < 50 ═╗
+║  ║  x25519_fe_sqr ○ &t2 ─ &t2 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_mul ○ &t2 ─ &t2 ─ &t1 ◇
+║  
+║  x25519_fe_sqr ○ &t3 ─ &t2 ◇
+║  i ─ 1 ◇
+║  ⁿ i < 100 ═╗
+║  ║  x25519_fe_sqr ○ &t3 ─ &t3 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_mul ○ &t2 ─ &t3 ─ &t2 ◇
+║  
+║  x25519_fe_sqr ○ &t2 ─ &t2 ◇
+║  i ─ 1 ◇
+║  ⁿ i < 50 ═╗
+║  ║  x25519_fe_sqr ○ &t2 ─ &t2 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_mul ○ &t1 ─ &t2 ─ &t1 ◇
+║  
+║  x25519_fe_sqr ○ &t1 ─ &t1 ◇
+║  x25519_fe_sqr ○ &t1 ─ &t1 ◇
+║  x25519_fe_sqr ○ &t1 ─ &t1 ◇
+║  x25519_fe_sqr ○ &t1 ─ &t1 ◇
+║  x25519_fe_sqr ○ &t1 ─ &t1 ◇
+║  x25519_fe_mul ○ out ─ &t1 ─ &t0 ◇
+╚═══ 1 ═══╝
+
+
+
+
+
+
+△ x25519_fe_frombytes ○ h ─ @Fe ─ s ─ @U8 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · t ─ U64 ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  t ─ s[i * 2] | (s[i * 2 + 1] << 8) ◇
+║  ║  h ─ △ l[i] ─ t ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  h ─ △ l[15] ─ (h ─ △ l[15]) & 0x7fff ◇
+╚═══ 1 ═══╝
+
+
+
+
+
+
+△ x25519_fe_tobytes ○ s ─ @U8 ─ h ─ @Fe ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · c ─ U64 ─ 0 ◇
+║  · g ─ U64[16] ─ 0 ◇
+║  · t ─ U64 ─ 0 ◇
+║
+║  
+║  x25519_fe_carry ○ h ◇
+║  
+║  x25519_fe_carry ○ h ◇
+║
+║  
+║  c ─ 19 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  t ─ (h ─ △ l[i]) + c ◇
+║  ║  g[i] ─ t & 0xffff ◇
+║  ║  c ─ t >> 16 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  
+║  c ─ (g[15] >> 15) & 1 ◇
+║  c ─ 0 - c ◇
+║  
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  t ─ (g[i] & c) | ((h ─ △ l[i]) & ~c) ◇
+║  ║  h ─ △ l[i] ─ t & 0xffff ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  h ─ △ l[15] ─ (h ─ △ l[15]) & 0x7fff ◇
+║
+║  
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  s[i * 2    ] ─ (h ─ △ l[i]) & 0xff ◇
+║  ║  s[i * 2 + 1] ─ ((h ─ △ l[i]) >> 8) & 0xff ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+
+
+
+
+
+
+△ x25519_debug_rt ○ out ─ @U8 ─ u_coord ─ @U8 ─ VOID ═╗
+║  · t ─ Fe ─ 0 ◇
+║  x25519_fe_frombytes ○ &t ─ u_coord ◇
+║  x25519_fe_tobytes ○ out ─ &t ◇
+╚═══ 1 ═══╝
+
+
+△ x25519_debug_mul ○ out ─ @U8 ─ a_bytes ─ @U8 ─ b_bytes ─ @U8 ─ VOID ═╗
+║  · a ─ Fe ─ 0 ◇
+║  · b ─ Fe ─ 0 ◇
+║  · c ─ Fe ─ 0 ◇
+║  x25519_fe_frombytes ○ &a ─ a_bytes ◇
+║  x25519_fe_frombytes ○ &b ─ b_bytes ◇
+║  x25519_fe_mul ○ &c ─ &a ─ &b ◇
+║  x25519_fe_tobytes ○ out ─ &c ◇
+╚═══ 1 ═══╝
+
+
+△ x25519_debug_sub ○ out ─ @U8 ─ a_bytes ─ @U8 ─ b_bytes ─ @U8 ─ VOID ═╗
+║  · a ─ Fe ─ 0 ◇
+║  · b ─ Fe ─ 0 ◇
+║  · c ─ Fe ─ 0 ◇
+║  x25519_fe_frombytes ○ &a ─ a_bytes ◇
+║  x25519_fe_frombytes ○ &b ─ b_bytes ◇
+║  x25519_fe_sub ○ &c ─ &a ─ &b ◇
+║  x25519_fe_tobytes ○ out ─ &c ◇
+╚═══ 1 ═══╝
+
+
+△ x25519_debug_mul121665 ○ out ─ @U8 ─ a_bytes ─ @U8 ─ VOID ═╗
+║  · a ─ Fe ─ 0 ◇
+║  · c ─ Fe ─ 0 ◇
+║  x25519_fe_frombytes ○ &a ─ a_bytes ◇
+║  x25519_fe_mul121665 ○ &c ─ &a ◇
+║  x25519_fe_tobytes ○ out ─ &c ◇
+╚═══ 1 ═══╝
+
+
+△ x25519_debug_mul_inplace ○ out ─ @U8 ─ u_bytes ─ @U8 ─ VOID ═╗
+║  · u ─ Fe ─ 0 ◇
+║  · inv_u ─ Fe ─ 0 ◇
+║  · c ─ Fe ─ 0 ◇
+║  x25519_fe_frombytes ○ &u ─ u_bytes ◇
+║  x25519_fe_invert ○ &inv_u ─ &u ◇
+║  x25519_fe_copy ○ &c ─ &u ◇
+║  x25519_fe_mul ○ &c ─ &c ─ &inv_u ◇   
+║  x25519_fe_tobytes ○ out ─ &c ◇
+╚═══ 1 ═══╝
+
+
+△ x25519_debug_one_mul ○ out ─ @U8 ─ u_bytes ─ @U8 ─ VOID ═╗
+║  · one ─ Fe ─ 0 ◇
+║  · u ─ Fe ─ 0 ◇
+║  · c ─ Fe ─ 0 ◇
+║  x25519_fe_one ○ &one ◇
+║  x25519_fe_frombytes ○ &u ─ u_bytes ◇
+║  x25519_fe_mul ○ &c ─ &one ─ &u ◇
+║  x25519_fe_tobytes ○ out ─ &c ◇
+╚═══ 1 ═══╝
+
+
+△ x25519_debug_mul_inv ○ out ─ @U8 ─ u_bytes ─ @U8 ─ VOID ═╗
+║  · u ─ Fe ─ 0 ◇
+║  · inv_u ─ Fe ─ 0 ◇
+║  · c ─ Fe ─ 0 ◇
+║  x25519_fe_frombytes ○ &u ─ u_bytes ◇
+║  x25519_fe_invert ○ &inv_u ─ &u ◇
+║  x25519_fe_mul ○ &c ─ &u ─ &inv_u ◇
+║  x25519_fe_tobytes ○ out ─ &c ◇
+╚═══ 1 ═══╝
+
+
+△ x25519_debug_u_sqr ○ out ─ @U8 ─ u_bytes ─ @U8 ─ VOID ═╗
+║  · u ─ Fe ─ 0 ◇
+║  · c ─ Fe ─ 0 ◇
+║  x25519_fe_frombytes ○ &u ─ u_bytes ◇
+║  x25519_fe_sqr ○ &c ─ &u ◇
+║  x25519_fe_tobytes ○ out ─ &c ◇
+╚═══ 1 ═══╝
+
+
+△ x25519_debug_2u_sqr ○ out ─ @U8 ─ u_bytes ─ @U8 ─ VOID ═╗
+║  · u ─ Fe ─ 0 ◇
+║  · t ─ Fe ─ 0 ◇
+║  · c ─ Fe ─ 0 ◇
+║  x25519_fe_frombytes ○ &u ─ u_bytes ◇
+║  x25519_fe_add ○ &t ─ &u ─ &u ◇
+║  x25519_fe_sqr ○ &c ─ &t ◇
+║  x25519_fe_tobytes ○ out ─ &c ◇
+╚═══ 1 ═══╝
+
+
+△ x25519_debug_cswap ○ out ─ @U8 ─ a_bytes ─ @U8 ─ b_bytes ─ @U8 ─ swap_byte ─ U64 ─ VOID ═╗
+║  · a ─ Fe ─ 0 ◇
+║  · b ─ Fe ─ 0 ◇
+║  x25519_fe_frombytes ○ &a ─ a_bytes ◇
+║  x25519_fe_frombytes ○ &b ─ b_bytes ◇
+║  x25519_fe_cswap ○ swap_byte ─ &a ─ &b ◇
+║  x25519_fe_tobytes ○ out ─ &a ◇
+╚═══ 1 ═══╝
+
+
+△ x25519_debug_invert ○ out ─ @U8 ─ a_bytes ─ @U8 ─ VOID ═╗
+║  · a ─ Fe ─ 0 ◇
+║  · c ─ Fe ─ 0 ◇
+║  x25519_fe_frombytes ○ &a ─ a_bytes ◇
+║  x25519_fe_invert ○ &c ─ &a ◇
+║  x25519_fe_tobytes ○ out ─ &c ◇
+╚═══ 1 ═══╝
+
+△ x25519 ○ out ─ @U8 ─ scalar ─ @U8 ─ u_coord ─ @U8 ─ VOID ═╗
+║  · k ─ U8[32] ─ 0 ◇                  
+║  · x_1 ─ Fe ─ 0 ◇
+║  · x_2 ─ Fe ─ 0 ◇
+║  · z_2 ─ Fe ─ 0 ◇
+║  · x_3 ─ Fe ─ 0 ◇
+║  · z_3 ─ Fe ─ 0 ◇
+║  · A ─ Fe ─ 0 ◇
+║  · B ─ Fe ─ 0 ◇
+║  · C ─ Fe ─ 0 ◇
+║  · D ─ Fe ─ 0 ◇
+║  · AA ─ Fe ─ 0 ◇
+║  · BB ─ Fe ─ 0 ◇
+║  · E ─ Fe ─ 0 ◇
+║  · DA ─ Fe ─ 0 ◇
+║  · CB ─ Fe ─ 0 ◇
+║  · t ─ Fe ─ 0 ◇
+║  · u ─ Fe ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · t_idx ─ S32 ─ 0 ◇
+║  · k_t ─ U64 ─ 0 ◇
+║  · swap ─ U64 ─ 0 ◇
+║  · byte_i ─ U32 ─ 0 ◇
+║  · bit_i ─ U32 ─ 0 ◇
+║
+║  
+║  i ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  k[i] ─ scalar[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  k[0] ─ k[0] & 248 ◇
+║  k[31] ─ k[31] & 127 ◇
+║  k[31] ─ k[31] | 64 ◇
+║
+║  
+║  x25519_fe_frombytes ○ &x_1 ─ u_coord ◇
+║  x25519_fe_one ○ &x_2 ◇                     
+║  x25519_fe_zero ○ &z_2 ◇                    
+║  x25519_fe_copy ○ &x_3 ─ &x_1 ◇             
+║  x25519_fe_one ○ &z_3 ◇                     
+║  swap ─ 0 ◇
+║
+║  
+║  t_idx ─ 254 ◇
+║  ⁿ t_idx >= 0 ═╗
+║  ║  
+║  ║  byte_i ─ t_idx >> 3 ◇
+║  ║  bit_i ─ t_idx & 7 ◇
+║  ║  k_t ─ (k[byte_i] >> bit_i) & 1 ◇
+║  ║  swap ─ swap ^ k_t ◇
+║  ║
+║  ║  x25519_fe_cswap ○ swap ─ &x_2 ─ &x_3 ◇
+║  ║  x25519_fe_cswap ○ swap ─ &z_2 ─ &z_3 ◇
+║  ║  swap ─ k_t ◇
+║  ║
+║  ║  
+║  ║  x25519_fe_add ○ &A ─ &x_2 ─ &z_2 ◇      
+║  ║  x25519_fe_sub ○ &B ─ &x_2 ─ &z_2 ◇      
+║  ║  x25519_fe_add ○ &C ─ &x_3 ─ &z_3 ◇      
+║  ║  x25519_fe_sub ○ &D ─ &x_3 ─ &z_3 ◇      
+║  ║  x25519_fe_sqr ○ &AA ─ &A ◇              
+║  ║  x25519_fe_sqr ○ &BB ─ &B ◇              
+║  ║  x25519_fe_sub ○ &E ─ &AA ─ &BB ◇        
+║  ║  x25519_fe_mul ○ &DA ─ &D ─ &A ◇         
+║  ║  x25519_fe_mul ○ &CB ─ &C ─ &B ◇         
+║  ║  x25519_fe_add ○ &t ─ &DA ─ &CB ◇        
+║  ║  x25519_fe_sqr ○ &x_3 ─ &t ◇             
+║  ║  x25519_fe_sub ○ &t ─ &DA ─ &CB ◇        
+║  ║  x25519_fe_sqr ○ &t ─ &t ◇               
+║  ║  x25519_fe_mul ○ &z_3 ─ &x_1 ─ &t ◇      
+║  ║  x25519_fe_mul ○ &x_2 ─ &AA ─ &BB ◇      
+║  ║  x25519_fe_mul121665 ○ &t ─ &E ◇         
+║  ║  x25519_fe_add ○ &u ─ &AA ─ &t ◇         
+║  ║  x25519_fe_mul ○ &z_2 ─ &E ─ &u ◇        
+║  ║
+║  ║  t_idx ─ t_idx - 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  
+║  x25519_fe_cswap ○ swap ─ &x_2 ─ &x_3 ◇
+║  x25519_fe_cswap ○ swap ─ &z_2 ─ &z_3 ◇
+║
+║  
+║  x25519_fe_invert ○ &t ─ &z_2 ◇
+║  x25519_fe_mul ○ &x_2 ─ &x_2 ─ &t ◇
+║  x25519_fe_tobytes ○ out ─ &x_2 ◇
+╚═══ 1 ═══╝
+
+
+
+
+
+
+△ x25519_dump_state ○ out_x2 ─ @U8 ─ out_z2 ─ @U8 ─ out_x3 ─ @U8 ─ out_z3 ─ @U8 ─ out_x1 ─ @U8 ─ scalar ─ @U8 ─ u_coord ─ @U8 ─ n_iters ─ U32 ─ VOID ═╗
+║  · k ─ U8[32] ─ 0 ◇
+║  · x_1 ─ Fe ─ 0 ◇
+║  · x_2 ─ Fe ─ 0 ◇
+║  · z_2 ─ Fe ─ 0 ◇
+║  · x_3 ─ Fe ─ 0 ◇
+║  · z_3 ─ Fe ─ 0 ◇
+║  · A ─ Fe ─ 0 ◇
+║  · B ─ Fe ─ 0 ◇
+║  · C ─ Fe ─ 0 ◇
+║  · D ─ Fe ─ 0 ◇
+║  · AA ─ Fe ─ 0 ◇
+║  · BB ─ Fe ─ 0 ◇
+║  · E ─ Fe ─ 0 ◇
+║  · DA ─ Fe ─ 0 ◇
+║  · CB ─ Fe ─ 0 ◇
+║  · t ─ Fe ─ 0 ◇
+║  · u ─ Fe ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · t_idx ─ S32 ─ 0 ◇
+║  · t_bound ─ S32 ─ 0 ◇
+║  · k_t ─ U64 ─ 0 ◇
+║  · swap ─ U64 ─ 0 ◇
+║  · byte_i ─ U32 ─ 0 ◇
+║  · bit_i ─ U32 ─ 0 ◇
+║
+║  
+║  i ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  k[i] ─ scalar[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  k[0] ─ k[0] & 248 ◇
+║  k[31] ─ k[31] & 127 ◇
+║  k[31] ─ k[31] | 64 ◇
+║  x25519_fe_frombytes ○ &x_1 ─ u_coord ◇
+║  x25519_fe_one ○ &x_2 ◇
+║  x25519_fe_zero ○ &z_2 ◇
+║  x25519_fe_copy ○ &x_3 ─ &x_1 ◇
+║  x25519_fe_one ○ &z_3 ◇
+║  swap ─ 0 ◇
+║
+║  t_bound ─ 255 - n_iters ◇
+║  t_idx ─ 254 ◇
+║  ⁿ t_idx >= t_bound ═╗
+║  ║  byte_i ─ t_idx >> 3 ◇
+║  ║  bit_i ─ t_idx & 7 ◇
+║  ║  k_t ─ (k[byte_i] >> bit_i) & 1 ◇
+║  ║  swap ─ swap ^ k_t ◇
+║  ║  x25519_fe_cswap ○ swap ─ &x_2 ─ &x_3 ◇
+║  ║  x25519_fe_cswap ○ swap ─ &z_2 ─ &z_3 ◇
+║  ║  swap ─ k_t ◇
+║  ║  x25519_fe_add ○ &A ─ &x_2 ─ &z_2 ◇
+║  ║  x25519_fe_sub ○ &B ─ &x_2 ─ &z_2 ◇
+║  ║  x25519_fe_add ○ &C ─ &x_3 ─ &z_3 ◇
+║  ║  x25519_fe_sub ○ &D ─ &x_3 ─ &z_3 ◇
+║  ║  x25519_fe_sqr ○ &AA ─ &A ◇
+║  ║  x25519_fe_sqr ○ &BB ─ &B ◇
+║  ║  x25519_fe_sub ○ &E ─ &AA ─ &BB ◇
+║  ║  x25519_fe_mul ○ &DA ─ &D ─ &A ◇
+║  ║  x25519_fe_mul ○ &CB ─ &C ─ &B ◇
+║  ║  x25519_fe_add ○ &t ─ &DA ─ &CB ◇
+║  ║  x25519_fe_sqr ○ &x_3 ─ &t ◇
+║  ║  x25519_fe_sub ○ &t ─ &DA ─ &CB ◇
+║  ║  x25519_fe_sqr ○ &t ─ &t ◇
+║  ║  x25519_fe_mul ○ &z_3 ─ &x_1 ─ &t ◇
+║  ║  x25519_fe_mul ○ &x_2 ─ &AA ─ &BB ◇
+║  ║  x25519_fe_mul121665 ○ &t ─ &E ◇
+║  ║  x25519_fe_add ○ &u ─ &AA ─ &t ◇
+║  ║  x25519_fe_mul ○ &z_2 ─ &E ─ &u ◇
+║  ║  t_idx ─ t_idx - 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  x25519_fe_cswap ○ swap ─ &x_2 ─ &x_3 ◇
+║  x25519_fe_cswap ○ swap ─ &z_2 ─ &z_3 ◇
+║
+║  x25519_fe_tobytes ○ out_x2 ─ &x_2 ◇
+║  x25519_fe_tobytes ○ out_z2 ─ &z_2 ◇
+║  x25519_fe_tobytes ○ out_x3 ─ &x_3 ◇
+║  x25519_fe_tobytes ○ out_z3 ─ &z_3 ◇
+║  x25519_fe_tobytes ○ out_x1 ─ &x_1 ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* MODULE GROUP: AES-256-GCM  [source: aes256_gcm_uagl.md] */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+╔═ AES256_GCM ═╗
+
+
+
+
+
+
+
+
+· AES_SBOX ─ U8[256] ─ {
+    0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5,
+    0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76,
+    0xca, 0x82, 0xc9, 0x7d, 0xfa, 0x59, 0x47, 0xf0,
+    0xad, 0xd4, 0xa2, 0xaf, 0x9c, 0xa4, 0x72, 0xc0,
+    0xb7, 0xfd, 0x93, 0x26, 0x36, 0x3f, 0xf7, 0xcc,
+    0x34, 0xa5, 0xe5, 0xf1, 0x71, 0xd8, 0x31, 0x15,
+    0x04, 0xc7, 0x23, 0xc3, 0x18, 0x96, 0x05, 0x9a,
+    0x07, 0x12, 0x80, 0xe2, 0xeb, 0x27, 0xb2, 0x75,
+    0x09, 0x83, 0x2c, 0x1a, 0x1b, 0x6e, 0x5a, 0xa0,
+    0x52, 0x3b, 0xd6, 0xb3, 0x29, 0xe3, 0x2f, 0x84,
+    0x53, 0xd1, 0x00, 0xed, 0x20, 0xfc, 0xb1, 0x5b,
+    0x6a, 0xcb, 0xbe, 0x39, 0x4a, 0x4c, 0x58, 0xcf,
+    0xd0, 0xef, 0xaa, 0xfb, 0x43, 0x4d, 0x33, 0x85,
+    0x45, 0xf9, 0x02, 0x7f, 0x50, 0x3c, 0x9f, 0xa8,
+    0x51, 0xa3, 0x40, 0x8f, 0x92, 0x9d, 0x38, 0xf5,
+    0xbc, 0xb6, 0xda, 0x21, 0x10, 0xff, 0xf3, 0xd2,
+    0xcd, 0x0c, 0x13, 0xec, 0x5f, 0x97, 0x44, 0x17,
+    0xc4, 0xa7, 0x7e, 0x3d, 0x64, 0x5d, 0x19, 0x73,
+    0x60, 0x81, 0x4f, 0xdc, 0x22, 0x2a, 0x90, 0x88,
+    0x46, 0xee, 0xb8, 0x14, 0xde, 0x5e, 0x0b, 0xdb,
+    0xe0, 0x32, 0x3a, 0x0a, 0x49, 0x06, 0x24, 0x5c,
+    0xc2, 0xd3, 0xac, 0x62, 0x91, 0x95, 0xe4, 0x79,
+    0xe7, 0xc8, 0x37, 0x6d, 0x8d, 0xd5, 0x4e, 0xa9,
+    0x6c, 0x56, 0xf4, 0xea, 0x65, 0x7a, 0xae, 0x08,
+    0xba, 0x78, 0x25, 0x2e, 0x1c, 0xa6, 0xb4, 0xc6,
+    0xe8, 0xdd, 0x74, 0x1f, 0x4b, 0xbd, 0x8b, 0x8a,
+    0x70, 0x3e, 0xb5, 0x66, 0x48, 0x03, 0xf6, 0x0e,
+    0x61, 0x35, 0x57, 0xb9, 0x86, 0xc1, 0x1d, 0x9e,
+    0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94,
+    0x9b, 0x1e, 0x87, 0xe9, 0xce, 0x55, 0x28, 0xdf,
+    0x8c, 0xa1, 0x89, 0x0d, 0xbf, 0xe6, 0x42, 0x68,
+    0x41, 0x99, 0x2d, 0x0f, 0xb0, 0x54, 0xbb, 0x16
+} ◇
+
+
+· AES_RCON ─ U8[10] ─ {0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36} ◇
+
+
+
+
+
+
+□ AES256RoundKeys ═╗
+║  bytes ─ U8[240]
+╚═══ 1 ═══╝
+
+
+□ AESBlock ═╗
+║  bytes ─ U8[16]
+╚═══ 1 ═══╝
+
+
+
+
+
+
+△ aes256_key_schedule ○ rk ─ @AES256RoundKeys ─ key ─ @U8 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · t0 ─ U8 ─ 0 ◇
+║  · t1 ─ U8 ─ 0 ◇
+║  · t2 ─ U8 ─ 0 ◇
+║  · t3 ─ U8 ─ 0 ◇
+║  · src ─ U32 ─ 0 ◇          
+║  
+║  __memcpy ○ rk ─ key ─ 32 ◇
+║  
+║  i ─ 8 ◇
+║  ⁿ i < 60 ═╗
+║  ║  
+║  ║  src ─ (i - 1) * 4 ◇
+║  ║  t0 ─ rk ─ △ bytes[src] ◇
+║  ║  t1 ─ rk ─ △ bytes[src + 1] ◇
+║  ║  t2 ─ rk ─ △ bytes[src + 2] ◇
+║  ║  t3 ─ rk ─ △ bytes[src + 3] ◇
+║  ║  
+║  ║  Φ i % 8 == 0 ═╗
+║  ║  ║  
+║  ║  ║  · tmp ─ U8 ─ 0 ◇
+║  ║  ║  tmp ─ t0 ◇
+║  ║  ║  t0 ─ t1 ◇
+║  ║  ║  t1 ─ t2 ◇
+║  ║  ║  t2 ─ t3 ◇
+║  ║  ║  t3 ─ tmp ◇
+║  ║  ║  
+║  ║  ║  t0 ─ aes_sbox_bs ○ t0 ◇
+║  ║  ║  t1 ─ aes_sbox_bs ○ t1 ◇
+║  ║  ║  t2 ─ aes_sbox_bs ○ t2 ◇
+║  ║  ║  t3 ─ aes_sbox_bs ○ t3 ◇
+║  ║  ║  
+║  ║  ║  t0 ─ t0 ^ AES_RCON[(i / 8) - 1] ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  Φ i % 8 == 4 ═╗
+║  ║  ║  
+║  ║  ║  t0 ─ aes_sbox_bs ○ t0 ◇
+║  ║  ║  t1 ─ aes_sbox_bs ○ t1 ◇
+║  ║  ║  t2 ─ aes_sbox_bs ○ t2 ◇
+║  ║  ║  t3 ─ aes_sbox_bs ○ t3 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  
+║  ║  · dst ─ U32 ─ 0 ◇
+║  ║  · prv ─ U32 ─ 0 ◇
+║  ║  dst ─ i * 4 ◇
+║  ║  prv ─ (i - 8) * 4 ◇
+║  ║  rk ─ △ bytes[dst]     ─ rk ─ △ bytes[prv]     ^ t0 ◇
+║  ║  rk ─ △ bytes[dst + 1] ─ rk ─ △ bytes[prv + 1] ^ t1 ◇
+║  ║  rk ─ △ bytes[dst + 2] ─ rk ─ △ bytes[prv + 2] ^ t2 ◇
+║  ║  rk ─ △ bytes[dst + 3] ─ rk ─ △ bytes[prv + 3] ^ t3 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+
+
+
+
+
+△ aes_sbox_bs ○ b ─ U8 ─ U8 ═╗
+║  
+║  · u0 ─ U8 ─ 0 ◇
+║  · u1 ─ U8 ─ 0 ◇
+║  · u2 ─ U8 ─ 0 ◇
+║  · u3 ─ U8 ─ 0 ◇
+║  · u4 ─ U8 ─ 0 ◇
+║  · u5 ─ U8 ─ 0 ◇
+║  · u6 ─ U8 ─ 0 ◇
+║  · u7 ─ U8 ─ 0 ◇
+║  
+║  · t1 ─ U8 ─ 0 ◇
+║  · t2 ─ U8 ─ 0 ◇
+║  · t3 ─ U8 ─ 0 ◇
+║  · t4 ─ U8 ─ 0 ◇
+║  · t5 ─ U8 ─ 0 ◇
+║  · t6 ─ U8 ─ 0 ◇
+║  · t7 ─ U8 ─ 0 ◇
+║  · t8 ─ U8 ─ 0 ◇
+║  · t9 ─ U8 ─ 0 ◇
+║  · t10 ─ U8 ─ 0 ◇
+║  · t11 ─ U8 ─ 0 ◇
+║  · t12 ─ U8 ─ 0 ◇
+║  · t13 ─ U8 ─ 0 ◇
+║  · t14 ─ U8 ─ 0 ◇
+║  · t15 ─ U8 ─ 0 ◇
+║  · t16 ─ U8 ─ 0 ◇
+║  · t17 ─ U8 ─ 0 ◇
+║  · t18 ─ U8 ─ 0 ◇
+║  · t19 ─ U8 ─ 0 ◇
+║  · t20 ─ U8 ─ 0 ◇
+║  · t21 ─ U8 ─ 0 ◇
+║  · t22 ─ U8 ─ 0 ◇
+║  · t23 ─ U8 ─ 0 ◇
+║  · t24 ─ U8 ─ 0 ◇
+║  · t25 ─ U8 ─ 0 ◇
+║  · t26 ─ U8 ─ 0 ◇
+║  · t27 ─ U8 ─ 0 ◇
+║  
+║  · m1 ─ U8 ─ 0 ◇
+║  · m2 ─ U8 ─ 0 ◇
+║  · m3 ─ U8 ─ 0 ◇
+║  · m4 ─ U8 ─ 0 ◇
+║  · m5 ─ U8 ─ 0 ◇
+║  · m6 ─ U8 ─ 0 ◇
+║  · m7 ─ U8 ─ 0 ◇
+║  · m8 ─ U8 ─ 0 ◇
+║  · m9 ─ U8 ─ 0 ◇
+║  · m10 ─ U8 ─ 0 ◇
+║  · m11 ─ U8 ─ 0 ◇
+║  · m12 ─ U8 ─ 0 ◇
+║  · m13 ─ U8 ─ 0 ◇
+║  · m14 ─ U8 ─ 0 ◇
+║  · m15 ─ U8 ─ 0 ◇
+║  · m16 ─ U8 ─ 0 ◇
+║  · m17 ─ U8 ─ 0 ◇
+║  · m18 ─ U8 ─ 0 ◇
+║  · m19 ─ U8 ─ 0 ◇
+║  · m20 ─ U8 ─ 0 ◇
+║  · m21 ─ U8 ─ 0 ◇
+║  · m22 ─ U8 ─ 0 ◇
+║  · m23 ─ U8 ─ 0 ◇
+║  · m24 ─ U8 ─ 0 ◇
+║  · m25 ─ U8 ─ 0 ◇
+║  · m26 ─ U8 ─ 0 ◇
+║  · m27 ─ U8 ─ 0 ◇
+║  · m28 ─ U8 ─ 0 ◇
+║  · m29 ─ U8 ─ 0 ◇
+║  · m30 ─ U8 ─ 0 ◇
+║  · m31 ─ U8 ─ 0 ◇
+║  · m32 ─ U8 ─ 0 ◇
+║  · m33 ─ U8 ─ 0 ◇
+║  · m34 ─ U8 ─ 0 ◇
+║  · m35 ─ U8 ─ 0 ◇
+║  · m36 ─ U8 ─ 0 ◇
+║  · m37 ─ U8 ─ 0 ◇
+║  · m38 ─ U8 ─ 0 ◇
+║  · m39 ─ U8 ─ 0 ◇
+║  · m40 ─ U8 ─ 0 ◇
+║  · m41 ─ U8 ─ 0 ◇
+║  · m42 ─ U8 ─ 0 ◇
+║  · m43 ─ U8 ─ 0 ◇
+║  · m44 ─ U8 ─ 0 ◇
+║  · m45 ─ U8 ─ 0 ◇
+║  · m46 ─ U8 ─ 0 ◇
+║  · m47 ─ U8 ─ 0 ◇
+║  · m48 ─ U8 ─ 0 ◇
+║  · m49 ─ U8 ─ 0 ◇
+║  · m50 ─ U8 ─ 0 ◇
+║  · m51 ─ U8 ─ 0 ◇
+║  · m52 ─ U8 ─ 0 ◇
+║  · m53 ─ U8 ─ 0 ◇
+║  · m54 ─ U8 ─ 0 ◇
+║  · m55 ─ U8 ─ 0 ◇
+║  · m56 ─ U8 ─ 0 ◇
+║  · m57 ─ U8 ─ 0 ◇
+║  · m58 ─ U8 ─ 0 ◇
+║  · m59 ─ U8 ─ 0 ◇
+║  · m60 ─ U8 ─ 0 ◇
+║  · m61 ─ U8 ─ 0 ◇
+║  · m62 ─ U8 ─ 0 ◇
+║  · m63 ─ U8 ─ 0 ◇
+║  
+║  · l0 ─ U8 ─ 0 ◇
+║  · l1 ─ U8 ─ 0 ◇
+║  · l2 ─ U8 ─ 0 ◇
+║  · l3 ─ U8 ─ 0 ◇
+║  · l4 ─ U8 ─ 0 ◇
+║  · l5 ─ U8 ─ 0 ◇
+║  · l6 ─ U8 ─ 0 ◇
+║  · l7 ─ U8 ─ 0 ◇
+║  · l8 ─ U8 ─ 0 ◇
+║  · l9 ─ U8 ─ 0 ◇
+║  · l10 ─ U8 ─ 0 ◇
+║  · l11 ─ U8 ─ 0 ◇
+║  · l12 ─ U8 ─ 0 ◇
+║  · l13 ─ U8 ─ 0 ◇
+║  · l14 ─ U8 ─ 0 ◇
+║  · l15 ─ U8 ─ 0 ◇
+║  · l16 ─ U8 ─ 0 ◇
+║  · l17 ─ U8 ─ 0 ◇
+║  · l18 ─ U8 ─ 0 ◇
+║  · l19 ─ U8 ─ 0 ◇
+║  · l20 ─ U8 ─ 0 ◇
+║  · l21 ─ U8 ─ 0 ◇
+║  · l22 ─ U8 ─ 0 ◇
+║  · l23 ─ U8 ─ 0 ◇
+║  · l24 ─ U8 ─ 0 ◇
+║  · l25 ─ U8 ─ 0 ◇
+║  · l26 ─ U8 ─ 0 ◇
+║  · l27 ─ U8 ─ 0 ◇
+║  · l28 ─ U8 ─ 0 ◇
+║  · l29 ─ U8 ─ 0 ◇
+║  
+║  · s0 ─ U8 ─ 0 ◇
+║  · s1 ─ U8 ─ 0 ◇
+║  · s2 ─ U8 ─ 0 ◇
+║  · s3 ─ U8 ─ 0 ◇
+║  · s4 ─ U8 ─ 0 ◇
+║  · s5 ─ U8 ─ 0 ◇
+║  · s6 ─ U8 ─ 0 ◇
+║  · s7 ─ U8 ─ 0 ◇
+║  
+║  u0 ─ (b >> 7) & 1 ◇
+║  u1 ─ (b >> 6) & 1 ◇
+║  u2 ─ (b >> 5) & 1 ◇
+║  u3 ─ (b >> 4) & 1 ◇
+║  u4 ─ (b >> 3) & 1 ◇
+║  u5 ─ (b >> 2) & 1 ◇
+║  u6 ─ (b >> 1) & 1 ◇
+║  u7 ─ b & 1 ◇
+║  
+║  t1 ─ u0 ^ u3 ◇
+║  t2 ─ u0 ^ u5 ◇
+║  t3 ─ u0 ^ u6 ◇
+║  t4 ─ u3 ^ u5 ◇
+║  t5 ─ u4 ^ u6 ◇
+║  t6 ─ t1 ^ t5 ◇
+║  t7 ─ u1 ^ u2 ◇
+║  t8 ─ u7 ^ t6 ◇
+║  t9 ─ u7 ^ t7 ◇
+║  t10 ─ t6 ^ t7 ◇
+║  t11 ─ u1 ^ u5 ◇
+║  t12 ─ u2 ^ u5 ◇
+║  t13 ─ t3 ^ t4 ◇
+║  t14 ─ t6 ^ t11 ◇
+║  t15 ─ t5 ^ t11 ◇
+║  t16 ─ t5 ^ t12 ◇
+║  t17 ─ t9 ^ t16 ◇
+║  t18 ─ u3 ^ u7 ◇
+║  t19 ─ t7 ^ t18 ◇
+║  t20 ─ t1 ^ t19 ◇
+║  t21 ─ u6 ^ u7 ◇
+║  t22 ─ t7 ^ t21 ◇
+║  t23 ─ t2 ^ t22 ◇
+║  t24 ─ t2 ^ t10 ◇
+║  t25 ─ t20 ^ t17 ◇
+║  t26 ─ t3 ^ t16 ◇
+║  t27 ─ t1 ^ t12 ◇
+║  
+║  m1 ─ t13 & t6 ◇
+║  m2 ─ t23 & t8 ◇
+║  m3 ─ t14 ^ m1 ◇
+║  m4 ─ t19 & u7 ◇
+║  m5 ─ m4 ^ m1 ◇
+║  m6 ─ t3 & t16 ◇
+║  m7 ─ t22 & t9 ◇
+║  m8 ─ t26 ^ m6 ◇
+║  m9 ─ t20 & t17 ◇
+║  m10 ─ m9 ^ m6 ◇
+║  m11 ─ t1 & t15 ◇
+║  m12 ─ t4 & t27 ◇
+║  m13 ─ m12 ^ m11 ◇
+║  m14 ─ t2 & t10 ◇
+║  m15 ─ m14 ^ m11 ◇
+║  m16 ─ m3 ^ m2 ◇
+║  m17 ─ m5 ^ t24 ◇
+║  m18 ─ m8 ^ m7 ◇
+║  m19 ─ m10 ^ m15 ◇
+║  m20 ─ m16 ^ m13 ◇
+║  m21 ─ m17 ^ m15 ◇
+║  m22 ─ m18 ^ m13 ◇
+║  m23 ─ m19 ^ t25 ◇
+║  m24 ─ m22 ^ m23 ◇
+║  m25 ─ m22 & m20 ◇
+║  m26 ─ m21 ^ m25 ◇
+║  m27 ─ m20 ^ m21 ◇
+║  m28 ─ m23 ^ m25 ◇
+║  m29 ─ m28 & m27 ◇
+║  m30 ─ m26 & m24 ◇
+║  m31 ─ m20 & m23 ◇
+║  m32 ─ m27 & m31 ◇
+║  m33 ─ m27 ^ m25 ◇
+║  m34 ─ m21 & m22 ◇
+║  m35 ─ m24 & m34 ◇
+║  m36 ─ m24 ^ m25 ◇
+║  m37 ─ m21 ^ m29 ◇
+║  m38 ─ m32 ^ m33 ◇
+║  m39 ─ m23 ^ m30 ◇
+║  m40 ─ m35 ^ m36 ◇
+║  m41 ─ m38 ^ m40 ◇
+║  m42 ─ m37 ^ m39 ◇
+║  m43 ─ m37 ^ m38 ◇
+║  m44 ─ m39 ^ m40 ◇
+║  m45 ─ m42 ^ m41 ◇
+║  m46 ─ m44 & t6 ◇
+║  m47 ─ m40 & t8 ◇
+║  m48 ─ m39 & u7 ◇
+║  m49 ─ m43 & t16 ◇
+║  m50 ─ m38 & t9 ◇
+║  m51 ─ m37 & t17 ◇
+║  m52 ─ m42 & t15 ◇
+║  m53 ─ m45 & t27 ◇
+║  m54 ─ m41 & t10 ◇
+║  m55 ─ m44 & t13 ◇
+║  m56 ─ m40 & t23 ◇
+║  m57 ─ m39 & t19 ◇
+║  m58 ─ m43 & t3 ◇
+║  m59 ─ m38 & t22 ◇
+║  m60 ─ m37 & t20 ◇
+║  m61 ─ m42 & t1 ◇
+║  m62 ─ m45 & t4 ◇
+║  m63 ─ m41 & t2 ◇
+║  
+║  l0 ─ m61 ^ m62 ◇
+║  l1 ─ m50 ^ m56 ◇
+║  l2 ─ m46 ^ m48 ◇
+║  l3 ─ m47 ^ m55 ◇
+║  l4 ─ m54 ^ m58 ◇
+║  l5 ─ m49 ^ m61 ◇
+║  l6 ─ m62 ^ l5 ◇
+║  l7 ─ m46 ^ l3 ◇
+║  l8 ─ m51 ^ m59 ◇
+║  l9 ─ m52 ^ m53 ◇
+║  l10 ─ m53 ^ l4 ◇
+║  l11 ─ m60 ^ l2 ◇
+║  l12 ─ m48 ^ m51 ◇
+║  l13 ─ m50 ^ l0 ◇
+║  l14 ─ m52 ^ m61 ◇
+║  l15 ─ m55 ^ l1 ◇
+║  l16 ─ m56 ^ l0 ◇
+║  l17 ─ m57 ^ l1 ◇
+║  l18 ─ m58 ^ l8 ◇
+║  l19 ─ m63 ^ l4 ◇
+║  l20 ─ l0 ^ l1 ◇
+║  l21 ─ l1 ^ l7 ◇
+║  l22 ─ l3 ^ l12 ◇
+║  l23 ─ l18 ^ l2 ◇
+║  l24 ─ l15 ^ l9 ◇
+║  l25 ─ l6 ^ l10 ◇
+║  l26 ─ l7 ^ l9 ◇
+║  l27 ─ l8 ^ l10 ◇
+║  l28 ─ l11 ^ l14 ◇
+║  l29 ─ l11 ^ l17 ◇
+║  
+║  s0 ─ l6 ^ l24 ◇
+║  s1 ─ (l16 ^ l26) ^ 1 ◇
+║  s2 ─ (l19 ^ l28) ^ 1 ◇
+║  s3 ─ l6 ^ l21 ◇
+║  s4 ─ l20 ^ l22 ◇
+║  s5 ─ l25 ^ l29 ◇
+║  s6 ─ (l13 ^ l27) ^ 1 ◇
+║  s7 ─ (l6 ^ l23) ^ 1 ◇
+║  
+║  → ((s0 & 1) << 7) | ((s1 & 1) << 6) | ((s2 & 1) << 5) | ((s3 & 1) << 4) | ((s4 & 1) << 3) | ((s5 & 1) << 2) | ((s6 & 1) << 1) | (s7 & 1) ◇
+╚═══ 1 ═══╝
+
+
+△ aes_xtime ○ b ─ U8 ─ U8 ═╗
+║  · hi ─ U8 ─ 0 ◇
+║  · shift ─ U8 ─ 0 ◇
+║  hi ─ b >> 7 ◇                    
+║  shift ─ b << 1 ◇                  
+║  → (shift ^ (hi * 0x1b)) & 0xff ◇
+╚═══ 1 ═══╝
+
+
+△ aes256_sub_bytes ○ state ─ @AESBlock ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · b ─ U8 ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  b ─ state ─ △ bytes[i] ◇
+║  ║  state ─ △ bytes[i] ─ aes_sbox_bs ○ b ◇ ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+
+△ aes256_shift_rows ○ state ─ @AESBlock ─ VOID ═╗
+║  · t ─ U8 ─ 0 ◇
+║  
+║  t ─ state ─ △ bytes[1] ◇
+║  state ─ △ bytes[1] ─ state ─ △ bytes[5] ◇
+║  state ─ △ bytes[5] ─ state ─ △ bytes[9] ◇
+║  state ─ △ bytes[9] ─ state ─ △ bytes[13] ◇
+║  state ─ △ bytes[13] ─ t ◇
+║  
+║  t ─ state ─ △ bytes[2] ◇
+║  state ─ △ bytes[2] ─ state ─ △ bytes[10] ◇
+║  state ─ △ bytes[10] ─ t ◇
+║  t ─ state ─ △ bytes[6] ◇
+║  state ─ △ bytes[6] ─ state ─ △ bytes[14] ◇
+║  state ─ △ bytes[14] ─ t ◇
+║  
+║  t ─ state ─ △ bytes[15] ◇
+║  state ─ △ bytes[15] ─ state ─ △ bytes[11] ◇
+║  state ─ △ bytes[11] ─ state ─ △ bytes[7] ◇
+║  state ─ △ bytes[7] ─ state ─ △ bytes[3] ◇
+║  state ─ △ bytes[3] ─ t ◇
+╚═══ 1 ═══╝
+
+
+△ aes256_mix_columns ○ state ─ @AESBlock ─ VOID ═╗
+║  · c ─ U32 ─ 0 ◇
+║  · base ─ U32 ─ 0 ◇
+║  · a0 ─ U8 ─ 0 ◇
+║  · a1 ─ U8 ─ 0 ◇
+║  · a2 ─ U8 ─ 0 ◇
+║  · a3 ─ U8 ─ 0 ◇
+║  · x0 ─ U8 ─ 0 ◇
+║  · x1 ─ U8 ─ 0 ◇
+║  · x2 ─ U8 ─ 0 ◇
+║  · x3 ─ U8 ─ 0 ◇
+║  ⁿ c < 4 ═╗
+║  ║  base ─ c * 4 ◇
+║  ║  a0 ─ state ─ △ bytes[base] ◇
+║  ║  a1 ─ state ─ △ bytes[base + 1] ◇
+║  ║  a2 ─ state ─ △ bytes[base + 2] ◇
+║  ║  a3 ─ state ─ △ bytes[base + 3] ◇
+║  ║  x0 ─ aes_xtime ○ a0 ◇
+║  ║  x1 ─ aes_xtime ○ a1 ◇
+║  ║  x2 ─ aes_xtime ○ a2 ◇
+║  ║  x3 ─ aes_xtime ○ a3 ◇
+║  ║  state ─ △ bytes[base]     ─ x0 ^ x1 ^ a1 ^ a2 ^ a3 ◇
+║  ║  state ─ △ bytes[base + 1] ─ a0 ^ x1 ^ x2 ^ a2 ^ a3 ◇
+║  ║  state ─ △ bytes[base + 2] ─ a0 ^ a1 ^ x2 ^ x3 ^ a3 ◇
+║  ║  state ─ △ bytes[base + 3] ─ x0 ^ a0 ^ a1 ^ a2 ^ x3 ◇
+║  ║  c ─ c + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+
+△ aes256_encrypt_block ○ out ─ @AESBlock ─ inp ─ @AESBlock ─ rk ─ @AES256RoundKeys ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · r ─ U32 ─ 0 ◇
+║  · base ─ U32 ─ 0 ◇
+║  · t ─ U8 ─ 0 ◇
+║  · u ─ U8 ─ 0 ◇
+║  
+║  __memcpy ○ out ─ inp ─ 16 ◇
+║  
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  t ─ out ─ △ bytes[i] ◇
+║  ║  u ─ rk ─ △ bytes[i] ◇
+║  ║  out ─ △ bytes[i] ─ t ^ u ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  r ─ 1 ◇
+║  ⁿ r < 14 ═╗
+║  ║  aes256_sub_bytes ○ out ◇
+║  ║  aes256_shift_rows ○ out ◇
+║  ║  aes256_mix_columns ○ out ◇
+║  ║  base ─ r * 16 ◇
+║  ║  i ─ 0 ◇
+║  ║  ⁿ i < 16 ═╗
+║  ║  ║  t ─ out ─ △ bytes[i] ◇
+║  ║  ║  u ─ rk ─ △ bytes[base + i] ◇
+║  ║  ║  out ─ △ bytes[i] ─ t ^ u ◇
+║  ║  ║  i ─ i + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  r ─ r + 1 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  aes256_sub_bytes ○ out ◇
+║  aes256_shift_rows ○ out ◇
+║  base ─ 224 ◇                       
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  t ─ out ─ △ bytes[i] ◇
+║  ║  u ─ rk ─ △ bytes[base + i] ◇
+║  ║  out ─ △ bytes[i] ─ t ^ u ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+
+△ ghash_mul ○ result ─ @AESBlock ─ x ─ @AESBlock ─ y ─ @AESBlock ─ VOID ═╗
+║  · z ─ U8[16] ─ 0 ◇
+║  · v ─ U8[16] ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║  · byte_idx ─ U32 ─ 0 ◇
+║  · bit_idx ─ U32 ─ 0 ◇
+║  · x_bit ─ U8 ─ 0 ◇
+║  · v_lsb ─ U8 ─ 0 ◇
+║  · b ─ U8 ─ 0 ◇
+║  · carry ─ U8 ─ 0 ◇
+║  · prev_carry ─ U8 ─ 0 ◇
+║  · mask_x ─ U8 ─ 0 ◇
+║  · mask_r ─ U8 ─ 0 ◇
+║  
+║  __memcpy ○ &v[0] ─ y ─ 16 ◇
+║  
+║  i ─ 0 ◇
+║  ⁿ i < 128 ═╗
+║  ║  byte_idx ─ i >> 3 ◇
+║  ║  bit_idx ─ 7 - (i & 7) ◇
+║  ║  b ─ x ─ △ bytes[byte_idx] ◇
+║  ║  x_bit ─ (b >> bit_idx) & 1 ◇
+║  ║  
+║  ║  mask_x ─ 0 - x_bit ◇
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < 16 ═╗
+║  ║  ║  z[j] ─ z[j] ^ (v[j] & mask_x) ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  
+║  ║  v_lsb ─ v[15] & 1 ◇
+║  ║  
+║  ║  prev_carry ─ 0 ◇
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < 16 ═╗
+║  ║  ║  b ─ v[j] ◇
+║  ║  ║  carry ─ b & 1 ◇
+║  ║  ║  v[j] ─ (b >> 1) | (prev_carry << 7) ◇
+║  ║  ║  prev_carry ─ carry ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 4 ═══╝
+║  ║  
+║  ║  mask_r ─ 0 - v_lsb ◇
+║  ║  v[0] ─ v[0] ^ (0xe1 & mask_r) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  __memcpy ○ result ─ &z[0] ─ 16 ◇
+╚═══ 1 ═══╝
+
+
+△ aes256_gcm_encrypt ○ ciphertext ─ @U8 ─ tag ─ @U8 ─ key ─ @U8 ─ iv ─ @U8 ─ plaintext ─ @U8 ─ pt_len ─ U32 ─ S32 ═╗
+║  
+║  · rk ─ AES256RoundKeys ─ 0 ◇      
+║  · zero_block ─ AESBlock ─ 0 ◇      
+║  · h ─ AESBlock ─ 0 ◇                
+║  · j0 ─ AESBlock ─ 0 ◇               
+║  · counter ─ AESBlock ─ 0 ◇          
+║  · keystream ─ AESBlock ─ 0 ◇        
+║  · ghash_state ─ AESBlock ─ 0 ◇      
+║  · ghash_in ─ AESBlock ─ 0 ◇         
+║  · ghash_out ─ AESBlock ─ 0 ◇        
+║  · ek_j0 ─ AESBlock ─ 0 ◇            
+║  · i ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║  · n ─ U32 ─ 0 ◇                     
+║  · b ─ U8 ─ 0 ◇
+║  
+║  aes256_key_schedule ○ &rk ─ key ◇
+║  
+║  aes256_encrypt_block ○ &h ─ &zero_block ─ &rk ◇
+║  
+║  __memcpy ○ &j0 ─ iv ─ 12 ◇
+║  j0 ─ △ bytes[12] ─ 0 ◇
+║  j0 ─ △ bytes[13] ─ 0 ◇
+║  j0 ─ △ bytes[14] ─ 0 ◇
+║  j0 ─ △ bytes[15] ─ 1 ◇
+║  
+║  __memcpy ○ &counter ─ &j0 ─ 16 ◇
+║  
+║  b ─ counter ─ △ bytes[15] ◇
+║  counter ─ △ bytes[15] ─ b + 1 ◇
+║  Φ b == 0xff ═╗
+║  ║  b ─ counter ─ △ bytes[14] ◇
+║  ║  counter ─ △ bytes[14] ─ b + 1 ◇
+║  ║  Φ b == 0xff ═╗
+║  ║  ║  b ─ counter ─ △ bytes[13] ◇
+║  ║  ║  counter ─ △ bytes[13] ─ b + 1 ◇
+║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  b ─ counter ─ △ bytes[12] ◇
+║  ║  ║  ║  counter ─ △ bytes[12] ─ b + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  
+║  i ─ 0 ◇
+║  ⁿ i < pt_len ═╗
+║  ║  aes256_encrypt_block ○ &keystream ─ &counter ─ &rk ◇
+║  ║  
+║  ║  n ─ pt_len - i ◇
+║  ║  Φ n > 16 ═╗
+║  ║  ║  n ─ 16 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < n ═╗
+║  ║  ║  ciphertext[i + j] ─ plaintext[i + j] ^ keystream ─ △ bytes[j] ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  
+║  ║  b ─ counter ─ △ bytes[15] ◇
+║  ║  counter ─ △ bytes[15] ─ b + 1 ◇
+║  ║  Φ b == 0xff ═╗
+║  ║  ║  b ─ counter ─ △ bytes[14] ◇
+║  ║  ║  counter ─ △ bytes[14] ─ b + 1 ◇
+║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  b ─ counter ─ △ bytes[13] ◇
+║  ║  ║  ║  counter ─ △ bytes[13] ─ b + 1 ◇
+║  ║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  ║  b ─ counter ─ △ bytes[12] ◇
+║  ║  ║  ║  ║  counter ─ △ bytes[12] ─ b + 1 ◇
+║  ║  ║  ║  ╚═══ 6 ═══╝
+║  ║  ║  ╚═══ 5 ═══╝
+║  ║  ╚═══ 4 ═══╝
+║  ║  i ─ i + 16 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  i ─ 0 ◇
+║  ⁿ i < pt_len ═╗
+║  ║  
+║  ║  __memset ○ &ghash_in ─ 0 ─ 16 ◇
+║  ║  n ─ pt_len - i ◇
+║  ║  Φ n > 16 ═╗
+║  ║  ║  n ─ 16 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < n ═╗
+║  ║  ║  ghash_in ─ △ bytes[j] ─ ciphertext[i + j] ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < 16 ═╗
+║  ║  ║  ghash_state ─ △ bytes[j] ─ (ghash_state ─ △ bytes[j]) ^ (ghash_in ─ △ bytes[j]) ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  
+║  ║  ghash_mul ○ &ghash_out ─ &ghash_state ─ &h ◇
+║  ║  __memcpy ○ &ghash_state ─ &ghash_out ─ 16 ◇
+║  ║  i ─ i + 16 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  __memset ○ &ghash_in ─ 0 ─ 16 ◇
+║  
+║  · pt_bits ─ U64 ─ 0 ◇ /* [stack fix] U64: 64-bit GCM length block */
+║  pt_bits ─ pt_len << 3 ◇
+║  
+║  ghash_in ─ △ bytes[12] ─ (pt_bits >> 24) & 0xff ◇
+║  ghash_in ─ △ bytes[13] ─ (pt_bits >> 16) & 0xff ◇
+║  ghash_in ─ △ bytes[14] ─ (pt_bits >> 8) & 0xff ◇
+║  ghash_in ─ △ bytes[15] ─ pt_bits & 0xff ◇
+║  ghash_in ─ △ bytes[8] ─ (pt_bits >> 56) & 0xff ◇
+║  ghash_in ─ △ bytes[9] ─ (pt_bits >> 48) & 0xff ◇
+║  ghash_in ─ △ bytes[10] ─ (pt_bits >> 40) & 0xff ◇
+║  ghash_in ─ △ bytes[11] ─ (pt_bits >> 32) & 0xff ◇
+║  
+║  j ─ 0 ◇
+║  ⁿ j < 16 ═╗
+║  ║  ghash_state ─ △ bytes[j] ─ (ghash_state ─ △ bytes[j]) ^ (ghash_in ─ △ bytes[j]) ◇
+║  ║  j ─ j + 1 ◇
+║  ╚═══ 2 ═══╝
+║  ghash_mul ○ &ghash_out ─ &ghash_state ─ &h ◇
+║  __memcpy ○ &ghash_state ─ &ghash_out ─ 16 ◇
+║  
+║  aes256_encrypt_block ○ &ek_j0 ─ &j0 ─ &rk ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  tag[i] ─ (ghash_state ─ △ bytes[i]) ^ (ek_j0 ─ △ bytes[i]) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  __memset ○ &rk ─ 0 ─ 240 ◇
+║  __memset ○ &h ─ 0 ─ 16 ◇
+║  __memset ○ &keystream ─ 0 ─ 16 ◇
+║  __memset ○ &ek_j0 ─ 0 ─ 16 ◇
+║  __memset ○ &ghash_state ─ 0 ─ 16 ◇
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+
+
+△ aes256_gcm_encrypt_aad ○ ciphertext ─ @U8 ─ tag ─ @U8 ─ key ─ @U8 ─ iv ─ @U8 ─ plaintext ─ @U8 ─ pt_len ─ U32 ─ aad ─ @U8 ─ aad_len ─ U32 ─ S32 ═╗
+║  · rk ─ AES256RoundKeys ─ 0 ◇
+║  · zero_block ─ AESBlock ─ 0 ◇
+║  · h ─ AESBlock ─ 0 ◇
+║  · j0 ─ AESBlock ─ 0 ◇
+║  · counter ─ AESBlock ─ 0 ◇
+║  · keystream ─ AESBlock ─ 0 ◇
+║  · ghash_state ─ AESBlock ─ 0 ◇
+║  · ghash_in ─ AESBlock ─ 0 ◇
+║  · ghash_out ─ AESBlock ─ 0 ◇
+║  · ek_j0 ─ AESBlock ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║  · n ─ U32 ─ 0 ◇
+║  · b ─ U8 ─ 0 ◇
+║  · pt_bits ─ U64 ─ 0 ◇ /* [stack fix] U64: 64-bit GCM length block */
+║  · aad_bits ─ U64 ─ 0 ◇
+║  
+║  aes256_key_schedule ○ &rk ─ key ◇
+║  aes256_encrypt_block ○ &h ─ &zero_block ─ &rk ◇
+║  __memcpy ○ &j0 ─ iv ─ 12 ◇
+║  j0 ─ △ bytes[12] ─ 0 ◇
+║  j0 ─ △ bytes[13] ─ 0 ◇
+║  j0 ─ △ bytes[14] ─ 0 ◇
+║  j0 ─ △ bytes[15] ─ 1 ◇
+║  
+║  __memcpy ○ &counter ─ &j0 ─ 16 ◇
+║  b ─ counter ─ △ bytes[15] ◇
+║  counter ─ △ bytes[15] ─ b + 1 ◇
+║  Φ b == 0xff ═╗
+║  ║  b ─ counter ─ △ bytes[14] ◇
+║  ║  counter ─ △ bytes[14] ─ b + 1 ◇
+║  ║  Φ b == 0xff ═╗
+║  ║  ║  b ─ counter ─ △ bytes[13] ◇
+║  ║  ║  counter ─ △ bytes[13] ─ b + 1 ◇
+║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  b ─ counter ─ △ bytes[12] ◇
+║  ║  ║  ║  counter ─ △ bytes[12] ─ b + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < pt_len ═╗
+║  ║  aes256_encrypt_block ○ &keystream ─ &counter ─ &rk ◇
+║  ║  n ─ pt_len - i ◇
+║  ║  Φ n > 16 ═╗
+║  ║  ║  n ─ 16 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < n ═╗
+║  ║  ║  ciphertext[i + j] ─ plaintext[i + j] ^ keystream ─ △ bytes[j] ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  b ─ counter ─ △ bytes[15] ◇
+║  ║  counter ─ △ bytes[15] ─ b + 1 ◇
+║  ║  Φ b == 0xff ═╗
+║  ║  ║  b ─ counter ─ △ bytes[14] ◇
+║  ║  ║  counter ─ △ bytes[14] ─ b + 1 ◇
+║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  b ─ counter ─ △ bytes[13] ◇
+║  ║  ║  ║  counter ─ △ bytes[13] ─ b + 1 ◇
+║  ║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  ║  b ─ counter ─ △ bytes[12] ◇
+║  ║  ║  ║  ║  counter ─ △ bytes[12] ─ b + 1 ◇
+║  ║  ║  ║  ╚═══ 6 ═══╝
+║  ║  ║  ╚═══ 5 ═══╝
+║  ║  ╚═══ 4 ═══╝
+║  ║  i ─ i + 16 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  i ─ 0 ◇
+║  ⁿ i < aad_len ═╗
+║  ║  __memset ○ &ghash_in ─ 0 ─ 16 ◇
+║  ║  n ─ aad_len - i ◇
+║  ║  Φ n > 16 ═╗
+║  ║  ║  n ─ 16 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < n ═╗
+║  ║  ║  ghash_in ─ △ bytes[j] ─ aad[i + j] ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < 16 ═╗
+║  ║  ║  ghash_state ─ △ bytes[j] ─ (ghash_state ─ △ bytes[j]) ^ (ghash_in ─ △ bytes[j]) ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  ghash_mul ○ &ghash_out ─ &ghash_state ─ &h ◇
+║  ║  __memcpy ○ &ghash_state ─ &ghash_out ─ 16 ◇
+║  ║  i ─ i + 16 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  i ─ 0 ◇
+║  ⁿ i < pt_len ═╗
+║  ║  __memset ○ &ghash_in ─ 0 ─ 16 ◇
+║  ║  n ─ pt_len - i ◇
+║  ║  Φ n > 16 ═╗
+║  ║  ║  n ─ 16 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < n ═╗
+║  ║  ║  ghash_in ─ △ bytes[j] ─ ciphertext[i + j] ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < 16 ═╗
+║  ║  ║  ghash_state ─ △ bytes[j] ─ (ghash_state ─ △ bytes[j]) ^ (ghash_in ─ △ bytes[j]) ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  ghash_mul ○ &ghash_out ─ &ghash_state ─ &h ◇
+║  ║  __memcpy ○ &ghash_state ─ &ghash_out ─ 16 ◇
+║  ║  i ─ i + 16 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  __memset ○ &ghash_in ─ 0 ─ 16 ◇
+║  aad_bits ─ aad_len << 3 ◇
+║  pt_bits ─ pt_len << 3 ◇
+║  ghash_in ─ △ bytes[4] ─ (aad_bits >> 24) & 0xff ◇
+║  ghash_in ─ △ bytes[5] ─ (aad_bits >> 16) & 0xff ◇
+║  ghash_in ─ △ bytes[6] ─ (aad_bits >> 8) & 0xff ◇
+║  ghash_in ─ △ bytes[7] ─ aad_bits & 0xff ◇
+║  ghash_in ─ △ bytes[0] ─ (aad_bits >> 56) & 0xff ◇
+║  ghash_in ─ △ bytes[1] ─ (aad_bits >> 48) & 0xff ◇
+║  ghash_in ─ △ bytes[2] ─ (aad_bits >> 40) & 0xff ◇
+║  ghash_in ─ △ bytes[3] ─ (aad_bits >> 32) & 0xff ◇
+║  ghash_in ─ △ bytes[12] ─ (pt_bits >> 24) & 0xff ◇
+║  ghash_in ─ △ bytes[13] ─ (pt_bits >> 16) & 0xff ◇
+║  ghash_in ─ △ bytes[14] ─ (pt_bits >> 8) & 0xff ◇
+║  ghash_in ─ △ bytes[15] ─ pt_bits & 0xff ◇
+║  ghash_in ─ △ bytes[8] ─ (pt_bits >> 56) & 0xff ◇
+║  ghash_in ─ △ bytes[9] ─ (pt_bits >> 48) & 0xff ◇
+║  ghash_in ─ △ bytes[10] ─ (pt_bits >> 40) & 0xff ◇
+║  ghash_in ─ △ bytes[11] ─ (pt_bits >> 32) & 0xff ◇
+║  j ─ 0 ◇
+║  ⁿ j < 16 ═╗
+║  ║  ghash_state ─ △ bytes[j] ─ (ghash_state ─ △ bytes[j]) ^ (ghash_in ─ △ bytes[j]) ◇
+║  ║  j ─ j + 1 ◇
+║  ╚═══ 2 ═══╝
+║  ghash_mul ○ &ghash_out ─ &ghash_state ─ &h ◇
+║  __memcpy ○ &ghash_state ─ &ghash_out ─ 16 ◇
+║  
+║  aes256_encrypt_block ○ &ek_j0 ─ &j0 ─ &rk ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  tag[i] ─ (ghash_state ─ △ bytes[i]) ^ (ek_j0 ─ △ bytes[i]) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  __memset ○ &rk ─ 0 ─ 240 ◇
+║  __memset ○ &h ─ 0 ─ 16 ◇
+║  __memset ○ &keystream ─ 0 ─ 16 ◇
+║  __memset ○ &ek_j0 ─ 0 ─ 16 ◇
+║  __memset ○ &ghash_state ─ 0 ─ 16 ◇
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+
+△ aes256_gcm_decrypt_aad ○ plaintext ─ @U8 ─ key ─ @U8 ─ iv ─ @U8 ─ ciphertext ─ @U8 ─ ct_len ─ U32 ─ aad ─ @U8 ─ aad_len ─ U32 ─ tag ─ @U8 ─ S32 ═╗
+║  · rk ─ AES256RoundKeys ─ 0 ◇
+║  · zero_block ─ AESBlock ─ 0 ◇
+║  · h ─ AESBlock ─ 0 ◇
+║  · j0 ─ AESBlock ─ 0 ◇
+║  · counter ─ AESBlock ─ 0 ◇
+║  · keystream ─ AESBlock ─ 0 ◇
+║  · ghash_state ─ AESBlock ─ 0 ◇
+║  · ghash_in ─ AESBlock ─ 0 ◇
+║  · ghash_out ─ AESBlock ─ 0 ◇
+║  · ek_j0 ─ AESBlock ─ 0 ◇
+║  · expected_tag ─ AESBlock ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║  · n ─ U32 ─ 0 ◇
+║  · b ─ U8 ─ 0 ◇
+║  · diff ─ U8 ─ 0 ◇
+║  · pt_bits ─ U64 ─ 0 ◇ /* [stack fix] U64: 64-bit GCM length block */
+║  · aad_bits ─ U64 ─ 0 ◇
+║  
+║  aes256_key_schedule ○ &rk ─ key ◇
+║  aes256_encrypt_block ○ &h ─ &zero_block ─ &rk ◇
+║  __memcpy ○ &j0 ─ iv ─ 12 ◇
+║  j0 ─ △ bytes[12] ─ 0 ◇
+║  j0 ─ △ bytes[13] ─ 0 ◇
+║  j0 ─ △ bytes[14] ─ 0 ◇
+║  j0 ─ △ bytes[15] ─ 1 ◇
+║  
+║  i ─ 0 ◇
+║  ⁿ i < aad_len ═╗
+║  ║  __memset ○ &ghash_in ─ 0 ─ 16 ◇
+║  ║  n ─ aad_len - i ◇
+║  ║  Φ n > 16 ═╗
+║  ║  ║  n ─ 16 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < n ═╗
+║  ║  ║  ghash_in ─ △ bytes[j] ─ aad[i + j] ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < 16 ═╗
+║  ║  ║  ghash_state ─ △ bytes[j] ─ (ghash_state ─ △ bytes[j]) ^ (ghash_in ─ △ bytes[j]) ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  ghash_mul ○ &ghash_out ─ &ghash_state ─ &h ◇
+║  ║  __memcpy ○ &ghash_state ─ &ghash_out ─ 16 ◇
+║  ║  i ─ i + 16 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  i ─ 0 ◇
+║  ⁿ i < ct_len ═╗
+║  ║  __memset ○ &ghash_in ─ 0 ─ 16 ◇
+║  ║  n ─ ct_len - i ◇
+║  ║  Φ n > 16 ═╗
+║  ║  ║  n ─ 16 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < n ═╗
+║  ║  ║  ghash_in ─ △ bytes[j] ─ ciphertext[i + j] ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < 16 ═╗
+║  ║  ║  ghash_state ─ △ bytes[j] ─ (ghash_state ─ △ bytes[j]) ^ (ghash_in ─ △ bytes[j]) ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  ghash_mul ○ &ghash_out ─ &ghash_state ─ &h ◇
+║  ║  __memcpy ○ &ghash_state ─ &ghash_out ─ 16 ◇
+║  ║  i ─ i + 16 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  __memset ○ &ghash_in ─ 0 ─ 16 ◇
+║  aad_bits ─ aad_len << 3 ◇
+║  pt_bits ─ ct_len << 3 ◇
+║  ghash_in ─ △ bytes[4] ─ (aad_bits >> 24) & 0xff ◇
+║  ghash_in ─ △ bytes[5] ─ (aad_bits >> 16) & 0xff ◇
+║  ghash_in ─ △ bytes[6] ─ (aad_bits >> 8) & 0xff ◇
+║  ghash_in ─ △ bytes[7] ─ aad_bits & 0xff ◇
+║  ghash_in ─ △ bytes[0] ─ (aad_bits >> 56) & 0xff ◇
+║  ghash_in ─ △ bytes[1] ─ (aad_bits >> 48) & 0xff ◇
+║  ghash_in ─ △ bytes[2] ─ (aad_bits >> 40) & 0xff ◇
+║  ghash_in ─ △ bytes[3] ─ (aad_bits >> 32) & 0xff ◇
+║  ghash_in ─ △ bytes[12] ─ (pt_bits >> 24) & 0xff ◇
+║  ghash_in ─ △ bytes[13] ─ (pt_bits >> 16) & 0xff ◇
+║  ghash_in ─ △ bytes[14] ─ (pt_bits >> 8) & 0xff ◇
+║  ghash_in ─ △ bytes[15] ─ pt_bits & 0xff ◇
+║  ghash_in ─ △ bytes[8] ─ (pt_bits >> 56) & 0xff ◇
+║  ghash_in ─ △ bytes[9] ─ (pt_bits >> 48) & 0xff ◇
+║  ghash_in ─ △ bytes[10] ─ (pt_bits >> 40) & 0xff ◇
+║  ghash_in ─ △ bytes[11] ─ (pt_bits >> 32) & 0xff ◇
+║  j ─ 0 ◇
+║  ⁿ j < 16 ═╗
+║  ║  ghash_state ─ △ bytes[j] ─ (ghash_state ─ △ bytes[j]) ^ (ghash_in ─ △ bytes[j]) ◇
+║  ║  j ─ j + 1 ◇
+║  ╚═══ 2 ═══╝
+║  ghash_mul ○ &ghash_out ─ &ghash_state ─ &h ◇
+║  __memcpy ○ &ghash_state ─ &ghash_out ─ 16 ◇
+║  
+║  aes256_encrypt_block ○ &ek_j0 ─ &j0 ─ &rk ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  expected_tag ─ △ bytes[i] ─ (ghash_state ─ △ bytes[i]) ^ (ek_j0 ─ △ bytes[i]) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  diff ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  diff ─ diff | ((expected_tag ─ △ bytes[i]) ^ tag[i]) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ diff ╱ 0 ═╗
+║  ║  __memset ○ &rk ─ 0 ─ 240 ◇
+║  ║  __memset ○ &h ─ 0 ─ 16 ◇
+║  ║  __memset ○ &keystream ─ 0 ─ 16 ◇
+║  ║  __memset ○ &ek_j0 ─ 0 ─ 16 ◇
+║  ║  __memset ○ &ghash_state ─ 0 ─ 16 ◇
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  __memcpy ○ &counter ─ &j0 ─ 16 ◇
+║  b ─ counter ─ △ bytes[15] ◇
+║  counter ─ △ bytes[15] ─ b + 1 ◇
+║  Φ b == 0xff ═╗
+║  ║  b ─ counter ─ △ bytes[14] ◇
+║  ║  counter ─ △ bytes[14] ─ b + 1 ◇
+║  ║  Φ b == 0xff ═╗
+║  ║  ║  b ─ counter ─ △ bytes[13] ◇
+║  ║  ║  counter ─ △ bytes[13] ─ b + 1 ◇
+║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  b ─ counter ─ △ bytes[12] ◇
+║  ║  ║  ║  counter ─ △ bytes[12] ─ b + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < ct_len ═╗
+║  ║  aes256_encrypt_block ○ &keystream ─ &counter ─ &rk ◇
+║  ║  n ─ ct_len - i ◇
+║  ║  Φ n > 16 ═╗
+║  ║  ║  n ─ 16 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < n ═╗
+║  ║  ║  plaintext[i + j] ─ ciphertext[i + j] ^ keystream ─ △ bytes[j] ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  b ─ counter ─ △ bytes[15] ◇
+║  ║  counter ─ △ bytes[15] ─ b + 1 ◇
+║  ║  Φ b == 0xff ═╗
+║  ║  ║  b ─ counter ─ △ bytes[14] ◇
+║  ║  ║  counter ─ △ bytes[14] ─ b + 1 ◇
+║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  b ─ counter ─ △ bytes[13] ◇
+║  ║  ║  ║  counter ─ △ bytes[13] ─ b + 1 ◇
+║  ║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  ║  b ─ counter ─ △ bytes[12] ◇
+║  ║  ║  ║  ║  counter ─ △ bytes[12] ─ b + 1 ◇
+║  ║  ║  ║  ╚═══ 6 ═══╝
+║  ║  ║  ╚═══ 5 ═══╝
+║  ║  ╚═══ 4 ═══╝
+║  ║  i ─ i + 16 ◇
+║  ╚═══ 2 ═══╝
+║  __memset ○ &rk ─ 0 ─ 240 ◇
+║  __memset ○ &h ─ 0 ─ 16 ◇
+║  __memset ○ &keystream ─ 0 ─ 16 ◇
+║  __memset ○ &ek_j0 ─ 0 ─ 16 ◇
+║  __memset ○ &ghash_state ─ 0 ─ 16 ◇
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+△ aes256_gcm_decrypt ○ plaintext ─ @U8 ─ key ─ @U8 ─ iv ─ @U8 ─ ciphertext ─ @U8 ─ ct_len ─ U32 ─ tag ─ @U8 ─ S32 ═╗
+║  · rk ─ AES256RoundKeys ─ 0 ◇
+║  · zero_block ─ AESBlock ─ 0 ◇
+║  · h ─ AESBlock ─ 0 ◇
+║  · j0 ─ AESBlock ─ 0 ◇
+║  · counter ─ AESBlock ─ 0 ◇
+║  · keystream ─ AESBlock ─ 0 ◇
+║  · ghash_state ─ AESBlock ─ 0 ◇
+║  · ghash_in ─ AESBlock ─ 0 ◇
+║  · ghash_out ─ AESBlock ─ 0 ◇
+║  · ek_j0 ─ AESBlock ─ 0 ◇
+║  · expected_tag ─ AESBlock ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║  · n ─ U32 ─ 0 ◇
+║  · b ─ U8 ─ 0 ◇
+║  · diff ─ U8 ─ 0 ◇                  
+║  · pt_bits ─ U64 ─ 0 ◇ /* [stack fix] U64: 64-bit GCM length block */
+║  
+║  aes256_key_schedule ○ &rk ─ key ◇
+║  aes256_encrypt_block ○ &h ─ &zero_block ─ &rk ◇
+║  __memcpy ○ &j0 ─ iv ─ 12 ◇
+║  j0 ─ △ bytes[12] ─ 0 ◇
+║  j0 ─ △ bytes[13] ─ 0 ◇
+║  j0 ─ △ bytes[14] ─ 0 ◇
+║  j0 ─ △ bytes[15] ─ 1 ◇
+║  
+║  i ─ 0 ◇
+║  ⁿ i < ct_len ═╗
+║  ║  __memset ○ &ghash_in ─ 0 ─ 16 ◇
+║  ║  n ─ ct_len - i ◇
+║  ║  Φ n > 16 ═╗
+║  ║  ║  n ─ 16 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < n ═╗
+║  ║  ║  ghash_in ─ △ bytes[j] ─ ciphertext[i + j] ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < 16 ═╗
+║  ║  ║  ghash_state ─ △ bytes[j] ─ (ghash_state ─ △ bytes[j]) ^ (ghash_in ─ △ bytes[j]) ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  ghash_mul ○ &ghash_out ─ &ghash_state ─ &h ◇
+║  ║  __memcpy ○ &ghash_state ─ &ghash_out ─ 16 ◇
+║  ║  i ─ i + 16 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  __memset ○ &ghash_in ─ 0 ─ 16 ◇
+║  pt_bits ─ ct_len << 3 ◇
+║  ghash_in ─ △ bytes[12] ─ (pt_bits >> 24) & 0xff ◇
+║  ghash_in ─ △ bytes[13] ─ (pt_bits >> 16) & 0xff ◇
+║  ghash_in ─ △ bytes[14] ─ (pt_bits >> 8) & 0xff ◇
+║  ghash_in ─ △ bytes[15] ─ pt_bits & 0xff ◇
+║  ghash_in ─ △ bytes[8] ─ (pt_bits >> 56) & 0xff ◇
+║  ghash_in ─ △ bytes[9] ─ (pt_bits >> 48) & 0xff ◇
+║  ghash_in ─ △ bytes[10] ─ (pt_bits >> 40) & 0xff ◇
+║  ghash_in ─ △ bytes[11] ─ (pt_bits >> 32) & 0xff ◇
+║  j ─ 0 ◇
+║  ⁿ j < 16 ═╗
+║  ║  ghash_state ─ △ bytes[j] ─ (ghash_state ─ △ bytes[j]) ^ (ghash_in ─ △ bytes[j]) ◇
+║  ║  j ─ j + 1 ◇
+║  ╚═══ 2 ═══╝
+║  ghash_mul ○ &ghash_out ─ &ghash_state ─ &h ◇
+║  __memcpy ○ &ghash_state ─ &ghash_out ─ 16 ◇
+║  
+║  aes256_encrypt_block ○ &ek_j0 ─ &j0 ─ &rk ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  expected_tag ─ △ bytes[i] ─ (ghash_state ─ △ bytes[i]) ^ (ek_j0 ─ △ bytes[i]) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  diff ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 16 ═╗
+║  ║  diff ─ diff | ((expected_tag ─ △ bytes[i]) ^ tag[i]) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  Φ diff ╱ 0 ═╗
+║  ║  __memset ○ &rk ─ 0 ─ 240 ◇
+║  ║  __memset ○ &h ─ 0 ─ 16 ◇
+║  ║  __memset ○ &keystream ─ 0 ─ 16 ◇
+║  ║  __memset ○ &ek_j0 ─ 0 ─ 16 ◇
+║  ║  __memset ○ &ghash_state ─ 0 ─ 16 ◇
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  
+║  __memcpy ○ &counter ─ &j0 ─ 16 ◇
+║  
+║  b ─ counter ─ △ bytes[15] ◇
+║  counter ─ △ bytes[15] ─ b + 1 ◇
+║  Φ b == 0xff ═╗
+║  ║  b ─ counter ─ △ bytes[14] ◇
+║  ║  counter ─ △ bytes[14] ─ b + 1 ◇
+║  ║  Φ b == 0xff ═╗
+║  ║  ║  b ─ counter ─ △ bytes[13] ◇
+║  ║  ║  counter ─ △ bytes[13] ─ b + 1 ◇
+║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  b ─ counter ─ △ bytes[12] ◇
+║  ║  ║  ║  counter ─ △ bytes[12] ─ b + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < ct_len ═╗
+║  ║  aes256_encrypt_block ○ &keystream ─ &counter ─ &rk ◇
+║  ║  n ─ ct_len - i ◇
+║  ║  Φ n > 16 ═╗
+║  ║  ║  n ─ 16 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < n ═╗
+║  ║  ║  plaintext[i + j] ─ ciphertext[i + j] ^ keystream ─ △ bytes[j] ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  
+║  ║  b ─ counter ─ △ bytes[15] ◇
+║  ║  counter ─ △ bytes[15] ─ b + 1 ◇
+║  ║  Φ b == 0xff ═╗
+║  ║  ║  b ─ counter ─ △ bytes[14] ◇
+║  ║  ║  counter ─ △ bytes[14] ─ b + 1 ◇
+║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  b ─ counter ─ △ bytes[13] ◇
+║  ║  ║  ║  counter ─ △ bytes[13] ─ b + 1 ◇
+║  ║  ║  ║  Φ b == 0xff ═╗
+║  ║  ║  ║  ║  b ─ counter ─ △ bytes[12] ◇
+║  ║  ║  ║  ║  counter ─ △ bytes[12] ─ b + 1 ◇
+║  ║  ║  ║  ╚═══ 6 ═══╝
+║  ║  ║  ╚═══ 5 ═══╝
+║  ║  ╚═══ 4 ═══╝
+║  ║  i ─ i + 16 ◇
+║  ╚═══ 2 ═══╝
+║  __memset ○ &rk ─ 0 ─ 240 ◇
+║  __memset ○ &h ─ 0 ─ 16 ◇
+║  __memset ○ &keystream ─ 0 ─ 16 ◇
+║  __memset ○ &ek_j0 ─ 0 ─ 16 ◇
+║  __memset ○ &ghash_state ─ 0 ─ 16 ◇
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* MODULE GROUP: SHA-512 (extracted from the old Ed25519 file)  [source: sha512.uagl] */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+/* SHA-512 (FIPS 180-4) — verbatim from uploaded ed25519-sha512_uagl.md lines 12-433.
+   Verified: sha512(abc) matches hashlib. */
+╔═ SHA512 ═╗
+
+□ Sha512State ═╗
+║  h ─ U64[8]
+║  buf ─ U8[128]
+║  buf_len ─ U32
+║  total_len_lo ─ U64
+║  total_len_hi ─ U64
+╚═══ 1 ═══╝
+
+· SHA512_K0  ─ U64 ─ 0x428a2f98d728ae22 ◇
+· SHA512_K1  ─ U64 ─ 0x7137449123ef65cd ◇
+· SHA512_K2  ─ U64 ─ 0xb5c0fbcfec4d3b2f ◇
+· SHA512_K3  ─ U64 ─ 0xe9b5dba58189dbbc ◇
+· SHA512_K4  ─ U64 ─ 0x3956c25bf348b538 ◇
+· SHA512_K5  ─ U64 ─ 0x59f111f1b605d019 ◇
+· SHA512_K6  ─ U64 ─ 0x923f82a4af194f9b ◇
+· SHA512_K7  ─ U64 ─ 0xab1c5ed5da6d8118 ◇
+· SHA512_K8  ─ U64 ─ 0xd807aa98a3030242 ◇
+· SHA512_K9  ─ U64 ─ 0x12835b0145706fbe ◇
+· SHA512_K10 ─ U64 ─ 0x243185be4ee4b28c ◇
+· SHA512_K11 ─ U64 ─ 0x550c7dc3d5ffb4e2 ◇
+· SHA512_K12 ─ U64 ─ 0x72be5d74f27b896f ◇
+· SHA512_K13 ─ U64 ─ 0x80deb1fe3b1696b1 ◇
+· SHA512_K14 ─ U64 ─ 0x9bdc06a725c71235 ◇
+· SHA512_K15 ─ U64 ─ 0xc19bf174cf692694 ◇
+· SHA512_K16 ─ U64 ─ 0xe49b69c19ef14ad2 ◇
+· SHA512_K17 ─ U64 ─ 0xefbe4786384f25e3 ◇
+· SHA512_K18 ─ U64 ─ 0x0fc19dc68b8cd5b5 ◇
+· SHA512_K19 ─ U64 ─ 0x240ca1cc77ac9c65 ◇
+· SHA512_K20 ─ U64 ─ 0x2de92c6f592b0275 ◇
+· SHA512_K21 ─ U64 ─ 0x4a7484aa6ea6e483 ◇
+· SHA512_K22 ─ U64 ─ 0x5cb0a9dcbd41fbd4 ◇
+· SHA512_K23 ─ U64 ─ 0x76f988da831153b5 ◇
+· SHA512_K24 ─ U64 ─ 0x983e5152ee66dfab ◇
+· SHA512_K25 ─ U64 ─ 0xa831c66d2db43210 ◇
+· SHA512_K26 ─ U64 ─ 0xb00327c898fb213f ◇
+· SHA512_K27 ─ U64 ─ 0xbf597fc7beef0ee4 ◇
+· SHA512_K28 ─ U64 ─ 0xc6e00bf33da88fc2 ◇
+· SHA512_K29 ─ U64 ─ 0xd5a79147930aa725 ◇
+· SHA512_K30 ─ U64 ─ 0x06ca6351e003826f ◇
+· SHA512_K31 ─ U64 ─ 0x142929670a0e6e70 ◇
+· SHA512_K32 ─ U64 ─ 0x27b70a8546d22ffc ◇
+· SHA512_K33 ─ U64 ─ 0x2e1b21385c26c926 ◇
+· SHA512_K34 ─ U64 ─ 0x4d2c6dfc5ac42aed ◇
+· SHA512_K35 ─ U64 ─ 0x53380d139d95b3df ◇
+· SHA512_K36 ─ U64 ─ 0x650a73548baf63de ◇
+· SHA512_K37 ─ U64 ─ 0x766a0abb3c77b2a8 ◇
+· SHA512_K38 ─ U64 ─ 0x81c2c92e47edaee6 ◇
+· SHA512_K39 ─ U64 ─ 0x92722c851482353b ◇
+· SHA512_K40 ─ U64 ─ 0xa2bfe8a14cf10364 ◇
+· SHA512_K41 ─ U64 ─ 0xa81a664bbc423001 ◇
+· SHA512_K42 ─ U64 ─ 0xc24b8b70d0f89791 ◇
+· SHA512_K43 ─ U64 ─ 0xc76c51a30654be30 ◇
+· SHA512_K44 ─ U64 ─ 0xd192e819d6ef5218 ◇
+· SHA512_K45 ─ U64 ─ 0xd69906245565a910 ◇
+· SHA512_K46 ─ U64 ─ 0xf40e35855771202a ◇
+· SHA512_K47 ─ U64 ─ 0x106aa07032bbd1b8 ◇
+· SHA512_K48 ─ U64 ─ 0x19a4c116b8d2d0c8 ◇
+· SHA512_K49 ─ U64 ─ 0x1e376c085141ab53 ◇
+· SHA512_K50 ─ U64 ─ 0x2748774cdf8eeb99 ◇
+· SHA512_K51 ─ U64 ─ 0x34b0bcb5e19b48a8 ◇
+· SHA512_K52 ─ U64 ─ 0x391c0cb3c5c95a63 ◇
+· SHA512_K53 ─ U64 ─ 0x4ed8aa4ae3418acb ◇
+· SHA512_K54 ─ U64 ─ 0x5b9cca4f7763e373 ◇
+· SHA512_K55 ─ U64 ─ 0x682e6ff3d6b2b8a3 ◇
+· SHA512_K56 ─ U64 ─ 0x748f82ee5defb2fc ◇
+· SHA512_K57 ─ U64 ─ 0x78a5636f43172f60 ◇
+· SHA512_K58 ─ U64 ─ 0x84c87814a1f0ab72 ◇
+· SHA512_K59 ─ U64 ─ 0x8cc702081a6439ec ◇
+· SHA512_K60 ─ U64 ─ 0x90befffa23631e28 ◇
+· SHA512_K61 ─ U64 ─ 0xa4506cebde82bde9 ◇
+· SHA512_K62 ─ U64 ─ 0xbef9a3f7b2c67915 ◇
+· SHA512_K63 ─ U64 ─ 0xc67178f2e372532b ◇
+· SHA512_K64 ─ U64 ─ 0xca273eceea26619c ◇
+· SHA512_K65 ─ U64 ─ 0xd186b8c721c0c207 ◇
+· SHA512_K66 ─ U64 ─ 0xeada7dd6cde0eb1e ◇
+· SHA512_K67 ─ U64 ─ 0xf57d4f7fee6ed178 ◇
+· SHA512_K68 ─ U64 ─ 0x06f067aa72176fba ◇
+· SHA512_K69 ─ U64 ─ 0x0a637dc5a2c898a6 ◇
+· SHA512_K70 ─ U64 ─ 0x113f9804bef90dae ◇
+· SHA512_K71 ─ U64 ─ 0x1b710b35131c471b ◇
+· SHA512_K72 ─ U64 ─ 0x28db77f523047d84 ◇
+· SHA512_K73 ─ U64 ─ 0x32caab7b40c72493 ◇
+· SHA512_K74 ─ U64 ─ 0x3c9ebe0a15c9bebc ◇
+· SHA512_K75 ─ U64 ─ 0x431d67c49c100d4c ◇
+· SHA512_K76 ─ U64 ─ 0x4cc5d4becb3e42b6 ◇
+· SHA512_K77 ─ U64 ─ 0x597f299cfc657e2a ◇
+· SHA512_K78 ─ U64 ─ 0x5fcb6fab3ad6faec ◇
+· SHA512_K79 ─ U64 ─ 0x6c44198c4a475817 ◇
+
+△ sha512_rotr ○ x ─ U64 ─ n ─ U32 ─ U64 ═╗
+║  → (x >> n) | (x << (64 - n)) ◇
+╚═══ 1 ═══╝
+
+· sha512_K ─ U64[80] ─ 0 ◇
+· sha512_K_ready ─ U32 ─ 0 ◇
+
+△ sha512_k_init ○ VOID ═╗
+║  sha512_K[0] ─ 0x428a2f98d728ae22 ◇
+║  sha512_K[1] ─ 0x7137449123ef65cd ◇
+║  sha512_K[2] ─ 0xb5c0fbcfec4d3b2f ◇
+║  sha512_K[3] ─ 0xe9b5dba58189dbbc ◇
+║  sha512_K[4] ─ 0x3956c25bf348b538 ◇
+║  sha512_K[5] ─ 0x59f111f1b605d019 ◇
+║  sha512_K[6] ─ 0x923f82a4af194f9b ◇
+║  sha512_K[7] ─ 0xab1c5ed5da6d8118 ◇
+║  sha512_K[8] ─ 0xd807aa98a3030242 ◇
+║  sha512_K[9] ─ 0x12835b0145706fbe ◇
+║  sha512_K[10] ─ 0x243185be4ee4b28c ◇
+║  sha512_K[11] ─ 0x550c7dc3d5ffb4e2 ◇
+║  sha512_K[12] ─ 0x72be5d74f27b896f ◇
+║  sha512_K[13] ─ 0x80deb1fe3b1696b1 ◇
+║  sha512_K[14] ─ 0x9bdc06a725c71235 ◇
+║  sha512_K[15] ─ 0xc19bf174cf692694 ◇
+║  sha512_K[16] ─ 0xe49b69c19ef14ad2 ◇
+║  sha512_K[17] ─ 0xefbe4786384f25e3 ◇
+║  sha512_K[18] ─ 0x0fc19dc68b8cd5b5 ◇
+║  sha512_K[19] ─ 0x240ca1cc77ac9c65 ◇
+║  sha512_K[20] ─ 0x2de92c6f592b0275 ◇
+║  sha512_K[21] ─ 0x4a7484aa6ea6e483 ◇
+║  sha512_K[22] ─ 0x5cb0a9dcbd41fbd4 ◇
+║  sha512_K[23] ─ 0x76f988da831153b5 ◇
+║  sha512_K[24] ─ 0x983e5152ee66dfab ◇
+║  sha512_K[25] ─ 0xa831c66d2db43210 ◇
+║  sha512_K[26] ─ 0xb00327c898fb213f ◇
+║  sha512_K[27] ─ 0xbf597fc7beef0ee4 ◇
+║  sha512_K[28] ─ 0xc6e00bf33da88fc2 ◇
+║  sha512_K[29] ─ 0xd5a79147930aa725 ◇
+║  sha512_K[30] ─ 0x06ca6351e003826f ◇
+║  sha512_K[31] ─ 0x142929670a0e6e70 ◇
+║  sha512_K[32] ─ 0x27b70a8546d22ffc ◇
+║  sha512_K[33] ─ 0x2e1b21385c26c926 ◇
+║  sha512_K[34] ─ 0x4d2c6dfc5ac42aed ◇
+║  sha512_K[35] ─ 0x53380d139d95b3df ◇
+║  sha512_K[36] ─ 0x650a73548baf63de ◇
+║  sha512_K[37] ─ 0x766a0abb3c77b2a8 ◇
+║  sha512_K[38] ─ 0x81c2c92e47edaee6 ◇
+║  sha512_K[39] ─ 0x92722c851482353b ◇
+║  sha512_K[40] ─ 0xa2bfe8a14cf10364 ◇
+║  sha512_K[41] ─ 0xa81a664bbc423001 ◇
+║  sha512_K[42] ─ 0xc24b8b70d0f89791 ◇
+║  sha512_K[43] ─ 0xc76c51a30654be30 ◇
+║  sha512_K[44] ─ 0xd192e819d6ef5218 ◇
+║  sha512_K[45] ─ 0xd69906245565a910 ◇
+║  sha512_K[46] ─ 0xf40e35855771202a ◇
+║  sha512_K[47] ─ 0x106aa07032bbd1b8 ◇
+║  sha512_K[48] ─ 0x19a4c116b8d2d0c8 ◇
+║  sha512_K[49] ─ 0x1e376c085141ab53 ◇
+║  sha512_K[50] ─ 0x2748774cdf8eeb99 ◇
+║  sha512_K[51] ─ 0x34b0bcb5e19b48a8 ◇
+║  sha512_K[52] ─ 0x391c0cb3c5c95a63 ◇
+║  sha512_K[53] ─ 0x4ed8aa4ae3418acb ◇
+║  sha512_K[54] ─ 0x5b9cca4f7763e373 ◇
+║  sha512_K[55] ─ 0x682e6ff3d6b2b8a3 ◇
+║  sha512_K[56] ─ 0x748f82ee5defb2fc ◇
+║  sha512_K[57] ─ 0x78a5636f43172f60 ◇
+║  sha512_K[58] ─ 0x84c87814a1f0ab72 ◇
+║  sha512_K[59] ─ 0x8cc702081a6439ec ◇
+║  sha512_K[60] ─ 0x90befffa23631e28 ◇
+║  sha512_K[61] ─ 0xa4506cebde82bde9 ◇
+║  sha512_K[62] ─ 0xbef9a3f7b2c67915 ◇
+║  sha512_K[63] ─ 0xc67178f2e372532b ◇
+║  sha512_K[64] ─ 0xca273eceea26619c ◇
+║  sha512_K[65] ─ 0xd186b8c721c0c207 ◇
+║  sha512_K[66] ─ 0xeada7dd6cde0eb1e ◇
+║  sha512_K[67] ─ 0xf57d4f7fee6ed178 ◇
+║  sha512_K[68] ─ 0x06f067aa72176fba ◇
+║  sha512_K[69] ─ 0x0a637dc5a2c898a6 ◇
+║  sha512_K[70] ─ 0x113f9804bef90dae ◇
+║  sha512_K[71] ─ 0x1b710b35131c471b ◇
+║  sha512_K[72] ─ 0x28db77f523047d84 ◇
+║  sha512_K[73] ─ 0x32caab7b40c72493 ◇
+║  sha512_K[74] ─ 0x3c9ebe0a15c9bebc ◇
+║  sha512_K[75] ─ 0x431d67c49c100d4c ◇
+║  sha512_K[76] ─ 0x4cc5d4becb3e42b6 ◇
+║  sha512_K[77] ─ 0x597f299cfc657e2a ◇
+║  sha512_K[78] ─ 0x5fcb6fab3ad6faec ◇
+║  sha512_K[79] ─ 0x6c44198c4a475817 ◇
+║  sha512_K_ready ─ 1 ◇
+╚═══ 1 ═══╝
+
+△ load64_be ○ src ─ @U8 ─ U64 ═╗
+║  · r ─ U64 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · b ─ U8 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  b ─ src[i] ◇
+║  ║  r ─ (r << 8) | b ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ store64_be ○ dst ─ @U8 ─ u ─ U64 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  dst[i] ─ (u >> (56 - 8 * i)) & 0xFF ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ sha512_init ○ st ─ @Sha512State ─ VOID ═╗
+║  sha512_k_init ○ ◇
+║  st ─ △ h[0] ─ 0x6a09e667f3bcc908 ◇
+║  st ─ △ h[1] ─ 0xbb67ae8584caa73b ◇
+║  st ─ △ h[2] ─ 0x3c6ef372fe94f82b ◇
+║  st ─ △ h[3] ─ 0xa54ff53a5f1d36f1 ◇
+║  st ─ △ h[4] ─ 0x510e527fade682d1 ◇
+║  st ─ △ h[5] ─ 0x9b05688c2b3e6c1f ◇
+║  st ─ △ h[6] ─ 0x1f83d9abfb41bd6b ◇
+║  st ─ △ h[7] ─ 0x5be0cd19137e2179 ◇
+║  st ─ △ buf_len ─ 0 ◇
+║  st ─ △ total_len_lo ─ 0 ◇
+║  st ─ △ total_len_hi ─ 0 ◇
+╚═══ 1 ═══╝
+
+/* Ch/Maj/BSIG0/BSIG1/SSIG0/SSIG1 per RFC 4634 §5.2, compression per §6.4 */
+△ sha512_compress ○ st ─ @Sha512State ─ block ─ @U8 ─ VOID ═╗
+║  · w ─ U64[80] ─ 0 ◇
+║  · t ─ U32 ─ 0 ◇
+║  · a ─ U64 ─ 0 ◇
+║  · b ─ U64 ─ 0 ◇
+║  · c ─ U64 ─ 0 ◇
+║  · d ─ U64 ─ 0 ◇
+║  · e ─ U64 ─ 0 ◇
+║  · f ─ U64 ─ 0 ◇
+║  · g ─ U64 ─ 0 ◇
+║  · h ─ U64 ─ 0 ◇
+║  · ch ─ U64 ─ 0 ◇
+║  · maj ─ U64 ─ 0 ◇
+║  · bsig0 ─ U64 ─ 0 ◇
+║  · bsig1 ─ U64 ─ 0 ◇
+║  · ssig0 ─ U64 ─ 0 ◇
+║  · ssig1 ─ U64 ─ 0 ◇
+║  · t1 ─ U64 ─ 0 ◇
+║  · t2 ─ U64 ─ 0 ◇
+║
+║  t ─ 0 ◇
+║  ⁿ t < 16 ═╗
+║  ║  w[t] ─ load64_be ○ &block[8 * t] ◇
+║  ║  t ─ t + 1 ◇
+║  ╚═══ 2 ═══╝
+║  t ─ 16 ◇
+║  ⁿ t < 80 ═╗
+║  ║  ssig1 ─ sha512_rotr ○ w[t - 2] ─ 19 ◇
+║  ║  ssig1 ─ ssig1 ^ (sha512_rotr ○ w[t - 2] ─ 61 ◇) ◇
+║  ║  ssig1 ─ ssig1 ^ (w[t - 2] >> 6) ◇
+║  ║  ssig0 ─ sha512_rotr ○ w[t - 15] ─ 1 ◇
+║  ║  ssig0 ─ ssig0 ^ (sha512_rotr ○ w[t - 15] ─ 8 ◇) ◇
+║  ║  ssig0 ─ ssig0 ^ (w[t - 15] >> 7) ◇
+║  ║  w[t] ─ ssig1 + w[t - 7] + ssig0 + w[t - 16] ◇
+║  ║  t ─ t + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  a ─ st ─ △ h[0] ◇
+║  b ─ st ─ △ h[1] ◇
+║  c ─ st ─ △ h[2] ◇
+║  d ─ st ─ △ h[3] ◇
+║  e ─ st ─ △ h[4] ◇
+║  f ─ st ─ △ h[5] ◇
+║  g ─ st ─ △ h[6] ◇
+║  h ─ st ─ △ h[7] ◇
+║
+║  t ─ 0 ◇
+║  ⁿ t < 80 ═╗
+║  ║  ch ─ (e & f) ^ ((~e) & g) ◇
+║  ║  bsig1 ─ sha512_rotr ○ e ─ 14 ◇
+║  ║  bsig1 ─ bsig1 ^ (sha512_rotr ○ e ─ 18 ◇) ◇
+║  ║  bsig1 ─ bsig1 ^ (sha512_rotr ○ e ─ 41 ◇) ◇
+║  ║  t1 ─ h + bsig1 + ch + sha512_K[t] + w[t] ◇
+║  ║  maj ─ (a & b) ^ (a & c) ^ (b & c) ◇
+║  ║  bsig0 ─ sha512_rotr ○ a ─ 28 ◇
+║  ║  bsig0 ─ bsig0 ^ (sha512_rotr ○ a ─ 34 ◇) ◇
+║  ║  bsig0 ─ bsig0 ^ (sha512_rotr ○ a ─ 39 ◇) ◇
+║  ║  t2 ─ bsig0 + maj ◇
+║  ║  h ─ g ◇
+║  ║  g ─ f ◇
+║  ║  f ─ e ◇
+║  ║  e ─ d + t1 ◇
+║  ║  d ─ c ◇
+║  ║  c ─ b ◇
+║  ║  b ─ a ◇
+║  ║  a ─ t1 + t2 ◇
+║  ║  t ─ t + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  st ─ △ h[0] ─ (st ─ △ h[0] ◇) + a ◇
+║  st ─ △ h[1] ─ (st ─ △ h[1] ◇) + b ◇
+║  st ─ △ h[2] ─ (st ─ △ h[2] ◇) + c ◇
+║  st ─ △ h[3] ─ (st ─ △ h[3] ◇) + d ◇
+║  st ─ △ h[4] ─ (st ─ △ h[4] ◇) + e ◇
+║  st ─ △ h[5] ─ (st ─ △ h[5] ◇) + f ◇
+║  st ─ △ h[6] ─ (st ─ △ h[6] ◇) + g ◇
+║  st ─ △ h[7] ─ (st ─ △ h[7] ◇) + h ◇
+╚═══ 1 ═══╝
+
+/* Hash `mlen` bytes of `msg` into `out[64]`. */
+△ sha512 ○ out ─ @U8 ─ msg ─ @U8 ─ mlen ─ U32 ─ VOID ═╗
+║  · st ─ Sha512State ─ 0 ◇
+║  · nblocks ─ U32 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · rem ─ U32 ─ 0 ◇
+║  · pad ─ U8[256] ─ 0 ◇  /* worst case: up to 2 extra blocks of padding */
+║  · total_pad_len ─ U32 ─ 0 ◇
+║  · bitlen_hi ─ U64 ─ 0 ◇
+║  · bitlen_lo ─ U64 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║
+║  sha512_init ○ &st ◇
+║
+║  nblocks ─ mlen / 128 ◇
+║  i ─ 0 ◇
+║  ⁿ i < nblocks ═╗
+║  ║  sha512_compress ○ &st ─ &msg[128 * i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Final partial block + padding, built in a local scratch buffer. */
+║  rem ─ mlen - 128 * nblocks ◇
+║  j ─ 0 ◇
+║  ⁿ j < rem ═╗
+║  ║  pad[j] ─ msg[128 * nblocks + j] ◇
+║  ║  j ─ j + 1 ◇
+║  ╚═══ 2 ═══╝
+║  pad[rem] ─ 0x80 ◇
+║
+║  /* bit length = mlen * 8, as a 128-bit big-endian value split hi/lo */
+║  bitlen_lo ─ mlen << 3 ◇
+║  bitlen_hi ─ 0 ◇  /* U32 mlen: mlen*8 always fits in 64 bits, hi word is always 0 */
+║
+║  Φ rem < 112 ═╗
+║  ║  /* fits in one block: zero-pad up to byte 111, then 16-byte length */
+║  ║  total_pad_len ─ 128 ◇
+║  ╚═══ 3 ═══╝
+║  Φ rem >= 112 ═╗
+║  ║  total_pad_len ─ 256 ◇
+║  ╚═══ 3 ═══╝
+║
+║  j ─ rem + 1 ◇
+║  ⁿ j < total_pad_len - 16 ═╗
+║  ║  pad[j] ─ 0 ◇
+║  ║  j ─ j + 1 ◇
+║  ╚═══ 2 ═══╝
+║  store64_be ○ &pad[total_pad_len - 16] ─ bitlen_hi ◇
+║  store64_be ○ &pad[total_pad_len - 8]  ─ bitlen_lo ◇
+║
+║  i ─ 0 ◇
+║  ⁿ i < total_pad_len / 128 ═╗
+║  ║  sha512_compress ○ &st ─ &pad[128 * i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  store64_be ○ &out[8 * i] ─ st ─ △ h[i] ◇ ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ sha512_update ○ st ─ @Sha512State ─ msg ─ @U8 ─ mlen ─ U32 ─ VOID ═╗
+║  · block ─ @U8 ─ &st ─ △ buf[0] ◇
+║  · fill ─ U32 ─ st ─ △ buf_len ◇
+║  · total_lo ─ U64 ─ st ─ △ total_len_lo ◇
+║  · total_hi ─ U64 ─ st ─ △ total_len_hi ◇
+║  · updated_lo ─ U64 ─ total_lo + mlen ◇
+║  · carry ─ U64 ─ ((total_lo & mlen) | ((total_lo | mlen) & (~updated_lo))) >> 63 ◇
+║  · i ─ U32 ─ 0 ◇
+║
+║  st ─ △ total_len_lo ─ updated_lo ◇
+║  st ─ △ total_len_hi ─ total_hi + carry ◇
+║  ⁿ i < mlen ═╗
+║  ║  block[fill] ─ msg[i] ◇
+║  ║  fill ─ fill + 1 ◇
+║  ║  i ─ i + 1 ◇
+║  ║  Φ fill >= 128 ═╗
+║  ║  ║  sha512_compress ○ st ─ block ◇
+║  ║  ║  fill ─ 0 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  st ─ △ buf_len ─ fill ◇
+╚═══ 1 ═══╝
+
+△ sha512_final ○ st ─ @Sha512State ─ out ─ @U8 ─ VOID ═╗
+║  · pad ─ U8[256] ─ 0 ◇
+║  · rem ─ U32 ─ st ─ △ buf_len ◇
+║  · total_lo ─ U64 ─ st ─ △ total_len_lo ◇
+║  · total_hi ─ U64 ─ st ─ △ total_len_hi ◇
+║  · bitlen_lo ─ U64 ─ total_lo << 3 ◇
+║  · bitlen_hi ─ U64 ─ (total_hi << 3) | (total_lo >> 61) ◇
+║  · total_pad_len ─ U32 ─ 128 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · word ─ U64 ─ 0 ◇
+║
+║  ⁿ i < rem ═╗
+║  ║  pad[i] ─ st ─ △ buf[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  pad[rem] ─ 0x80 ◇
+║  Φ rem >= 112 ═╗
+║  ║  total_pad_len ─ 256 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ rem + 1 ◇
+║  ⁿ i < total_pad_len - 16 ═╗
+║  ║  pad[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  store64_be ○ &pad[total_pad_len - 16] ─ bitlen_hi ◇
+║  store64_be ○ &pad[total_pad_len - 8] ─ bitlen_lo ◇
+║  sha512_compress ○ st ─ &pad[0] ◇
+║  Φ total_pad_len >= 256 ═╗
+║  ║  sha512_compress ○ st ─ &pad[128] ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  word ─ st ─ △ h[i] ◇
+║  ║  store64_be ○ &out[8 * i] ─ word ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ sha512_oneshot ○ msg ─ @U8 ─ mlen ─ U32 ─ out ─ @U8 ─ VOID ═╗
+║  sha512 ○ out ─ msg ─ mlen ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* MODULE GROUP: ED25519 (new TweetNaCl-style module, RFC 8032)  [source: ed25519_nacl.uagl] */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* Ed25519 (RFC 8032) — native UAGL, TweetNaCl-style, replaces the C-ported    */
+/* ref10 module whose casts / call-shift expressions the assembler leaves      */
+/* "unsupported". Uses ONLY constructs proven on this assembler.                */
+/* DEPENDS ON (placed above): X25519 module (Fe struct + x25519_fe_* helpers,  */
+/* canonical-reduced 16x16-bit limbs) and SHA512 module.                       */
+/* Entry points: ed25519_publickey(sk,pk)  ed25519_sign(sig,msg,mlen,sk,pk)    */
+/*               ed25519_verify(sig,msg,mlen,pk) -> 0 ok / -1 bad              */
+/* Verify rejects S >= L (RFC 8032 §5.1.7) and, per RFC 8032 §5.1.3, any A or */
+/* R encoding with y >= p, or with x = 0 (y = 1 or y = p-1) and sign bit 1.  */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+╔═ ED25519_NACL ═╗
+
+□ EdPt ═╗
+║  X ─ U64[16]
+║  Y ─ U64[16]
+║  Z ─ U64[16]
+║  T ─ U64[16]
+╚═══ 1 ═══╝
+
+· ED_D ─ U64[16] ─ {
+║  0x78a3, 0x1359, 0x4dca, 0x75eb, 0xd8ab, 0x4141, 0x0a4d, 0x0070,
+║  0xe898, 0x7779, 0x4079, 0x8cc7, 0xfe73, 0x2b6f, 0x6cee, 0x5203
+║  } ◇
+· ED_D2 ─ U64[16] ─ {
+║  0xf159, 0x26b2, 0x9b94, 0xebd6, 0xb156, 0x8283, 0x149a, 0x00e0,
+║  0xd130, 0xeef3, 0x80f2, 0x198e, 0xfce7, 0x56df, 0xd9dc, 0x2406
+║  } ◇
+· ED_GX ─ U64[16] ─ {
+║  0xd51a, 0x8f25, 0x2d60, 0xc956, 0xa7b2, 0x9525, 0xc760, 0x692c,
+║  0xdc5c, 0xfdd6, 0xe231, 0xc0a4, 0x53fe, 0xcd6e, 0x36d3, 0x2169
+║  } ◇
+· ED_GY ─ U64[16] ─ {
+║  0x6658, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666,
+║  0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666
+║  } ◇
+· ED_I ─ U64[16] ─ {
+║  0xa0b0, 0x4a0e, 0x1b27, 0xc4ee, 0xe478, 0xad2f, 0x1806, 0x2f43,
+║  0xd7a7, 0x3dfb, 0x0099, 0x2b4d, 0xdf0b, 0x4fc1, 0x2480, 0x2b83
+║  } ◇
+· ED_L ─ U8[32] ─ {
+║  0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58,
+║  0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde, 0x14,
+║  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+║  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10
+║  } ◇
+
+/* h = -f mod p */
+△ ed_fe_neg ○ h ─ @Fe ─ f ─ @Fe ─ VOID ═╗
+║  · z ─ Fe ─ 0 ◇
+║  x25519_fe_zero ○ &z ◇
+║  x25519_fe_sub ○ h ─ &z ─ f ◇
+╚═══ 1 ═══╝
+
+/* parity of the canonical value (bit 0) */
+△ ed_fe_par ○ f ─ @Fe ─ INT32 ═╗
+║  · b ─ U8[32] ─ 0 ◇
+║  · r ─ INT32 ─ 0 ◇
+║  x25519_fe_tobytes ○ &b[0] ─ f ◇
+║  r ─ b[0] & 1 ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+/* 1 if a == b (canonical limbs), else 0 */
+△ ed_fe_eq ○ a ─ @Fe ─ b ─ @Fe ─ INT32 ═╗
+║  · ba ─ U8[32] ─ 0 ◇
+║  · bb ─ U8[32] ─ 0 ◇
+║  · d ─ U32 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · r ─ INT32 ─ 0 ◇
+║  x25519_fe_tobytes ○ &ba[0] ─ a ◇
+║  x25519_fe_tobytes ○ &bb[0] ─ b ◇
+║  ⁿ i < 32 ═╗
+║  ║  d ─ d | (ba[i] ^ bb[i]) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ d == 0 ═╗
+║  ║  r ─ 1 ◇
+║  ╚═══ 2 ═══╝
+║  → r ◇
+╚═══ 1 ═══╝
+
+/* o = i^(2^252 - 3) */
+△ ed_pow2523 ○ o ─ @Fe ─ i ─ @Fe ─ VOID ═╗
+║  · c ─ Fe ─ 0 ◇
+║  · k ─ U32 ─ 0 ◇
+║  x25519_fe_copy ○ &c ─ i ◇
+║  ⁿ k <= 250 ═╗
+║  ║  x25519_fe_sqr ○ &c ─ &c ◇
+║  ║  Φ k != 249 ═╗
+║  ║  ║  x25519_fe_mul ○ &c ─ &c ─ i ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  k ─ k + 1 ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_copy ○ o ─ &c ◇
+╚═══ 1 ═══╝
+
+/* p = p + q  (extended twisted-Edwards addition; q may alias p) */
+△ ed_add ○ p ─ @EdPt ─ q ─ @EdPt ─ VOID ═╗
+║  · a ─ Fe ─ 0 ◇
+║  · b ─ Fe ─ 0 ◇
+║  · c ─ Fe ─ 0 ◇
+║  · d ─ Fe ─ 0 ◇
+║  · t ─ Fe ─ 0 ◇
+║  · e ─ Fe ─ 0 ◇
+║  · f ─ Fe ─ 0 ◇
+║  · g ─ Fe ─ 0 ◇
+║  · h ─ Fe ─ 0 ◇
+║  x25519_fe_sub ○ &a ─ &p ─ △ Y[0] ─ &p ─ △ X[0] ◇
+║  x25519_fe_sub ○ &t ─ &q ─ △ Y[0] ─ &q ─ △ X[0] ◇
+║  x25519_fe_mul ○ &a ─ &a ─ &t ◇
+║  x25519_fe_add ○ &b ─ &p ─ △ X[0] ─ &p ─ △ Y[0] ◇
+║  x25519_fe_add ○ &t ─ &q ─ △ X[0] ─ &q ─ △ Y[0] ◇
+║  x25519_fe_mul ○ &b ─ &b ─ &t ◇
+║  x25519_fe_mul ○ &c ─ &p ─ △ T[0] ─ &q ─ △ T[0] ◇
+║  x25519_fe_mul ○ &c ─ &c ─ &ED_D2[0] ◇
+║  x25519_fe_mul ○ &d ─ &p ─ △ Z[0] ─ &q ─ △ Z[0] ◇
+║  x25519_fe_add ○ &d ─ &d ─ &d ◇
+║  x25519_fe_sub ○ &e ─ &b ─ &a ◇
+║  x25519_fe_sub ○ &f ─ &d ─ &c ◇
+║  x25519_fe_add ○ &g ─ &d ─ &c ◇
+║  x25519_fe_add ○ &h ─ &b ─ &a ◇
+║  x25519_fe_mul ○ &p ─ △ X[0] ─ &e ─ &f ◇
+║  x25519_fe_mul ○ &p ─ △ Y[0] ─ &h ─ &g ◇
+║  x25519_fe_mul ○ &p ─ △ Z[0] ─ &g ─ &f ◇
+║  x25519_fe_mul ○ &p ─ △ T[0] ─ &e ─ &h ◇
+╚═══ 1 ═══╝
+
+△ ed_cswap ○ p ─ @EdPt ─ q ─ @EdPt ─ b ─ U64 ─ VOID ═╗
+║  x25519_fe_cswap ○ b ─ &p ─ △ X[0] ─ &q ─ △ X[0] ◇
+║  x25519_fe_cswap ○ b ─ &p ─ △ Y[0] ─ &q ─ △ Y[0] ◇
+║  x25519_fe_cswap ○ b ─ &p ─ △ Z[0] ─ &q ─ △ Z[0] ◇
+║  x25519_fe_cswap ○ b ─ &p ─ △ T[0] ─ &q ─ △ T[0] ◇
+╚═══ 1 ═══╝
+
+/* r[32] = encode(p) */
+△ ed_pack ○ r ─ @U8 ─ p ─ @EdPt ─ VOID ═╗
+║  · tx ─ Fe ─ 0 ◇
+║  · ty ─ Fe ─ 0 ◇
+║  · zi ─ Fe ─ 0 ◇
+║  · par ─ INT32 ─ 0 ◇
+║  · top ─ U32 ─ 0 ◇
+║  x25519_fe_invert ○ &zi ─ &p ─ △ Z[0] ◇
+║  x25519_fe_mul ○ &tx ─ &p ─ △ X[0] ─ &zi ◇
+║  x25519_fe_mul ○ &ty ─ &p ─ △ Y[0] ─ &zi ◇
+║  par ─ ed_fe_par ○ &tx ◇
+║  x25519_fe_tobytes ○ r ─ &ty ◇
+║  top ─ r[31] ◇
+║  top ─ top ^ (par << 7) ◇
+║  r[31] ─ top ◇
+╚═══ 1 ═══╝
+
+/* p = s * q  (double-and-add ladder, constant-time via cswap) */
+△ ed_scalarmult ○ p ─ @EdPt ─ q ─ @EdPt ─ s ─ @U8 ─ VOID ═╗
+║  · k ─ U32 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · b ─ U64 ─ 0 ◇
+║  x25519_fe_zero ○ &p ─ △ X[0] ◇
+║  x25519_fe_one ○ &p ─ △ Y[0] ◇
+║  x25519_fe_one ○ &p ─ △ Z[0] ◇
+║  x25519_fe_zero ○ &p ─ △ T[0] ◇
+║  ⁿ k < 256 ═╗
+║  ║  i ─ 255 - k ◇
+║  ║  b ─ (s[i >> 3] >> (i & 7)) & 1 ◇
+║  ║  ed_cswap ○ p ─ q ─ b ◇
+║  ║  ed_add ○ q ─ p ◇
+║  ║  ed_add ○ p ─ p ◇
+║  ║  ed_cswap ○ p ─ q ─ b ◇
+║  ║  k ─ k + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ ed_scalarbase ○ p ─ @EdPt ─ s ─ @U8 ─ VOID ═╗
+║  · q ─ EdPt ─ 0 ◇
+║  x25519_fe_copy ○ &q ─ △ X[0] ─ &ED_GX[0] ◇
+║  x25519_fe_copy ○ &q ─ △ Y[0] ─ &ED_GY[0] ◇
+║  x25519_fe_one ○ &q ─ △ Z[0] ◇
+║  x25519_fe_mul ○ &q ─ △ T[0] ─ &ED_GX[0] ─ &ED_GY[0] ◇
+║  ed_scalarmult ○ p ─ &q ─ s ◇
+╚═══ 1 ═══╝
+
+/* x[0..63] (signed) -> r[0..31] = x mod L   (TweetNaCl modL) */
+△ ed_modl ○ r ─ @U8 ─ x ─ @INT64 ─ VOID ═╗
+║  · k ─ U32 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║  · carry ─ INT64 ─ 0 ◇
+║  · xi ─ INT64 ─ 0 ◇
+║  · xj ─ INT64 ─ 0 ◇
+║  · lj ─ INT64 ─ 0 ◇
+║  · t ─ INT64 ─ 0 ◇
+║  ⁿ k < 32 ═╗
+║  ║  i ─ 63 - k ◇
+║  ║  carry ─ 0 ◇
+║  ║  xi ─ x[i] ◇
+║  ║  j ─ i - 32 ◇
+║  ║  ⁿ j < i - 12 ═╗
+║  ║  ║  lj ─ ED_L[j - (i - 32)] ◇
+║  ║  ║  xj ─ x[j] ◇
+║  ║  ║  xj ─ xj + carry - 16 * xi * lj ◇
+║  ║  ║  t ─ xj + 128 ◇
+║  ║  ║  carry ─ t >> 8 ◇   /* plain INT64 local => ASR (a parenthesised expr would emit LSR) */
+║  ║  ║  xj ─ xj - (carry << 8) ◇
+║  ║  ║  x[j] ─ xj ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  xj ─ x[j] ◇
+║  ║  x[j] ─ xj + carry ◇
+║  ║  x[i] ─ 0 ◇
+║  ║  k ─ k + 1 ◇
+║  ╚═══ 2 ═══╝
+║  carry ─ 0 ◇
+║  j ─ 0 ◇
+║  ⁿ j < 32 ═╗
+║  ║  xi ─ x[31] ◇
+║  ║  t ─ xi >> 4 ◇
+║  ║  lj ─ ED_L[j] ◇
+║  ║  xj ─ x[j] ◇
+║  ║  xj ─ xj + carry - t * lj ◇
+║  ║  carry ─ xj >> 8 ◇
+║  ║  x[j] ─ xj & 255 ◇
+║  ║  j ─ j + 1 ◇
+║  ╚═══ 2 ═══╝
+║  j ─ 0 ◇
+║  ⁿ j < 32 ═╗
+║  ║  lj ─ ED_L[j] ◇
+║  ║  xj ─ x[j] ◇
+║  ║  x[j] ─ xj - carry * lj ◇
+║  ║  j ─ j + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  xi ─ x[i] ◇
+║  ║  t ─ xi >> 8 ◇
+║  ║  xj ─ x[i + 1] ◇
+║  ║  x[i + 1] ─ xj + t ◇
+║  ║  t ─ xi & 255 ◇
+║  ║  r[i] ─ t ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* r[0..63] (little-endian) -> r[0..31] = value mod L, r[32..63] = 0 */
+△ ed_sc_reduce ○ r ─ @U8 ─ VOID ═╗
+║  · x ─ INT64[64] ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · v ─ INT64 ─ 0 ◇
+║  ⁿ i < 64 ═╗
+║  ║  v ─ r[i] ◇
+║  ║  x[i] ─ v ◇
+║  ║  r[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  ed_modl ○ r ─ &x[0] ◇
+╚═══ 1 ═══╝
+
+/* RFC 8032 §5.1.3 strict encoding check on a 32-byte point encoding s.
+   -1 if y >= p = 2^255-19 (non-canonical y), or if x would be 0 (y = 1 or
+   y = p-1, the only y with y^2 = 1) while the sign bit x_0 is 1; else 0.
+   Byte-level only (public data, variable time is fine). */
+△ ed_enc_strict ○ s ─ @U8 ─ INT32 ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · b ─ U32 ─ 0 ◇
+║  · nff ─ U32 ─ 0 ◇
+║  · nzz ─ U32 ─ 0 ◇
+║  · lo ─ U32 ─ 0 ◇
+║  · top ─ U32 ─ 0 ◇
+║  · t7 ─ U32 ─ 0 ◇
+║  i ─ 1 ◇
+║  ⁿ i < 31 ═╗
+║  ║  b ─ s[i] ◇
+║  ║  Φ b == 255 ═╗
+║  ║  ║  nff ─ nff + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  Φ b == 0 ═╗
+║  ║  ║  nzz ─ nzz + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  lo ─ s[0] ◇
+║  top ─ s[31] ◇
+║  t7 ─ top & 127 ◇
+║  Φ nff == 30 ═╗
+║  ║  Φ t7 == 127 ═╗
+║  ║  ║  Φ lo >= 237 ═╗
+║  ║  ║  ║  → -1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  Φ lo == 236 ═╗
+║  ║  ║  ║  Φ top == 255 ═╗
+║  ║  ║  ║  ║  → -1 ◇
+║  ║  ║  ║  ╚═══ 5 ═══╝
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  Φ nzz == 30 ═╗
+║  ║  Φ lo == 1 ═╗
+║  ║  ║  Φ top == 128 ═╗
+║  ║  ║  ║  → -1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+/* r = decode(p) negated (as TweetNaCl unpackneg). 0 ok, -1 invalid point. */
+△ ed_unpackneg ○ r ─ @EdPt ─ p ─ @U8 ─ INT32 ═╗
+║  · yb ─ U8[32] ─ 0 ◇
+║  · t ─ Fe ─ 0 ◇
+║  · chk ─ Fe ─ 0 ◇
+║  · num ─ Fe ─ 0 ◇
+║  · den ─ Fe ─ 0 ◇
+║  · den2 ─ Fe ─ 0 ◇
+║  · den4 ─ Fe ─ 0 ◇
+║  · den6 ─ Fe ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · sign ─ U32 ─ 0 ◇
+║  · par ─ INT32 ─ 0 ◇
+║  Φ ed_enc_strict ○ p != 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  ⁿ i < 32 ═╗
+║  ║  yb[i] ─ p[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  sign ─ yb[31] >> 7 ◇
+║  yb[31] ─ yb[31] & 0x7f ◇
+║  x25519_fe_frombytes ○ &r ─ △ Y[0] ─ &yb[0] ◇
+║  x25519_fe_one ○ &r ─ △ Z[0] ◇
+║  x25519_fe_sqr ○ &num ─ &r ─ △ Y[0] ◇
+║  x25519_fe_mul ○ &den ─ &num ─ &ED_D[0] ◇
+║  x25519_fe_sub ○ &num ─ &num ─ &r ─ △ Z[0] ◇
+║  x25519_fe_add ○ &den ─ &r ─ △ Z[0] ─ &den ◇
+║  x25519_fe_sqr ○ &den2 ─ &den ◇
+║  x25519_fe_sqr ○ &den4 ─ &den2 ◇
+║  x25519_fe_mul ○ &den6 ─ &den4 ─ &den2 ◇
+║  x25519_fe_mul ○ &t ─ &den6 ─ &num ◇
+║  x25519_fe_mul ○ &t ─ &t ─ &den ◇
+║  ed_pow2523 ○ &t ─ &t ◇
+║  x25519_fe_mul ○ &t ─ &t ─ &num ◇
+║  x25519_fe_mul ○ &t ─ &t ─ &den ◇
+║  x25519_fe_mul ○ &t ─ &t ─ &den ◇
+║  x25519_fe_mul ○ &r ─ △ X[0] ─ &t ─ &den ◇
+║  x25519_fe_sqr ○ &chk ─ &r ─ △ X[0] ◇
+║  x25519_fe_mul ○ &chk ─ &chk ─ &den ◇
+║  Φ ed_fe_eq ○ &chk ─ &num == 0 ═╗
+║  ║  x25519_fe_mul ○ &r ─ △ X[0] ─ &r ─ △ X[0] ─ &ED_I[0] ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_sqr ○ &chk ─ &r ─ △ X[0] ◇
+║  x25519_fe_mul ○ &chk ─ &chk ─ &den ◇
+║  Φ ed_fe_eq ○ &chk ─ &num == 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  par ─ ed_fe_par ○ &r ─ △ X[0] ◇
+║  Φ par == sign ═╗
+║  ║  ed_fe_neg ○ &r ─ △ X[0] ─ &r ─ △ X[0] ◇
+║  ╚═══ 2 ═══╝
+║  x25519_fe_mul ○ &r ─ △ T[0] ─ &r ─ △ X[0] ─ &r ─ △ Y[0] ◇
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+△ ed25519_publickey ○ sk ─ @U8 ─ pk ─ @U8 ─ VOID ═╗
+║  · d ─ U8[64] ─ 0 ◇
+║  · p ─ EdPt ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  sha512_oneshot ○ sk ─ 32 ─ &d[0] ◇
+║  d[0] ─ d[0] & 248 ◇
+║  d[31] ─ (d[31] & 127) | 64 ◇
+║  ed_scalarbase ○ &p ─ &d[0] ◇
+║  ed_pack ○ pk ─ &p ◇
+║  ⁿ i < 64 ═╗
+║  ║  d[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ ed25519_sign ○ sig ─ @U8 ─ msg ─ @U8 ─ mlen ─ U32 ─ sk ─ @U8 ─ pk ─ @U8 ─ INT32 ═╗
+║  · d ─ U8[64] ─ 0 ◇
+║  · r ─ U8[64] ─ 0 ◇
+║  · h ─ U8[64] ─ 0 ◇
+║  · x ─ INT64[64] ─ 0 ◇
+║  · p ─ EdPt ─ 0 ◇
+║  · ctx ─ Sha512State ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║  · v ─ INT64 ─ 0 ◇
+║  · w ─ INT64 ─ 0 ◇
+║  · acc ─ INT64 ─ 0 ◇
+║  · dpk ─ U8[32] ─ 0 ◇
+║  · diff ─ U32 ─ 0 ◇
+║  /* [stack fix] signing one message under two different pk values leaks the secret scalar: require pk == pk(sk) */
+║  ed25519_publickey ○ sk ─ &dpk[0] ◇
+║  ⁿ i < 32 ═╗
+║  ║  diff ─ diff | (dpk[i] ^ pk[i]) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ diff ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  sha512_oneshot ○ sk ─ 32 ─ &d[0] ◇
+║  d[0] ─ d[0] & 248 ◇
+║  d[31] ─ (d[31] & 127) | 64 ◇
+║  sha512_init ○ &ctx ◇
+║  sha512_update ○ &ctx ─ &d[32] ─ 32 ◇
+║  sha512_update ○ &ctx ─ msg ─ mlen ◇
+║  sha512_final ○ &ctx ─ &r[0] ◇
+║  ed_sc_reduce ○ &r[0] ◇
+║  ed_scalarbase ○ &p ─ &r[0] ◇
+║  ed_pack ○ sig ─ &p ◇
+║  sha512_init ○ &ctx ◇
+║  sha512_update ○ &ctx ─ sig ─ 32 ◇
+║  sha512_update ○ &ctx ─ pk ─ 32 ◇
+║  sha512_update ○ &ctx ─ msg ─ mlen ◇
+║  sha512_final ○ &ctx ─ &h[0] ◇
+║  ed_sc_reduce ○ &h[0] ◇
+║  i ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  v ─ r[i] ◇
+║  ║  x[i] ─ v ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  v ─ h[i] ◇
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < 32 ═╗
+║  ║  ║  w ─ d[j] ◇
+║  ║  ║  acc ─ x[i + j] ◇
+║  ║  ║  x[i + j] ─ acc + v * w ◇
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  ed_modl ○ &sig[32] ─ &x[0] ◇
+║  i ─ 0 ◇
+║  ⁿ i < 64 ═╗
+║  ║  d[i] ─ 0 ◇
+║  ║  r[i] ─ 0 ◇
+║  ║  h[i] ─ 0 ◇
+║  ║  x[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+/* 0 = valid, -1 = invalid */
+△ ed25519_verify ○ sig ─ @U8 ─ msg ─ @U8 ─ mlen ─ U32 ─ pk ─ @U8 ─ INT32 ═╗
+║  · h ─ U8[64] ─ 0 ◇
+║  · t ─ U8[32] ─ 0 ◇
+║  · p ─ EdPt ─ 0 ◇
+║  · q ─ EdPt ─ 0 ◇
+║  · ctx ─ Sha512State ─ 0 ◇
+║  · k ─ U32 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · decided ─ U32 ─ 0 ◇
+║  · lt ─ U32 ─ 0 ◇
+║  · sb ─ U32 ─ 0 ◇
+║  · lb ─ U32 ─ 0 ◇
+║  · diff ─ U32 ─ 0 ◇
+║  · r ─ INT32 ─ 0 ◇
+║  ⁿ k < 32 ═╗
+║  ║  i ─ 31 - k ◇
+║  ║  sb ─ sig[32 + i] ◇
+║  ║  lb ─ ED_L[i] ◇
+║  ║  Φ decided == 0 ═╗
+║  ║  ║  Φ sb < lb ═╗
+║  ║  ║  ║  lt ─ 1 ◇
+║  ║  ║  ║  decided ─ 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  Φ sb > lb ═╗
+║  ║  ║  ║  decided ─ 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ║  k ─ k + 1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ lt == 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ ed_enc_strict ○ sig ◇
+║  Φ r != 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  r ─ ed_unpackneg ○ &q ─ pk ◇
+║  Φ r != 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  sha512_init ○ &ctx ◇
+║  sha512_update ○ &ctx ─ sig ─ 32 ◇
+║  sha512_update ○ &ctx ─ pk ─ 32 ◇
+║  sha512_update ○ &ctx ─ msg ─ mlen ◇
+║  sha512_final ○ &ctx ─ &h[0] ◇
+║  ed_sc_reduce ○ &h[0] ◇
+║  ed_scalarmult ○ &p ─ &q ─ &h[0] ◇
+║  ed_scalarbase ○ &q ─ &sig[32] ◇
+║  ed_add ○ &p ─ &q ◇
+║  ed_pack ○ &t[0] ─ &p ◇
+║  i ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  diff ─ diff | (t[i] ^ sig[i]) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ diff != 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* MODULE GROUP: ML-DSA-87 / FIPS 204 incl. Keccak, SHAKE128/256  [source: ml_dsa_87_primitive_patched_uagl.md] */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+/* 𐰉𐰆𐰕𐰴𐰆𐰺𐱃 · 𐰚𐰺𐰞 · UAGL 3.0 */
+/* ML-DSA-87 (Dilithium5) — STANDALONE SINGLE-FILE BUILD                                */
+/* FIPS 204 — K=8, L=7, ETA=2, TAU=60, OMEGA=75 */
+/* Concatenation of the modular source files below, in dependency order.   */
+/* Each module keeps its own ╔═ NAME ═╗ ... ╚═══1═══╝ wrapper unchanged —   */
+/* only the file-level header banner and #PRAGMA lines were de-duplicated. */
+/*                                                                          */
+/* Module order: keccak.uagl -> shake128.uagl -> shake256.uagl -> dilithium_params.uagl -> dilithium_reduce.uagl -> dilithium_ntt.uagl -> dilithium_poly.uagl -> dilithium_sample.uagl -> dilithium_pack.uagl -> dilithium_keygen.uagl -> dilithium_sign.uagl -> dilithium_verify.uagl */
+
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* 1. KECCAK-f[1600] PERMUTATION
+ * source: keccak.uagl
+ */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+╔═ KECCAK ═╗
+
+/* 𐰉 ROUND CONSTANTS (FIPS 202 §3.2.5 Table) */
+· KECCAK_RC ─ U64[24] ─ {
+║  0x0000000000000001, 0x0000000000008082,
+║  0x800000000000808a, 0x8000000080008000,
+║  0x000000000000808b, 0x0000000080000001,
+║  0x8000000080008081, 0x8000000000008009,
+║  0x000000000000008a, 0x0000000000000088,
+║  0x0000000080008009, 0x000000008000000a,
+║  0x000000008000808b, 0x800000000000008b,
+║  0x8000000000008089, 0x8000000000008003,
+║  0x8000000000008002, 0x8000000000000080,
+║  0x000000000000800a, 0x800000008000000a,
+║  0x8000000080008081, 0x8000000000008080,
+║  0x0000000080000001, 0x8000000080008008
+║  } ◇
+
+/* 𐰉 ROTATION OFFSETS (FIPS 202 §3.2.2 Table) — flat 5x5 = lane[5*y + x] */
+· KECCAK_ROT ─ U32[25] ─ {
+║   0,  1, 62, 28, 27,
+║  36, 44,  6, 55, 20,
+║   3, 10, 43, 25, 39,
+║  41, 45, 15, 21,  8,
+║  18,  2, 61, 56, 14
+║  } ◇
+
+/* 𐰋 ROL — rotate-left 64-bit */
+△ rol64 ○ a ─ U64 ─ n ─ U32 ─ U64 ═╗
+║  → (a << n) | (a >> (64 - n)) ◇
+╚═══ 1 ═══╝
+
+/* 𐰋 KECCAK STATE — 5x5 lanes of 64 bits = 25 × UINT64 */
+□ KeccakState ═╗
+║  lanes ─ U64[25]
+╚═══ 1 ═══╝
+
+/* 𐰉 INIT — zero the state */
+△ keccak_state_init ○ s ─ @KeccakState ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 25 ═╗
+║  ║  s ─ △ lanes[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* 𐰊 KECCAK-f[1600] PERMUTATION — 24 rounds of θ ρ π χ ι */
+△ keccak_f1600 ○ s ─ @KeccakState ─ VOID ═╗
+║  · round ─ U32 ─ 0 ◇
+║  · x ─ U32 ─ 0 ◇
+║  · y ─ U32 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · C ─ U64[5] ─ 0 ◇
+║  · D ─ U64[5] ─ 0 ◇
+║  · B ─ U64[25] ─ 0 ◇
+║
+║  ⁿ round < 24 ═╗
+║
+║  ║  /* ─── θ (theta): column parity ─── */
+║  ║  x ─ 0 ◇
+║  ║  ⁿ x < 5 ═╗
+║  ║  ║  C[x] ─ s ─ △ lanes[x] ^ s ─ △ lanes[x + 5] ^ s ─ △ lanes[x + 10] ^ s ─ △ lanes[x + 15] ^ s ─ △ lanes[x + 20] ◇
+║  ║  ║  x ─ x + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║
+║  ║  x ─ 0 ◇
+║  ║  ⁿ x < 5 ═╗
+║  ║  ║  D[x] ─ C[(x + 4) % 5] ^ rol64 ○ C[(x + 1) % 5] ─ 1 ◇ ◇
+║  ║  ║  x ─ x + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║
+║  ║  i ─ 0 ◇
+║  ║  ⁿ i < 25 ═╗
+║  ║  ║  s ─ △ lanes[i] ─ s ─ △ lanes[i] ^ D[i % 5] ◇
+║  ║  ║  i ─ i + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║
+║  ║  /* ─── ρ + π combined: rotate each lane and permute ─── */
+║  ║  /* B[5*((2x+3y) mod 5) + y] = ROL(state[5*y + x], rot[5*y + x]) */
+║  ║  y ─ 0 ◇
+║  ║  ⁿ y < 5 ═╗
+║  ║  ║  x ─ 0 ◇
+║  ║  ║  ⁿ x < 5 ═╗
+║  ║  ║  ║  B[5 * ((2 * x + 3 * y) % 5) + y] ─ rol64 ○ s ─ △ lanes[5 * y + x] ─ KECCAK_ROT[5 * y + x] ◇ ◇
+║  ║  ║  ║  x ─ x + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  y ─ y + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║
+║  ║  /* ─── χ (chi): non-linear row-mixing ─── */
+║  ║  y ─ 0 ◇
+║  ║  ⁿ y < 5 ═╗
+║  ║  ║  x ─ 0 ◇
+║  ║  ║  ⁿ x < 5 ═╗
+║  ║  ║  ║  s ─ △ lanes[5 * y + x] ─ B[5 * y + x] ^ ((~ B[5 * y + (x + 1) % 5]) & B[5 * y + (x + 2) % 5]) ◇
+║  ║  ║  ║  x ─ x + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  y ─ y + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║
+║  ║  /* ─── ι (iota): inject round constant into lane[0] ─── */
+║  ║  s ─ △ lanes[0] ─ s ─ △ lanes[0] ^ KECCAK_RC[round] ◇
+║
+║  ║  round ─ round + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* 𐰉 LITTLE-ENDIAN LOAD: 8 bytes → U64 */
+△ load64_le ○ src ─ @U8 ─ U64 ═╗
+║  · r ─ U64 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  r ─ r | (src[i] << (i * 8)) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → r ◇
+╚═══ 1 ═══╝
+
+/* 𐰉 LITTLE-ENDIAN STORE: U64 → 8 bytes */
+△ store64_le ○ dst ─ @U8 ─ u ─ U64 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  dst[i] ─ (u >> (i * 8)) & 0xFF ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* 𐰋 ABSORB ONE BLOCK: XOR rate-many bytes into state, then permute. */
+△ keccak_absorb_block ○ s ─ @KeccakState ─ block ─ @U8 ─ rate ─ U32 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · lane_count ─ U32 ─ rate / 8 ◇
+║  ⁿ i < lane_count ═╗
+║  ║  s ─ △ lanes[i] ─ s ─ △ lanes[i] ^ load64_le ○ &block[i * 8] ◇ ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  keccak_f1600 ○ s ◇
+╚═══ 1 ═══╝
+
+/* 𐰋 SQUEEZE ONE BLOCK: copy first rate bytes of state out, then permute. */
+△ keccak_squeeze_block ○ s ─ @KeccakState ─ out ─ @U8 ─ rate ─ U32 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · lane_count ─ U32 ─ rate / 8 ◇
+║  ⁿ i < lane_count ═╗
+║  ║  store64_le ○ &out[i * 8] ─ s ─ △ lanes[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  keccak_f1600 ○ s ◇
+╚═══ 1 ═══╝
+
+
+△ keccak_xof_absorb ○ s ─ @KeccakState ─ buf ─ @U8 ─ buf_pos ─ U32 ─ rate ─ U32 ─ data ─ @U8 ─ len ─ U32 ─ U32 ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · pos ─ U32 ─ buf_pos ◇
+║
+║  ⁿ i < len ═╗
+║  ║  /* Fast path: empty buffer + full block available → absorb in place */
+║  ║  Φ (pos == 0) ∧ (i + rate <= len) ═╗
+║  ║  ║  keccak_absorb_block ○ s ─ &data[i] ─ rate ◇
+║  ║  ║  i ─ i + rate ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  ▽ ═╗
+║  ║  ║  /* Slow path: byte-by-byte buffering */
+║  ║  ║  buf[pos] ─ data[i] ◇
+║  ║  ║  pos ─ pos + 1 ◇
+║  ║  ║  i ─ i + 1 ◇
+║  ║  ║  Φ pos == rate ═╗
+║  ║  ║  ║  keccak_absorb_block ○ s ─ buf ─ rate ◇
+║  ║  ║  ║  pos ─ 0 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║
+║  → pos ◇
+╚═══ 1 ═══╝
+
+△ keccak_xof_finalize ○ s ─ @KeccakState ─ buf ─ @U8 ─ buf_pos ─ U32 ─ rate ─ U32 ─ VOID ═╗
+║  · pos ─ U32 ─ buf_pos ◇
+║
+║  buf[pos] ─ 0x1F ◇
+║  pos ─ pos + 1 ◇
+║
+║  ⁿ pos < rate ═╗
+║  ║  buf[pos] ─ 0 ◇
+║  ║  pos ─ pos + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  buf[rate - 1] ─ buf[rate - 1] | 0x80 ◇
+║  keccak_absorb_block ○ s ─ buf ─ rate ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+
+╔═ SHAKE128 ═╗
+
+/* 𐰉 SHAKE-128 RATE: 168 bytes per block */
+· SHAKE128_RATE ─ U32 ─ 168 ◇
+
+/* 𐰊 SHAKE-128 STATE — same Keccak state, larger absorb buffer (168 vs 136) */
+□ Shake128State ═╗
+║  kec ─ KeccakState
+║  buf ─ U8[168]
+║  buf_pos ─ U32
+║  squeezing ─ U32
+║  squeeze_pos ─ U32
+╚═══ 5 ═══╝
+
+△ shake128_init ○ s ─ @Shake128State ─ VOID ═╗
+║  keccak_state_init ○ &s ─ △ kec ◇
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 168 ═╗
+║  ║  s ─ △ buf[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  s ─ △ buf_pos ─ 0 ◇
+║  s ─ △ squeezing ─ 0 ◇
+║  s ─ △ squeeze_pos ─ 0 ◇
+╚═══ 1 ═══╝
+
+△ shake128_absorb ○ s ─ @Shake128State ─ data ─ @U8 ─ len ─ U32 ─ VOID ═╗
+║  · new_pos ─ U32 ─ keccak_xof_absorb ○ &s ─ △ kec ─ &s ─ △ buf[0] ─ s ─ △ buf_pos ─ 168 ─ data ─ len ◇ ◇
+║  s ─ △ buf_pos ─ new_pos ◇
+╚═══ 1 ═══╝
+
+△ shake128_finalize ○ s ─ @Shake128State ─ VOID ═╗
+║  keccak_xof_finalize ○ &s ─ △ kec ─ &s ─ △ buf[0] ─ s ─ △ buf_pos ─ 168 ◇
+║  s ─ △ buf_pos ─ 168 ◇
+║  s ─ △ squeezing ─ 1 ◇
+║  s ─ △ squeeze_pos ─ 0 ◇
+╚═══ 1 ═══╝
+
+/* 𐰊 SQUEEZE one full block (168 bytes) into out — thin wrapper over keccak helper */
+△ shake128_squeezeblock ○ s ─ @Shake128State ─ out ─ @U8 ─ VOID ═╗
+║  keccak_squeeze_block ○ &s ─ △ kec ─ out ─ 168 ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+
+╔═ SHAKE256 ═╗
+
+/* 𐰉 SHAKE-256 RATE: 136 bytes per block */
+· SHAKE256_RATE ─ U32 ─ 136 ◇
+· SHAKE_DOMAIN_SEP ─ U8 ─ 0x1F ◇
+
+/* 𐰊 SHAKE-256 STATE — wraps Keccak state + buffered absorb position */
+□ Shake256State ═╗
+║  kec ─ KeccakState
+║  buf ─ U8[136]
+║  buf_pos ─ U32
+║  squeezing ─ U32
+║  squeeze_pos ─ U32
+╚═══ 5 ═══╝
+
+/* 𐰉 INIT */
+△ shake256_init ○ s ─ @Shake256State ─ VOID ═╗
+║  keccak_state_init ○ &s ─ △ kec ◇
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 136 ═╗
+║  ║  s ─ △ buf[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  s ─ △ buf_pos ─ 0 ◇
+║  s ─ △ squeezing ─ 0 ◇
+║  s ─ △ squeeze_pos ─ 0 ◇
+╚═══ 1 ═══╝
+
+/* 𐰋 ABSORB — thin wrapper over rate-parameterized keccak_xof_absorb */
+△ shake256_absorb ○ s ─ @Shake256State ─ data ─ @U8 ─ len ─ U32 ─ VOID ═╗
+║  · new_pos ─ U32 ─ keccak_xof_absorb ○ &s ─ △ kec ─ &s ─ △ buf[0] ─ s ─ △ buf_pos ─ 136 ─ data ─ len ◇ ◇
+║  s ─ △ buf_pos ─ new_pos ◇
+╚═══ 1 ═══╝
+
+/* 𐰋 FINALIZE — thin wrapper over keccak_xof_finalize, then switch to squeeze */
+△ shake256_finalize ○ s ─ @Shake256State ─ VOID ═╗
+║  keccak_xof_finalize ○ &s ─ △ kec ─ &s ─ △ buf[0] ─ s ─ △ buf_pos ─ 136 ◇
+║  s ─ △ buf_pos ─ 136 ◇
+║  s ─ △ squeezing ─ 1 ◇
+║  s ─ △ squeeze_pos ─ 0 ◇
+╚═══ 1 ═══╝
+
+/* 𐰋 SQUEEZE — produce outlen output bytes (XOF: arbitrary length) */
+△ shake256_squeeze ○ s ─ @Shake256State ─ out ─ @U8 ─ outlen ─ U32 ─ VOID ═╗
+║  · written ─ U32 ─ 0 ◇
+║  · src_pos ─ U32 ─ s ─ △ squeeze_pos ◇
+║
+║  ⁿ written < outlen ═╗
+║  ║  /* Need a fresh block? */
+║  ║  Φ src_pos == 136 ═╗
+║  ║  ║  keccak_squeeze_block ○ &s ─ △ kec ─ &s ─ △ buf[0] ─ 136 ◇
+║  ║  ║  src_pos ─ 0 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║
+║  ║  /* On first squeeze, the buf currently holds the padded last input — */
+║  ║  /* we must overwrite by squeezing. The transition is done in finalize. */
+║  ║  /* Actually we just squeeze on each (re-)entry by reading state lanes. */
+║  ║  /* Since finalize already absorbed (which permuted), the first 136 bytes */
+║  ║  /* of state lanes ARE the first squeeze block. We materialize on demand. */
+║  ║  Φ src_pos == 0 ═╗
+║  ║  ║  · li ─ U32 ─ 0 ◇
+║  ║  ║  ⁿ li < 17 ═╗
+║  ║  ║  ║  store64_le ○ &s ─ △ buf[li * 8] ─ s ─ △ kec ─ △ lanes[li] ◇
+║  ║  ║  ║  li ─ li + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ║
+║  ║  out[written] ─ s ─ △ buf[src_pos] ◇
+║  ║  src_pos ─ src_pos + 1 ◇
+║  ║  written ─ written + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  s ─ △ squeeze_pos ─ src_pos ◇
+╚═══ 1 ═══╝
+
+/* 𐰉 ONE-SHOT API: absorb input, squeeze fixed output */
+△ shake256 ○ out ─ @U8 ─ outlen ─ U32 ─ in ─ @U8 ─ inlen ─ U32 ─ VOID ═╗
+║  · st ─ Shake256State ─ 0 ◇
+║  shake256_init ○ &st ◇
+║  shake256_absorb ○ &st ─ in ─ inlen ◇
+║  shake256_finalize ○ &st ◇
+║  shake256_squeeze ○ &st ─ out ─ outlen ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+
+╔═ DILITHIUM_PARAMS ═╗
+
+/* 𐰉 KATMAN 1: BAREFIELD CONSTANTS */
+· DILITHIUM_N         ─ INT32 ─ 256 ◇       /* polynomial degree */
+· DILITHIUM_Q         ─ INT32 ─ 8380417 ◇   /* prime modulus, 23 bits */
+· DILITHIUM_D         ─ INT32 ─ 13 ◇        /* dropped LSB count for t1 */
+· DILITHIUM_ROOT      ─ INT32 ─ 1753 ◇      /* primitive 512-th root mod Q */
+
+/* 𐰊 KATMAN 2: MONTGOMERY ARITHMETIC */
+· DILITHIUM_MONT      ─ INT32 ─ -4186625 ◇  /* 2^32 mod Q */
+· DILITHIUM_QINV      ─ INT32 ─ 58728449 ◇  /* Q^(-1) mod 2^32 */
+
+/* 𐰈 KATMAN 3: ML-DSA-87 (Dilithium5) MODULE PARAMETERS */
+· DILITHIUM_K         ─ INT32 ─ 8 ◇         /* matrix rows */
+· DILITHIUM_L         ─ INT32 ─ 7 ◇         /* matrix columns */
+· DILITHIUM_ETA       ─ INT32 ─ 2 ◇         /* secret key range bound */
+· DILITHIUM_TAU       ─ INT32 ─ 60 ◇        /* challenge nonzero count */
+· DILITHIUM_BETA      ─ INT32 ─ 120 ◇       /* TAU * ETA */
+· DILITHIUM_GAMMA1    ─ INT32 ─ 524288 ◇    /* 1 << 19 (unchanged from ML-DSA-65) */
+· DILITHIUM_GAMMA2    ─ INT32 ─ 261888 ◇    /* (Q-1)/32 (unchanged from ML-DSA-65) */
+· DILITHIUM_OMEGA     ─ INT32 ─ 75 ◇        /* hint vector weight bound */
+
+/* 𐰉 KATMAN 4: PACKING SIZES (Dilithium5) */
+· SEEDBYTES           ─ INT32 ─ 32 ◇
+· CRHBYTES            ─ INT32 ─ 64 ◇
+· TRBYTES             ─ INT32 ─ 64 ◇
+· RNDBYTES            ─ INT32 ─ 32 ◇
+· CTILDEBYTES         ─ INT32 ─ 64 ◇        /* 2*lambda bits, lambda=256 → 512 bits → 64 */
+· POLYT1_PACKEDBYTES  ─ INT32 ─ 320 ◇
+· POLYT0_PACKEDBYTES  ─ INT32 ─ 416 ◇
+· POLYZ_PACKEDBYTES   ─ INT32 ─ 640 ◇       /* GAMMA1 = 2^19 → 640 (unchanged) */
+· POLYW1_PACKEDBYTES  ─ INT32 ─ 128 ◇       /* GAMMA2 = (Q-1)/32 → 128 (unchanged) */
+· POLYETA_PACKEDBYTES ─ INT32 ─ 96 ◇        /* ETA = 2 → 3-bit packing → 96 */
+
+/* Computed sizes:
+ * CRYPTO_PUBLICKEYBYTES = SEEDBYTES + K*POLYT1_PACKEDBYTES = 32 + 8*320 = 2592
+ * CRYPTO_SECRETKEYBYTES = 2*32 + 64 + 7*96 + 8*96 + 8*416 = 4896
+ * CRYPTO_BYTES (signature) = 64 + 7*640 + (75+8) = 4627
+ */
+· CRYPTO_PUBLICKEYBYTES ─ INT32 ─ 2592 ◇
+· CRYPTO_SECRETKEYBYTES ─ INT32 ─ 4896 ◇
+· CRYPTO_BYTES          ─ INT32 ─ 4627 ◇
+
+╚═══ 1 ═══╝
+
+
+╔═ DILITHIUM_REDUCE ═╗
+
+/* 𐰊 montgomery_reduce
+ * Input:  a with -2^31 * Q <= a <= Q * 2^31  (INT64)
+ * Output: r ≡ a * 2^(-32) (mod Q) such that -Q < r < Q  (INT32)
+ *
+ * Reference C:
+ *   t = (int64_t)(int32_t)a * QINV;
+ *   t = (a - (int64_t)t * Q) >> 32;
+ *
+ * The (int32_t)a cast extracts and sign-extends the low 32 bits.
+ * In UAGL we mirror this: ((a << 32) >> 32) — left-shift truncates upper 32,
+ * then signed right-shift sign-extends from bit 31. Compiler must lower the
+ * INT32 * INT32 → INT64 multiply to AArch64 SMULL (G2 bug #4).
+ */
+△ montgomery_reduce ○ a ─ INT64 ─ INT32 ═╗
+║  · a_low ─ INT32 ─ (a << 32) >> 32 ◇          /* (int32_t)a sign-extended; INT32 → SMULL operand */
+║  · t_wide ─ INT64 ─ a_low * DILITHIUM_QINV ◇  /* INT32 × INT32 → INT64 (SMULL Wn,Wm) */
+║  · t ─ INT32 ─ (t_wide << 32) >> 32 ◇         /* truncate to int32, sign-ext; INT32 → SMULL operand */
+║  · diff ─ INT64 ─ a - t * DILITHIUM_Q ◇        /* INT32 × INT32 → INT64 (SMULL Wn,Wm) */
+║  → diff >> 32 ◇                                /* arithmetic right shift */
+╚═══ 1 ═══╝
+
+/* 𐰊 reduce32
+ * Input:  a with a <= 2^31 - 2^22 - 1  (INT32)
+ * Output: r ≡ a (mod Q) such that -6283008 <= r <= 6283008
+ *
+ * Reference C:
+ *   t = (a + (1 << 22)) >> 23;
+ *   t = a - t*Q;
+ */
+△ reduce32 ○ a ─ INT32 ─ INT32 ═╗
+║  · t ─ INT32 ─ (a + 4194304) >> 23 ◇      /* 1 << 22 = 4194304 */
+║  → a - t * DILITHIUM_Q ◇
+╚═══ 1 ═══╝
+
+/* 𐰊 caddq — conditional add Q if input is negative
+ * Reference C: a += (a >> 31) & Q;
+ *   - If a >= 0: a >> 31 = 0,  & Q = 0,  a unchanged.
+ *   - If a < 0:  a >> 31 = -1 (all ones),  & Q = Q,  a += Q.
+ */
+△ caddq ○ a ─ INT32 ─ INT32 ═╗
+║  → a + ((a >> 31) & DILITHIUM_Q) ◇
+╚═══ 1 ═══╝
+
+/* 𐰊 freeze — canonical representative in [0, Q-1] */
+△ freeze ○ a ─ INT32 ─ INT32 ═╗
+║  · r ─ INT32 ─ reduce32 ○ a ◇ ◇
+║  → caddq ○ r ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+
+╔═ DILITHIUM_NTT ═╗
+
+
+· DILITHIUM_ZETAS ─ INT32[256] ─ {
+║         0,    25847, -2608894,  -518909,   237124,  -777960,  -876248,   466468,
+║   1826347,  2353451,  -359251, -2091905,  3119733, -2884855,  3111497,  2680103,
+║   2725464,  1024112, -1079900,  3585928,  -549488, -1119584,  2619752, -2108549,
+║  -2118186, -3859737, -1399561, -3277672,  1757237,   -19422,  4010497,   280005,
+║   2706023,    95776,  3077325,  3530437, -1661693, -3592148, -2537516,  3915439,
+║  -3861115, -3043716,  3574422, -2867647,  3539968,  -300467,  2348700,  -539299,
+║  -1699267, -1643818,  3505694, -3821735,  3507263, -2140649, -1600420,  3699596,
+║    811944,   531354,   954230,  3881043,  3900724, -2556880,  2071892, -2797779,
+║  -3930395, -1528703, -3677745, -3041255, -1452451,  3475950,  2176455, -1585221,
+║  -1257611,  1939314, -4083598, -1000202, -3190144, -3157330, -3632928,   126922,
+║   3412210,  -983419,  2147896,  2715295, -2967645, -3693493,  -411027, -2477047,
+║   -671102, -1228525,   -22981, -1308169,  -381987,  1349076,  1852771, -1430430,
+║  -3343383,   264944,   508951,  3097992,    44288, -1100098,   904516,  3958618,
+║  -3724342,    -8578,  1653064, -3249728,  2389356,  -210977,   759969, -1316856,
+║    189548, -3553272,  3159746, -1851402, -2409325,  -177440,  1315589,  1341330,
+║   1285669, -1584928,  -812732, -1439742, -3019102, -3881060, -3628969,  3839961,
+║   2091667,  3407706,  2316500,  3817976, -3342478,  2244091, -2446433, -3562462,
+║    266997,  2434439, -1235728,  3513181, -3520352, -3759364, -1197226, -3193378,
+║    900702,  1859098,   909542,   819034,   495491, -1613174,   -43260,  -522500,
+║   -655327, -3122442,  2031748,  3207046, -3556995,  -525098,  -768622, -3595838,
+║    342297,   286988, -2437823,  4108315,  3437287, -3342277,  1735879,   203044,
+║   2842341,  2691481, -2590150,  1265009,  4055324,  1247620,  2486353,  1595974,
+║  -3767016,  1250494,  2635921, -3548272, -2994039,  1869119,  1903435, -1050970,
+║  -1333058,  1237275, -3318210, -1430225,  -451100,  1312455,  3306115, -1962642,
+║  -1279661,  1917081, -2546312, -1374803,  1500165,   777191,  2235880,  3406031,
+║   -542412, -2831860, -1671176, -1846953, -2584293, -3724270,   594136, -3776993,
+║  -2013608,  2432395,  2454455,  -164721,  1957272,  3369112,   185531, -1207385,
+║  -3183426,   162844,  1616392,  3014001,   810149,  1652634, -3694233, -1799107,
+║  -3038916,  3523897,  3866901,   269760,  2213111,  -975884,  1717735,   472078,
+║   -426683,  1723600, -1803090,  1910376, -1667432, -1104333,  -260646, -3833893,
+║  -2939036, -2235985,  -420899, -2286327,   183443,  -976891,  1612842, -3545687,
+║   -554416,  3919660,   -48306, -1362209,  3937738,  1400424,  -846154,  1976782
+║  } ◇
+
+/* 𐰊 forward NTT — in-place, no modular reduction after add/sub.
+ * Output is in bit-reversed coefficient order (which is canonical for
+ * pointwise multiplication; both operands and result share the same order).
+ */
+△ ntt ○ a ─ @INT32 ─ VOID ═╗
+║  · k ─ INT32 ─ 0 ◇
+║  · len ─ INT32 ─ 128 ◇
+║  · start ─ INT32 ─ 0 ◇
+║  · j ─ INT32 ─ 0 ◇
+║  · zeta ─ INT32 ─ 0 ◇
+║  · t ─ INT32 ─ 0 ◇
+║
+║  ⁿ len > 0 ═╗
+║  ║  start ─ 0 ◇
+║  ║  ⁿ start < 256 ═╗
+║  ║  ║  k ─ k + 1 ◇
+║  ║  ║  zeta ─ DILITHIUM_ZETAS[k] ◇
+║  ║  ║  j ─ start ◇
+║  ║  ║  ⁿ j < start + len ═╗
+║  ║  ║  ║  t ─ montgomery_reduce ○ zeta * a[j + len] ◇ ◇
+║  ║  ║  ║  a[j + len] ─ a[j] - t ◇
+║  ║  ║  ║  a[j] ─ a[j] + t ◇
+║  ║  ║  ║  j ─ j + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  start ─ j + len ◇        /* j ended at start+len; advance one more */
+║  ║  ╚═══ 3 ═══╝
+║  ║  len ─ len >> 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* 𐰊 inverse NTT with multiplication by Montgomery factor 2^32.
+ * f = 41978 = mont^2 / 256  (constant from reference)
+ */
+· DILITHIUM_INVNTT_F ─ INT32 ─ 41978 ◇
+
+△ invntt_tomont ○ a ─ @INT32 ─ VOID ═╗
+║  · start ─ INT32 ─ 0 ◇
+║  · len ─ INT32 ─ 1 ◇
+║  · j ─ INT32 ─ 0 ◇
+║  · k ─ INT32 ─ 256 ◇
+║  · t ─ INT32 ─ 0 ◇
+║  · u ─ INT32 ─ 0 ◇
+║  · zeta ─ INT32 ─ 0 ◇
+║
+║  ⁿ len < 256 ═╗
+║  ║  start ─ 0 ◇
+║  ║  ⁿ start < 256 ═╗
+║  ║  ║  k ─ k - 1 ◇
+║  ║  ║  zeta ─ -DILITHIUM_ZETAS[k] ◇
+║  ║  ║  j ─ start ◇
+║  ║  ║  ⁿ j < start + len ═╗
+║  ║  ║  ║  t ─ a[j] ◇
+║  ║  ║  ║  u ─ a[j + len] ◇                      /* cache: 1 load instead of 3 */
+║  ║  ║  ║  a[j] ─ t + u ◇
+║  ║  ║  ║  a[j + len] ─ montgomery_reduce ○ zeta * (t - u) ◇ ◇
+║  ║  ║  ║  j ─ j + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  start ─ j + len ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  len ─ len << 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Final scaling: multiply by f = mont^2/N */
+║  j ─ 0 ◇
+║  ⁿ j < 256 ═╗
+║  ║  a[j] ─ montgomery_reduce ○ DILITHIUM_INVNTT_F * a[j] ◇ ◇
+║  ║  j ─ j + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+
+╔═ DILITHIUM_POLY ═╗
+
+/* 𐰋 Poly — single polynomial, 256 INT32 coefficients */
+□ Poly ═╗
+║  coeffs ─ INT32[256]
+╚═══ 1 ═══╝
+
+/* 𐰉 poly_zero — set all coefficients to 0 */
+△ poly_zero ○ p ─ @Poly ─ VOID ═╗
+║  · i ─ INT32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  p ─ △ coeffs[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* 𐰉 poly_copy — c := a */
+△ poly_copy ○ c ─ @Poly ─ a ─ @Poly ─ VOID ═╗
+║  · i ─ INT32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  c ─ △ coeffs[i] ─ a ─ △ coeffs[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* 𐰊 poly_add — c := a + b coefficient-wise (no modular reduction) */
+△ poly_add ○ c ─ @Poly ─ a ─ @Poly ─ b ─ @Poly ─ VOID ═╗
+║  · i ─ INT32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  c ─ △ coeffs[i] ─ a ─ △ coeffs[i] + b ─ △ coeffs[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* 𐰊 poly_sub — c := a - b coefficient-wise (no modular reduction) */
+△ poly_sub ○ c ─ @Poly ─ a ─ @Poly ─ b ─ @Poly ─ VOID ═╗
+║  · i ─ INT32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  c ─ △ coeffs[i] ─ a ─ △ coeffs[i] - b ─ △ coeffs[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* 𐰊 poly_shiftl — c := a << D  (used in pack/unpack of t1) */
+△ poly_shiftl ○ a ─ @Poly ─ VOID ═╗
+║  · i ─ INT32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  a ─ △ coeffs[i] ─ a ─ △ coeffs[i] << DILITHIUM_D ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* 𐰊 poly_ntt — wraps ntt() around a Poly */
+△ poly_ntt ○ a ─ @Poly ─ VOID ═╗
+║  ntt ○ &a ─ △ coeffs[0] ◇
+╚═══ 1 ═══╝
+
+/* 𐰊 poly_invntt_tomont — wraps invntt_tomont() */
+△ poly_invntt_tomont ○ a ─ @Poly ─ VOID ═╗
+║  invntt_tomont ○ &a ─ △ coeffs[0] ◇
+╚═══ 1 ═══╝
+
+/* 𐰊 poly_pointwise_montgomery — c := a * b (pointwise in NTT domain) */
+△ poly_pointwise_montgomery ○ c ─ @Poly ─ a ─ @Poly ─ b ─ @Poly ─ VOID ═╗
+║  · i ─ INT32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  c ─ △ coeffs[i] ─ montgomery_reduce ○ (a ─ △ coeffs[i]) * (b ─ △ coeffs[i]) ◇ ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* 𐰊 poly_reduce — apply reduce32 to every coefficient */
+△ poly_reduce ○ a ─ @Poly ─ VOID ═╗
+║  · i ─ INT32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  a ─ △ coeffs[i] ─ reduce32 ○ a ─ △ coeffs[i] ◇ ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* 𐰊 poly_caddq — apply caddq to every coefficient */
+△ poly_caddq ○ a ─ @Poly ─ VOID ═╗
+║  · i ─ INT32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  a ─ △ coeffs[i] ─ caddq ○ a ─ △ coeffs[i] ◇ ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+╔═ DILITHIUM_SAMPLE ═╗
+
+/* 𐰉 STREAM CONFIG */
+· STREAM128_BLOCKBYTES ─ U32 ─ 168 ◇   /* SHAKE-128 rate */
+· STREAM256_BLOCKBYTES ─ U32 ─ 136 ◇   /* SHAKE-256 rate */
+· POLY_UNIFORM_NBLOCKS     ─ U32 ─ 5 ◇   /* (768 + 167)/168 = 5 */
+· POLY_UNIFORM_ETA_NBLOCKS ─ U32 ─ 1 ◇   /* (136 + 135)/136 = 1 (ETA=2) */
+· POLY_UNIFORM_GAMMA1_NBLOCKS ─ U32 ─ 5 ◇   /* (640 + 135)/136 = 5 */
+
+/* 𐰋 stream_init: SHAKE128/256 init + absorb(seed || nonce_le_2bytes) + finalize */
+△ stream128_init ○ s ─ @Shake128State ─ seed ─ @U8 ─ nonce ─ U32 ─ VOID ═╗
+║  · nonce_buf ─ U8[2] ─ 0 ◇
+║  shake128_init ○ s ◇
+║  shake128_absorb ○ s ─ seed ─ SEEDBYTES ◇
+║  nonce_buf[0] ─ nonce & 0xFF ◇
+║  nonce_buf[1] ─ (nonce >> 8) & 0xFF ◇
+║  shake128_absorb ○ s ─ &nonce_buf[0] ─ 2 ◇
+║  shake128_finalize ○ s ◇
+╚═══ 1 ═══╝
+
+△ stream256_init ○ s ─ @Shake256State ─ seed ─ @U8 ─ seedlen ─ U32 ─ nonce ─ U32 ─ VOID ═╗
+║  · nonce_buf ─ U8[2] ─ 0 ◇
+║  shake256_init ○ s ◇
+║  shake256_absorb ○ s ─ seed ─ seedlen ◇
+║  nonce_buf[0] ─ nonce & 0xFF ◇
+║  nonce_buf[1] ─ (nonce >> 8) & 0xFF ◇
+║  shake256_absorb ○ s ─ &nonce_buf[0] ─ 2 ◇
+║  shake256_finalize ○ s ◇
+╚═══ 1 ═══╝
+
+/* 𐰊 rej_uniform: rejection-sample uniform in [0, Q-1] from byte stream
+ * Reads 3 bytes per attempt → 23-bit candidate, accept if < Q.
+ * Returns count of coefficients written.
+ */
+△ rej_uniform ○ a ─ @INT32 ─ len ─ U32 ─ buf ─ @U8 ─ buflen ─ U32 ─ U32 ═╗
+║  · ctr ─ U32 ─ 0 ◇
+║  · pos ─ U32 ─ 0 ◇
+║  · t ─ U32 ─ 0 ◇
+║
+║  ⁿ ctr < len ═╗
+║  ║  Φ pos + 3 > buflen ═╗
+║  ║  ║  → ctr ◇                    /* not enough bytes left */
+║  ║  ╚═══ 3 ═══╝
+║  ║  t ─ buf[pos] ◇
+║  ║  pos ─ pos + 1 ◇
+║  ║  t ─ t | (buf[pos] << 8) ◇
+║  ║  pos ─ pos + 1 ◇
+║  ║  t ─ t | (buf[pos] << 16) ◇
+║  ║  pos ─ pos + 1 ◇
+║  ║  t ─ t & 0x7FFFFF ◇            /* low 23 bits */
+║  ║  Φ t < DILITHIUM_Q ═╗
+║  ║  ║  a[ctr] ─ t ◇
+║  ║  ║  ctr ─ ctr + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  → ctr ◇
+╚═══ 1 ═══╝
+
+/* 𐰊 poly_uniform: SHAKE-128 stream → rej_uniform until 256 coeffs collected */
+△ poly_uniform ○ a ─ @Poly ─ seed ─ @U8 ─ nonce ─ U32 ─ VOID ═╗
+║  · state ─ Shake128State ─ 0 ◇
+║  · buf ─ U8[842] ─ 0 ◇             /* POLY_UNIFORM_NBLOCKS*168 + 2 = 842 */
+║  · buflen ─ U32 ─ 840 ◇            /* 5 * 168 */
+║  · ctr ─ U32 ─ 0 ◇
+║  · off ─ U32 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║
+║  stream128_init ○ &state ─ seed ─ nonce ◇
+║
+║  /* Squeeze NBLOCKS*168 bytes upfront */
+║  i ─ 0 ◇
+║  ⁿ i < POLY_UNIFORM_NBLOCKS ═╗
+║  ║  shake128_squeezeblock ○ &state ─ &buf[i * 168] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  ctr ─ rej_uniform ○ &a ─ △ coeffs[0] ─ 256 ─ &buf[0] ─ buflen ◇ ◇
+║
+║  /* Loop: refill stream and continue sampling until 256 coefficients */
+║  ⁿ ctr < 256 ═╗
+║  ║  off ─ buflen % 3 ◇
+║  ║  i ─ 0 ◇
+║  ║  ⁿ i < off ═╗
+║  ║  ║  buf[i] ─ buf[buflen - off + i] ◇
+║  ║  ║  i ─ i + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  shake128_squeezeblock ○ &state ─ &buf[off] ◇
+║  ║  buflen ─ STREAM128_BLOCKBYTES + off ◇
+║  ║  ctr ─ ctr + rej_uniform ○ &a ─ △ coeffs[ctr] ─ 256 - ctr ─ &buf[0] ─ buflen ◇ ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ rej_eta ○ a ─ @INT32 ─ len ─ U32 ─ buf ─ @U8 ─ buflen ─ U32 ─ U32 ═╗
+║  · ctr ─ U32 ─ 0 ◇
+║  · pos ─ U32 ─ 0 ◇
+║  · t0 ─ U32 ─ 0 ◇
+║  · t1 ─ U32 ─ 0 ◇
+║
+║  ⁿ ctr < len ═╗
+║  ║  Φ pos >= buflen ═╗
+║  ║  ║  → ctr ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  t0 ─ buf[pos] & 0x0F ◇
+║  ║  t1 ─ buf[pos] >> 4 ◇
+║  ║  pos ─ pos + 1 ◇
+║  ║  Φ t0 < 15 ═╗
+║  ║  ║  t0 ─ t0 - ((205 * t0) >> 10) * 5 ◇   /* t0 mod 5, t0 ∈ [0,14] */
+║  ║  ║  a[ctr] ─ DILITHIUM_ETA - t0 ◇
+║  ║  ║  ctr ─ ctr + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  Φ t1 < 15 ═╗
+║  ║  ║  Φ ctr < len ═╗
+║  ║  ║  ║  t1 ─ t1 - ((205 * t1) >> 10) * 5 ◇  /* t1 mod 5, t1 ∈ [0,14] */
+║  ║  ║  ║  a[ctr] ─ DILITHIUM_ETA - t1 ◇
+║  ║  ║  ║  ctr ─ ctr + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║  → ctr ◇
+╚═══ 1 ═══╝
+
+/* 𐰊 poly_uniform_eta: SHAKE-256(seed||nonce) → rej_eta until 256 coeffs */
+△ poly_uniform_eta ○ a ─ @Poly ─ seed ─ @U8 ─ nonce ─ U32 ─ VOID ═╗
+║  · state ─ Shake256State ─ 0 ◇
+║  · buf ─ U8[136] ─ 0 ◇             /* POLY_UNIFORM_ETA_NBLOCKS * 136 = 136 */
+║  · buflen ─ U32 ─ 136 ◇
+║  · ctr ─ U32 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║
+║  stream256_init ○ &state ─ seed ─ CRHBYTES ─ nonce ◇
+║
+║  /* Squeeze NBLOCKS*136 bytes upfront via shared keccak helper */
+║  i ─ 0 ◇
+║  ⁿ i < POLY_UNIFORM_ETA_NBLOCKS ═╗
+║  ║  keccak_squeeze_block ○ &state ─ △ kec ─ &buf[i * 136] ─ 136 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  ctr ─ rej_eta ○ &a ─ △ coeffs[0] ─ 256 ─ &buf[0] ─ buflen ◇ ◇
+║
+║  ⁿ ctr < 256 ═╗
+║  ║  keccak_squeeze_block ○ &state ─ △ kec ─ &buf[0] ─ 136 ◇
+║  ║  ctr ─ ctr + rej_eta ○ &a ─ △ coeffs[ctr] ─ 256 - ctr ─ &buf[0] ─ STREAM256_BLOCKBYTES ◇ ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+
+△ polyz_unpack ○ r ─ @Poly ─ a ─ @U8 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · v0 ─ U32 ─ 0 ◇
+║  · v1 ─ U32 ─ 0 ◇
+║
+║  ⁿ i < 128 ═╗                       /* N/2 = 128 iterations */
+║  ║  v0 ─ a[5 * i] ◇
+║  ║  v0 ─ v0 | (a[5 * i + 1] << 8) ◇
+║  ║  v0 ─ v0 | (a[5 * i + 2] << 16) ◇
+║  ║  v0 ─ v0 & 0xFFFFF ◇
+║  ║
+║  ║  v1 ─ a[5 * i + 2] >> 4 ◇
+║  ║  v1 ─ v1 | (a[5 * i + 3] << 4) ◇
+║  ║  v1 ─ v1 | (a[5 * i + 4] << 12) ◇
+║  ║  /* No mask needed: exactly 20 bits */
+║  ║
+║  ║  r ─ △ coeffs[2 * i] ─ DILITHIUM_GAMMA1 - v0 ◇
+║  ║  r ─ △ coeffs[2 * i + 1] ─ DILITHIUM_GAMMA1 - v1 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+
+△ poly_uniform_gamma1 ○ a ─ @Poly ─ seed ─ @U8 ─ nonce ─ U32 ─ VOID ═╗
+║  · state ─ Shake256State ─ 0 ◇
+║  · buf ─ U8[680] ─ 0 ◇              /* 5 blocks × 136 = 680 (need 640) */
+║  · i ─ U32 ─ 0 ◇
+║
+║  stream256_init ○ &state ─ seed ─ CRHBYTES ─ nonce ◇
+║
+║  i ─ 0 ◇
+║  ⁿ i < POLY_UNIFORM_GAMMA1_NBLOCKS ═╗
+║  ║  keccak_squeeze_block ○ &state ─ △ kec ─ &buf[i * 136] ─ 136 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  polyz_unpack ○ a ─ &buf[0] ◇
+╚═══ 1 ═══╝
+
+
+△ poly_challenge ○ c ─ @Poly ─ seed ─ @U8 ─ VOID ═╗
+║  · state ─ Shake256State ─ 0 ◇
+║  · buf ─ U8[136] ─ 0 ◇             /* one SHAKE-256 block */
+║  · signs ─ U64 ─ 0 ◇
+║  · pos ─ U32 ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  · b ─ U32 ─ 0 ◇
+║  · sign_bit ─ INT32 ─ 0 ◇
+║
+║  shake256_init ○ &state ◇
+║  shake256_absorb ○ &state ─ seed ─ CTILDEBYTES ◇
+║  shake256_finalize ○ &state ◇
+║
+║  /* Squeeze first block via shared keccak helper */
+║  keccak_squeeze_block ○ &state ─ △ kec ─ &buf[0] ─ 136 ◇
+║
+║  /* signs = first 8 bytes as little-endian U64 */
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  signs ─ signs | (buf[i] << (i * 8)) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  pos ─ 8 ◇
+║
+║  /* Zero all coefficients */
+║  i ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  c ─ △ coeffs[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Place TAU=60 signs at random positions via rejection sampling */
+║  i ─ 256 - DILITHIUM_TAU ◇
+║  ⁿ i < 256 ═╗
+║  ║  /* do { ... } while(b > i) — get b <= i */
+║  ║  b ─ i + 1 ◇                     /* force first iteration */
+║  ║  ⁿ b > i ═╗
+║  ║  ║  Φ pos >= 136 ═╗
+║  ║  ║  ║  keccak_squeeze_block ○ &state ─ △ kec ─ &buf[0] ─ 136 ◇
+║  ║  ║  ║  pos ─ 0 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  b ─ buf[pos] ◇
+║  ║  ║  pos ─ pos + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  /* swap: c[i] := c[b]; c[b] := 1 - 2*(signs & 1) */
+║  ║  c ─ △ coeffs[i] ─ c ─ △ coeffs[b] ◇
+║  ║  sign_bit ─ 1 - 2 * (signs & 1) ◇
+║  ║  c ─ △ coeffs[b] ─ sign_bit ◇
+║  ║  signs ─ signs >> 1 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+
+
+╔═ DILITHIUM_PACK ═╗
+
+/* 𐰉 Vector types — flat arrays of Poly. Poly itself is INT32[256] = 1024B,
+ * power of two so &v.vec[i] codegen uses LSL #10 stride. */
+
+□ Polyvecl ═╗
+║  vec ─ Poly[7]
+╚═══ 1 ═══╝
+
+□ Polyveck ═╗
+║  vec ─ Poly[8]
+╚═══ 1 ═══╝
+
+/* ──────────────────────────────────────────────────────────────────────── */
+
+△ polyt1_pack ○ r ─ @U8 ─ a ─ @Poly ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · c0 ─ U32 ─ 0 ◇
+║  · c1 ─ U32 ─ 0 ◇
+║  · c2 ─ U32 ─ 0 ◇
+║  · c3 ─ U32 ─ 0 ◇
+║  ⁿ i < 64 ═╗
+║  ║  c0 ─ a ─ △ coeffs[4 * i + 0] ◇
+║  ║  c1 ─ a ─ △ coeffs[4 * i + 1] ◇
+║  ║  c2 ─ a ─ △ coeffs[4 * i + 2] ◇
+║  ║  c3 ─ a ─ △ coeffs[4 * i + 3] ◇
+║  ║  r[5 * i + 0] ─ c0 & 0xFF ◇
+║  ║  r[5 * i + 1] ─ ((c0 >> 8) | (c1 << 2)) & 0xFF ◇
+║  ║  r[5 * i + 2] ─ ((c1 >> 6) | (c2 << 4)) & 0xFF ◇
+║  ║  r[5 * i + 3] ─ ((c2 >> 4) | (c3 << 6)) & 0xFF ◇
+║  ║  r[5 * i + 4] ─ (c3 >> 2) & 0xFF ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyt1_unpack ○ r ─ @Poly ─ a ─ @U8 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 64 ═╗
+║  ║  r ─ △ coeffs[4 * i + 0] ─ ((a[5 * i + 0] >> 0) | (a[5 * i + 1] << 8)) & 0x3FF ◇
+║  ║  r ─ △ coeffs[4 * i + 1] ─ ((a[5 * i + 1] >> 2) | (a[5 * i + 2] << 6)) & 0x3FF ◇
+║  ║  r ─ △ coeffs[4 * i + 2] ─ ((a[5 * i + 2] >> 4) | (a[5 * i + 3] << 4)) & 0x3FF ◇
+║  ║  r ─ △ coeffs[4 * i + 3] ─ ((a[5 * i + 3] >> 6) | (a[5 * i + 4] << 2)) & 0x3FF ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* ──────────────────────────────────────────────────────────────────────── */
+
+· DILITHIUM_T0_BIAS ─ INT32 ─ 4096 ◇
+
+△ polyt0_pack ○ r ─ @U8 ─ a ─ @Poly ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · t0 ─ U32 ─ 0 ◇
+║  · t1 ─ U32 ─ 0 ◇
+║  · t2 ─ U32 ─ 0 ◇
+║  · t3 ─ U32 ─ 0 ◇
+║  · t4 ─ U32 ─ 0 ◇
+║  · t5 ─ U32 ─ 0 ◇
+║  · t6 ─ U32 ─ 0 ◇
+║  · t7 ─ U32 ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  t0 ─ (DILITHIUM_T0_BIAS - a ─ △ coeffs[8 * i + 0]) & 0x1FFF ◇
+║  ║  t1 ─ (DILITHIUM_T0_BIAS - a ─ △ coeffs[8 * i + 1]) & 0x1FFF ◇
+║  ║  t2 ─ (DILITHIUM_T0_BIAS - a ─ △ coeffs[8 * i + 2]) & 0x1FFF ◇
+║  ║  t3 ─ (DILITHIUM_T0_BIAS - a ─ △ coeffs[8 * i + 3]) & 0x1FFF ◇
+║  ║  t4 ─ (DILITHIUM_T0_BIAS - a ─ △ coeffs[8 * i + 4]) & 0x1FFF ◇
+║  ║  t5 ─ (DILITHIUM_T0_BIAS - a ─ △ coeffs[8 * i + 5]) & 0x1FFF ◇
+║  ║  t6 ─ (DILITHIUM_T0_BIAS - a ─ △ coeffs[8 * i + 6]) & 0x1FFF ◇
+║  ║  t7 ─ (DILITHIUM_T0_BIAS - a ─ △ coeffs[8 * i + 7]) & 0x1FFF ◇
+║  ║  r[13 * i + 0]  ─ t0 & 0xFF ◇
+║  ║  r[13 * i + 1]  ─ ((t0 >> 8)  | (t1 << 5)) & 0xFF ◇
+║  ║  r[13 * i + 2]  ─ (t1 >> 3) & 0xFF ◇
+║  ║  r[13 * i + 3]  ─ ((t1 >> 11) | (t2 << 2)) & 0xFF ◇
+║  ║  r[13 * i + 4]  ─ ((t2 >> 6)  | (t3 << 7)) & 0xFF ◇
+║  ║  r[13 * i + 5]  ─ (t3 >> 1) & 0xFF ◇
+║  ║  r[13 * i + 6]  ─ ((t3 >> 9)  | (t4 << 4)) & 0xFF ◇
+║  ║  r[13 * i + 7]  ─ (t4 >> 4) & 0xFF ◇
+║  ║  r[13 * i + 8]  ─ ((t4 >> 12) | (t5 << 1)) & 0xFF ◇
+║  ║  r[13 * i + 9]  ─ ((t5 >> 7)  | (t6 << 6)) & 0xFF ◇
+║  ║  r[13 * i + 10] ─ (t6 >> 2) & 0xFF ◇
+║  ║  r[13 * i + 11] ─ ((t6 >> 10) | (t7 << 3)) & 0xFF ◇
+║  ║  r[13 * i + 12] ─ (t7 >> 5) & 0xFF ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyt0_unpack ○ r ─ @Poly ─ a ─ @U8 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · t0 ─ U32 ─ 0 ◇
+║  · t1 ─ U32 ─ 0 ◇
+║  · t2 ─ U32 ─ 0 ◇
+║  · t3 ─ U32 ─ 0 ◇
+║  · t4 ─ U32 ─ 0 ◇
+║  · t5 ─ U32 ─ 0 ◇
+║  · t6 ─ U32 ─ 0 ◇
+║  · t7 ─ U32 ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  t0 ─ (a[13 * i + 0]       | (a[13 * i + 1]  << 8)) & 0x1FFF ◇
+║  ║  t1 ─ ((a[13 * i + 1] >> 5) | (a[13 * i + 2] << 3) | (a[13 * i + 3] << 11)) & 0x1FFF ◇
+║  ║  t2 ─ ((a[13 * i + 3] >> 2) | (a[13 * i + 4] << 6)) & 0x1FFF ◇
+║  ║  t3 ─ ((a[13 * i + 4] >> 7) | (a[13 * i + 5] << 1) | (a[13 * i + 6] << 9)) & 0x1FFF ◇
+║  ║  t4 ─ ((a[13 * i + 6] >> 4) | (a[13 * i + 7] << 4) | (a[13 * i + 8] << 12)) & 0x1FFF ◇
+║  ║  t5 ─ ((a[13 * i + 8] >> 1) | (a[13 * i + 9] << 7)) & 0x1FFF ◇
+║  ║  t6 ─ ((a[13 * i + 9] >> 6) | (a[13 * i + 10] << 2) | (a[13 * i + 11] << 10)) & 0x1FFF ◇
+║  ║  t7 ─ ((a[13 * i + 11] >> 3) | (a[13 * i + 12] << 5)) & 0x1FFF ◇
+║  ║  r ─ △ coeffs[8 * i + 0] ─ DILITHIUM_T0_BIAS - t0 ◇
+║  ║  r ─ △ coeffs[8 * i + 1] ─ DILITHIUM_T0_BIAS - t1 ◇
+║  ║  r ─ △ coeffs[8 * i + 2] ─ DILITHIUM_T0_BIAS - t2 ◇
+║  ║  r ─ △ coeffs[8 * i + 3] ─ DILITHIUM_T0_BIAS - t3 ◇
+║  ║  r ─ △ coeffs[8 * i + 4] ─ DILITHIUM_T0_BIAS - t4 ◇
+║  ║  r ─ △ coeffs[8 * i + 5] ─ DILITHIUM_T0_BIAS - t5 ◇
+║  ║  r ─ △ coeffs[8 * i + 6] ─ DILITHIUM_T0_BIAS - t6 ◇
+║  ║  r ─ △ coeffs[8 * i + 7] ─ DILITHIUM_T0_BIAS - t7 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* ──────────────────────────────────────────────────────────────────────── */
+
+△ polyeta_pack ○ r ─ @U8 ─ a ─ @Poly ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · t0 ─ U32 ─ 0 ◇
+║  · t1 ─ U32 ─ 0 ◇
+║  · t2 ─ U32 ─ 0 ◇
+║  · t3 ─ U32 ─ 0 ◇
+║  · t4 ─ U32 ─ 0 ◇
+║  · t5 ─ U32 ─ 0 ◇
+║  · t6 ─ U32 ─ 0 ◇
+║  · t7 ─ U32 ─ 0 ◇
+║  ⁿ i < 32 ═╗                        /* N/8 = 32 iterations */
+║  ║  t0 ─ (DILITHIUM_ETA - a ─ △ coeffs[8 * i + 0]) & 0x7 ◇
+║  ║  t1 ─ (DILITHIUM_ETA - a ─ △ coeffs[8 * i + 1]) & 0x7 ◇
+║  ║  t2 ─ (DILITHIUM_ETA - a ─ △ coeffs[8 * i + 2]) & 0x7 ◇
+║  ║  t3 ─ (DILITHIUM_ETA - a ─ △ coeffs[8 * i + 3]) & 0x7 ◇
+║  ║  t4 ─ (DILITHIUM_ETA - a ─ △ coeffs[8 * i + 4]) & 0x7 ◇
+║  ║  t5 ─ (DILITHIUM_ETA - a ─ △ coeffs[8 * i + 5]) & 0x7 ◇
+║  ║  t6 ─ (DILITHIUM_ETA - a ─ △ coeffs[8 * i + 6]) & 0x7 ◇
+║  ║  t7 ─ (DILITHIUM_ETA - a ─ △ coeffs[8 * i + 7]) & 0x7 ◇
+║  ║  r[3 * i + 0] ─ (t0 | (t1 << 3) | (t2 << 6)) & 0xFF ◇
+║  ║  r[3 * i + 1] ─ ((t2 >> 2) | (t3 << 1) | (t4 << 4) | (t5 << 7)) & 0xFF ◇
+║  ║  r[3 * i + 2] ─ ((t5 >> 1) | (t6 << 2) | (t7 << 5)) & 0xFF ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyeta_unpack ○ r ─ @Poly ─ a ─ @U8 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 32 ═╗                        /* N/8 = 32 iterations */
+║  ║  r ─ △ coeffs[8 * i + 0] ─ DILITHIUM_ETA - ((a[3 * i + 0] >> 0) & 0x7) ◇
+║  ║  r ─ △ coeffs[8 * i + 1] ─ DILITHIUM_ETA - ((a[3 * i + 0] >> 3) & 0x7) ◇
+║  ║  r ─ △ coeffs[8 * i + 2] ─ DILITHIUM_ETA - (((a[3 * i + 0] >> 6) | (a[3 * i + 1] << 2)) & 0x7) ◇
+║  ║  r ─ △ coeffs[8 * i + 3] ─ DILITHIUM_ETA - ((a[3 * i + 1] >> 1) & 0x7) ◇
+║  ║  r ─ △ coeffs[8 * i + 4] ─ DILITHIUM_ETA - ((a[3 * i + 1] >> 4) & 0x7) ◇
+║  ║  r ─ △ coeffs[8 * i + 5] ─ DILITHIUM_ETA - (((a[3 * i + 1] >> 7) | (a[3 * i + 2] << 1)) & 0x7) ◇
+║  ║  r ─ △ coeffs[8 * i + 6] ─ DILITHIUM_ETA - ((a[3 * i + 2] >> 2) & 0x7) ◇
+║  ║  r ─ △ coeffs[8 * i + 7] ─ DILITHIUM_ETA - ((a[3 * i + 2] >> 5) & 0x7) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* ──────────────────────────────────────────────────────────────────────── */
+
+△ polyz_pack ○ r ─ @U8 ─ a ─ @Poly ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · c0 ─ U32 ─ 0 ◇
+║  · c1 ─ U32 ─ 0 ◇
+║  ⁿ i < 128 ═╗
+║  ║  c0 ─ (DILITHIUM_GAMMA1 - a ─ △ coeffs[2 * i + 0]) & 0xFFFFF ◇
+║  ║  c1 ─ (DILITHIUM_GAMMA1 - a ─ △ coeffs[2 * i + 1]) & 0xFFFFF ◇
+║  ║  r[5 * i + 0] ─ c0 & 0xFF ◇
+║  ║  r[5 * i + 1] ─ (c0 >> 8) & 0xFF ◇
+║  ║  r[5 * i + 2] ─ ((c0 >> 16) | (c1 << 4)) & 0xFF ◇
+║  ║  r[5 * i + 3] ─ (c1 >> 4) & 0xFF ◇
+║  ║  r[5 * i + 4] ─ (c1 >> 12) & 0xFF ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* ──────────────────────────────────────────────────────────────────────── */
+
+△ polyw1_pack ○ r ─ @U8 ─ a ─ @Poly ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 128 ═╗
+║  ║  r[i] ─ (a ─ △ coeffs[2 * i + 0] | (a ─ △ coeffs[2 * i + 1] << 4)) & 0xFF ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Vector wrappers — loop over K or L sub-polys and call the per-poly op.   */
+
+△ polyveck_add ○ c ─ @Polyveck ─ a ─ @Polyveck ─ b ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_add ○ &c ─ △ vec[i] ─ &a ─ △ vec[i] ─ &b ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyveck_sub ○ c ─ @Polyveck ─ a ─ @Polyveck ─ b ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_sub ○ &c ─ △ vec[i] ─ &a ─ △ vec[i] ─ &b ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyvecl_add ○ c ─ @Polyvecl ─ a ─ @Polyvecl ─ b ─ @Polyvecl ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  poly_add ○ &c ─ △ vec[i] ─ &a ─ △ vec[i] ─ &b ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyveck_reduce ○ a ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_reduce ○ &a ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyvecl_reduce ○ a ─ @Polyvecl ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  poly_reduce ○ &a ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyveck_caddq ○ a ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_caddq ○ &a ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyveck_shiftl ○ a ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_shiftl ○ &a ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyveck_ntt ○ a ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_ntt ○ &a ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyvecl_ntt ○ a ─ @Polyvecl ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  poly_ntt ○ &a ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyveck_invntt_tomont ○ a ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_invntt_tomont ○ &a ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ polyvecl_invntt_tomont ○ a ─ @Polyvecl ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  poly_invntt_tomont ○ &a ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* polyvecl_pointwise_acc_montgomery: c = sum_{i=0..L-1} u[i] *_pw v[i]      */
+△ polyvecl_pointwise_acc_montgomery ○ c ─ @Poly ─ u ─ @Polyvecl ─ v ─ @Polyvecl ─ VOID ═╗
+║  · t ─ Poly ─ 0 ◇
+║  · i ─ U32 ─ 0 ◇
+║  /* u, v are @Polyvecl pointers — use `u ─ △ vec[i]` (deref + field),
+║   * NOT `&u ─ △ vec[i]` (which would address the spill slot of the pointer). */
+║  poly_pointwise_montgomery ○ c ─ u ─ △ vec[0] ─ v ─ △ vec[0] ◇
+║  i ─ 1 ◇
+║  ⁿ i < 7 ═╗
+║  ║  poly_pointwise_montgomery ○ &t ─ u ─ △ vec[i] ─ v ─ △ vec[i] ◇
+║  ║  poly_add ○ c ─ c ─ &t ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* Pack a Polyveck of w1 polynomials into K * 128 bytes.                    */
+△ polyveck_pack_w1 ○ r ─ @U8 ─ w1 ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  polyw1_pack ○ &r[i * 128] ─ &w1 ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* ──────────────────────────────────────────────────────────────────────── */
+ 
+△ polyveck_decompose ○ v1 ─ @Polyveck ─ v0 ─ @Polyveck ─ v ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_decompose ○ &v1 ─ △ vec[i] ─ &v0 ─ △ vec[i] ─ &v ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* polyvecl_chknorm: returns 0 if all L polys' coeffs in (-B, B), else 1 */
+△ polyvecl_chknorm ○ v ─ @Polyvecl ─ B ─ INT32 ─ S32 ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · r ─ S32 ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  r ─ poly_chknorm ○ &v ─ △ vec[i] ─ B ◇ ◇
+║  ║  Φ r ╱ 0 ═╗
+║  ║  ║  → 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+/* polyveck_chknorm: returns 0 if all K polys' coeffs in (-B, B), else 1 */
+△ polyveck_chknorm ○ v ─ @Polyveck ─ B ─ INT32 ─ S32 ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · r ─ S32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  r ─ poly_chknorm ○ &v ─ △ vec[i] ─ B ◇ ◇
+║  ║  Φ r ╱ 0 ═╗
+║  ║  ║  → 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+/* polyveck_make_hint: returns total popcount of hint bits across K polys */
+△ polyveck_make_hint ○ h ─ @Polyveck ─ v0 ─ @Polyveck ─ v1 ─ @Polyveck ─ S32 ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · sum ─ INT32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  sum ─ sum + poly_make_hint ○ &h ─ △ vec[i] ─ &v0 ─ △ vec[i] ─ &v1 ─ △ vec[i] ◇ ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → sum ◇
+╚═══ 1 ═══╝
+
+/* polyveck_use_hint: apply hint to recover w1 across K polys */
+△ polyveck_use_hint ○ w ─ @Polyveck ─ v ─ @Polyveck ─ h ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_use_hint ○ &w ─ △ vec[i] ─ &v ─ △ vec[i] ─ &h ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ pack_h ○ r ─ @U8 ─ h ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║  · k ─ U32 ─ 0 ◇
+║  /* Zero first ω + K = 75 + 8 = 83 bytes */
+║  i ─ 0 ◇
+║  ⁿ i < 83 ═╗
+║  ║  r[i] ─ 0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  /* For each poly i, append index of every coeff == 1 */
+║  · v ─ INT32 ─ 0 ◇
+║  · poly_ptr ─ @Poly ─ 0 ◇
+║  k ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_ptr ─ h ─ △ vec[i] ◇
+║  ║  j ─ 0 ◇
+║  ║  ⁿ j < 256 ═╗
+║  ║  ║  v ─ poly_ptr ─ △ coeffs[j] ◇
+║  ║  ║  Φ v ╱ 0 ═╗
+║  ║  ║  ║  r[k] ─ j ◇
+║  ║  ║  ║  k ─ k + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  j ─ j + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  r[75 + i] ─ k ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* ──────────────────────────────────────────────────────────────────────── */
+
+△ power2round ○ a0 ─ @INT32 ─ a1 ─ @INT32 ─ a ─ INT32 ─ VOID ═╗
+║  · v ─ INT32 ─ 0 ◇
+║  v ─ (a + 4095) >> 13 ◇
+║  a1[0] ─ v ◇
+║  a0[0] ─ a - (v << 13) ◇
+╚═══ 1 ═══╝
+
+/* decompose: split a (mod Q) into (a1, a0) per FIPS 204 §7.4               */
+/* a1 ∈ [0,15], a0 ∈ (-γ2, γ2]; constants: 1025, 1<<21, 2γ2=523776, (Q-1)/2 */
+△ decompose ○ a0 ─ @INT32 ─ a1 ─ @INT32 ─ a ─ INT32 ─ VOID ═╗
+║  · t ─ INT32 ─ 0 ◇
+║  · ofs ─ INT32 ─ 0 ◇
+║  t ─ (a + 127) >> 7 ◇
+║  t ─ (t * 1025 + 2097152) >> 22 ◇
+║  t ─ t & 15 ◇
+║  a1[0] ─ t ◇
+║  ofs ─ a - t * 523776 ◇
+║  /* [stack fix] branch-free: subtract q iff ofs > (q-1)/2 */
+║  ofs ─ ofs - (((4190208 - ofs) >> 31) & DILITHIUM_Q) ◇
+║  a0[0] ─ ofs ◇
+╚═══ 1 ═══╝
+
+/* make_hint: 1 if low-bits of (r+z) decompose to a different a1 than r     */
+△ make_hint ○ z ─ INT32 ─ r ─ INT32 ─ U32 ═╗
+║  · a1_old ─ INT32 ─ 0 ◇
+║  · a1_new ─ INT32 ─ 0 ◇
+║  · scratch ─ INT32 ─ 0 ◇
+║  · d ─ U64 ─ 0 ◇
+║  decompose ○ &scratch ─ &a1_old ─ r ◇
+║  decompose ○ &scratch ─ &a1_new ─ r + z ◇
+║  /* [stack fix] branch-free (a1_old != a1_new) */
+║  d ─ a1_old ^ a1_new ◇
+║  d ─ (0 - d) >> 63 ◇
+║  → d ◇
+╚═══ 1 ═══╝
+
+/* use_hint: recover the high-bits of r given decompose(r) and the hint     */
+△ use_hint ○ a ─ INT32 ─ hint ─ U32 ─ INT32 ═╗
+║  · a1 ─ INT32 ─ 0 ◇
+║  · a0 ─ INT32 ─ 0 ◇
+║  decompose ○ &a0 ─ &a1 ─ a ◇
+║  Φ hint == 0 ═╗
+║  ║  → a1 ◇
+║  ╚═══ 3 ═══╝
+║  Φ a0 > 0 ═╗
+║  ║  → (a1 + 1) & 15 ◇
+║  ╚═══ 3 ═══╝
+║  → (a1 - 1) & 15 ◇
+╚═══ 1 ═══╝
+
+/* poly_chknorm: 0 iff every centered |a[i]| < B; 1 if any out-of-range.    */
+△ poly_chknorm ○ a ─ @Poly ─ B ─ INT32 ─ S32 ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · t ─ INT32 ─ 0 ◇
+║  · v ─ INT32 ─ 0 ◇
+║  Φ B > 1047552 ═╗                /* (Q-1)/8 = 1047552 */
+║  ║  → 1 ◇
+║  ╚═══ 3 ═══╝
+║  ⁿ i < 256 ═╗
+║  ║  v ─ a ─ △ coeffs[i] ◇
+║  ║  t ─ v >> 31 ◇
+║  ║  t ─ v - (t & (2 * v)) ◇      /* abs(v) without branch */
+║  ║  Φ t >= B ═╗
+║  ║  ║  → 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+/* poly_decompose: vectorised decompose over all 256 coeffs.                */
+△ poly_decompose ○ a1 ─ @Poly ─ a0 ─ @Poly ─ a ─ @Poly ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · t1 ─ INT32 ─ 0 ◇
+║  · t0 ─ INT32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  decompose ○ &t0 ─ &t1 ─ a ─ △ coeffs[i] ◇
+║  ║  a1 ─ △ coeffs[i] ─ t1 ◇
+║  ║  a0 ─ △ coeffs[i] ─ t0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* poly_power2round: vectorised power2round over all 256 coeffs.            */
+△ poly_power2round ○ a1 ─ @Poly ─ a0 ─ @Poly ─ a ─ @Poly ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · t1 ─ INT32 ─ 0 ◇
+║  · t0 ─ INT32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  power2round ○ &t0 ─ &t1 ─ a ─ △ coeffs[i] ◇
+║  ║  a1 ─ △ coeffs[i] ─ t1 ◇
+║  ║  a0 ─ △ coeffs[i] ─ t0 ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* poly_make_hint: returns popcount of hints required.                      */
+△ poly_make_hint ○ h ─ @Poly ─ a0 ─ @Poly ─ a1 ─ @Poly ─ U32 ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · cnt ─ U32 ─ 0 ◇
+║  · bit ─ U32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  bit ─ make_hint ○ a0 ─ △ coeffs[i] ─ a1 ─ △ coeffs[i] ◇
+║  ║  h ─ △ coeffs[i] ─ bit ◇
+║  ║  cnt ─ cnt + bit ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  → cnt ◇
+╚═══ 1 ═══╝
+
+/* poly_use_hint: vectorised use_hint.                                      */
+△ poly_use_hint ○ b ─ @Poly ─ a ─ @Poly ─ h ─ @Poly ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · v ─ INT32 ─ 0 ◇
+║  ⁿ i < 256 ═╗
+║  ║  v ─ use_hint ○ a ─ △ coeffs[i] ─ h ─ △ coeffs[i] ◇
+║  ║  b ─ △ coeffs[i] ─ v ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Top-level pk / sk / sig packing (FIPS 204 §6.1.4)                        */
+
+/* pack_pk(pk, rho, t1):                                                    */
+/*   pk = rho (32) || polyveck_t1_packed (K * 320 = 2560) → total 2592B    */
+△ pack_pk ○ pk ─ @U8 ─ rho ─ @U8 ─ t1 ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  pk[i] ─ rho[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  polyt1_pack ○ &pk[32 + i * 320] ─ &t1 ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* unpack_pk(rho, t1, pk): inverse of pack_pk.                              */
+△ unpack_pk ○ rho ─ @U8 ─ t1 ─ @Polyveck ─ pk ─ @U8 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  rho[i] ─ pk[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  polyt1_unpack ○ &t1 ─ △ vec[i] ─ &pk[32 + i * 320] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+△ pack_sk ○ sk ─ @U8 ─ rho ─ @U8 ─ K_seed ─ @U8 ─ tr ─ @U8 ─ t0 ─ @Polyveck ─ s1 ─ @Polyvecl ─ s2 ─ @Polyveck ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · base ─ U32 ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  sk[i] ─ rho[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  sk[32 + i] ─ K_seed[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 64 ═╗
+║  ║  sk[64 + i] ─ tr[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  /* s1 region starts at offset 128 (32+32+64) */
+║  i ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  polyeta_pack ○ &sk[128 + i * 96] ─ &s1 ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  /* s2 region starts at offset 128 + 7*96 = 800 */
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  polyeta_pack ○ &sk[800 + i * 96] ─ &s2 ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  /* t0 region starts at offset 800 + 8*96 = 1568 */
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  polyt0_pack ○ &sk[1568 + i * 416] ─ &t0 ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+/* unpack_sk(rho, K_seed, tr, t0, s1, s2, sk): inverse                      */
+△ unpack_sk ○ rho ─ @U8 ─ K_seed ─ @U8 ─ tr ─ @U8 ─ t0 ─ @Polyveck ─ s1 ─ @Polyvecl ─ s2 ─ @Polyveck ─ sk ─ @U8 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  rho[i] ─ sk[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 32 ═╗
+║  ║  K_seed[i] ─ sk[32 + i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 64 ═╗
+║  ║  tr[i] ─ sk[64 + i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  polyeta_unpack ○ &s1 ─ △ vec[i] ─ &sk[128 + i * 96] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  polyeta_unpack ○ &s2 ─ △ vec[i] ─ &sk[800 + i * 96] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  polyt0_unpack ○ &t0 ─ △ vec[i] ─ &sk[1568 + i * 416] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+╔═ DILITHIUM_KEYGEN ═╗
+
+△ crypto_sign_keypair ○ pk ─ @U8 ─ sk ─ @U8 ─ xi ─ @U8 ─ VOID ═╗
+║  /* Declare scalars + small buffers FIRST so their FP-relative offsets
+║   * stay within `LDR/STR X, [X29, #imm]` 12-bit-scaled range (32760).
+║   * Big inline arrays go at the end. */
+║  · i ─ U32 ─ 0 ◇
+║  · r ─ U32 ─ 0 ◇
+║  · c ─ U32 ─ 0 ◇
+║  · seed_buf ─ U8[34] ─ 0 ◇          /* xi || K(0x08) || L(0x07) */
+║  · expanded ─ U8[128] ─ 0 ◇         /* rho(32) || rho'(64) || K(32) */
+║  · rho ─ U8[32] ─ 0 ◇
+║  · rho_prime ─ U8[64] ─ 0 ◇
+║  · K_seed ─ U8[32] ─ 0 ◇
+║  · tr ─ U8[64] ─ 0 ◇
+║  · s1 ─ Polyvecl ─ 0 ◇
+║  · s2 ─ Polyveck ─ 0 ◇
+║  · s1_hat ─ Polyvecl ─ 0 ◇
+║  · t ─ Polyveck ─ 0 ◇
+║  · t1 ─ Polyveck ─ 0 ◇
+║  · t0 ─ Polyveck ─ 0 ◇
+║  · A ─ Poly[56] ─ 0 ◇               /* K * L = 56 polys, 57344B last */
+║
+║  /* Step 1: SHAKE-256(xi || K_byte || L_byte, 128) */
+║  __memcpy ○ &seed_buf[0] ─ &xi[0] ─ 32 ◇
+║  seed_buf[32] ─ 8 ◇
+║  seed_buf[33] ─ 7 ◇
+║  shake256 ○ &expanded[0] ─ 128 ─ &seed_buf[0] ─ 34 ◇
+║
+║  /* Split expanded into (rho, rho', K_seed) — 32 || 64 || 32 = 128 bytes */
+║  __memcpy ○ &rho[0]       ─ &expanded[0]   ─ 32 ◇
+║  __memcpy ○ &rho_prime[0] ─ &expanded[32]  ─ 64 ◇
+║  __memcpy ○ &K_seed[0]    ─ &expanded[96]  ─ 32 ◇
+║
+║  /* Step 2: ExpandA — A[r][c] = poly_uniform(rho, (r << 8) | c) */
+║  r ─ 0 ◇
+║  ⁿ r < 8 ═╗
+║  ║  c ─ 0 ◇
+║  ║  ⁿ c < 7 ═╗
+║  ║  ║  poly_uniform ○ &A[r * 7 + c] ─ &rho[0] ─ (r << 8) | c ◇
+║  ║  ║  c ─ c + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  r ─ r + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Step 3: ExpandS — s1[i] / s2[i] from poly_uniform_eta */
+║  i ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  poly_uniform_eta ○ &s1 ─ △ vec[i] ─ &rho_prime[0] ─ i ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_uniform_eta ○ &s2 ─ △ vec[i] ─ &rho_prime[0] ─ 7 + i ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Step 4: t = A * NTT(s1) + s2, then invntt */
+║  /* s1_hat = NTT(s1) — copy then NTT */
+║  i ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  poly_copy ○ &s1_hat ─ △ vec[i] ─ &s1 ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  polyvecl_ntt ○ &s1_hat ◇
+║
+║  /* For each row r of t: t[r] = polyvecl_pointwise_acc(A[r], s1_hat) */
+║  r ─ 0 ◇
+║  ⁿ r < 8 ═╗
+║  ║  polyvecl_pointwise_acc_montgomery ○ &t ─ △ vec[r] ─ &A[r * 7] ─ &s1_hat ◇
+║  ║  polyveck_reduce ○ &t ◇      /* keep coeffs bounded */
+║  ║  r ─ r + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  polyveck_invntt_tomont ○ &t ◇
+║  polyveck_add ○ &t ─ &t ─ &s2 ◇
+║  polyveck_caddq ○ &t ◇          /* t now in [0, Q-1] */
+║
+║  /* Step 5: power2round split → (t1, t0) */
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_power2round ○ &t1 ─ △ vec[i] ─ &t0 ─ △ vec[i] ─ &t ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Step 6/7: pack pk = rho || polyveck_t1 */
+║  pack_pk ○ pk ─ &rho[0] ─ &t1 ◇
+║
+║  /* Step 8: tr = SHAKE-256(pk, 64) */
+║  shake256 ○ &tr[0] ─ 64 ─ pk ─ 2592 ◇
+║
+║  /* Step 9: pack sk = rho || K || tr || s1 || s2 || t0 */
+║  pack_sk ○ sk ─ &rho[0] ─ &K_seed[0] ─ &tr[0] ─ &t0 ─ &s1 ─ &s2 ◇
+╚═══ 1 ═══╝
+
+/* Global output buffer for debug helper (avoids @Polyveck-param + struct-field-access compiler limitation). */
+· _dbg_t_global ─ Polyveck ─ 0 ◇
+
+/* Bug-hunt helper (deepest probe): minimal — single poly_pointwise_montgomery.
+ * Output: c = pointwise_mul(A[0], NTT(s1[0])) → _dbg_t_global.vec[0]. */
+△ _dbg_keygen_step4 ○ rho ─ @U8 ─ rho_prime ─ @U8 ─ VOID ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · r ─ U32 ─ 0 ◇
+║  · c ─ U32 ─ 0 ◇
+║  · s1 ─ Polyvecl ─ 0 ◇
+║  · A ─ Poly[56] ─ 0 ◇
+║
+║  /* poly_uniform → A[0] */
+║  poly_uniform ○ &A[0] ─ rho ─ 0 ◇
+║
+║  /* poly_uniform_eta → s1.vec[0] */
+║  poly_uniform_eta ○ &s1 ─ △ vec[0] ─ rho_prime ─ 0 ◇
+║
+║  /* Pointwise (NO NTT) — c = A[0] *_pw s1[0] */
+║  poly_pointwise_montgomery ○ &_dbg_t_global ─ △ vec[0] ─ &A[0] ─ &s1 ─ △ vec[0] ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+╔═ DILITHIUM_SIGN ═╗
+
+· _sign_A ─ Poly[56] ─ 0 ◇                  /* expanded A matrix */
+· _sign_s1 ─ Polyvecl ─ 0 ◇                 /* s1 (NTT-domain after step 2) */
+· _sign_s2 ─ Polyveck ─ 0 ◇                 /* s2 (NTT-domain) */
+· _sign_t0 ─ Polyveck ─ 0 ◇                 /* t0 (NTT-domain) */
+· _sign_y ─ Polyvecl ─ 0 ◇                  /* per-iter y */
+· _sign_w ─ Polyveck ─ 0 ◇                  /* w = invntt(A·y_hat) */
+· _sign_w1 ─ Polyveck ─ 0 ◇                 /* high bits */
+· _sign_w0 ─ Polyveck ─ 0 ◇                 /* low bits */
+· _sign_z ─ Polyvecl ─ 0 ◇                  /* z = y + cs1 */
+· _sign_cs2 ─ Polyveck ─ 0 ◇                /* c·s2 */
+· _sign_ct0 ─ Polyveck ─ 0 ◇                /* c·t0 */
+· _sign_h ─ Polyveck ─ 0 ◇                  /* hint vector */
+· _sign_w_minus_cs2 ─ Polyveck ─ 0 ◇        /* w - cs2 */
+· _sign_c_poly ─ Poly ─ 0 ◇                 /* SampleInBall output, then NTT'd */
+· _sign_y_backup ─ Polyvecl ─ 0 ◇           /* original (pre-NTT) y; needed for z = cs1 + y */
+
+/* Scratch buffers for SHAKE inputs */
+· _sign_mu ─ U8[64] ─ 0 ◇                   /* µ = H(tr || M') */
+· _sign_rho_pp ─ U8[64] ─ 0 ◇               /* ρ'' = H(K || rnd || µ) */
+· _sign_w1_packed ─ U8[1024] ─ 0 ◇          /* polyveck_pack_w1 output: K * 128 = 1024 */
+· _sign_mu_w1 ─ U8[1088] ─ 0 ◇              /* µ (64) || pack_w1(w1) (1024) */
+· _sign_K_rnd_mu ─ U8[128] ─ 0 ◇            /* K (32) || rnd (32) || µ (64) */
+/* FIPS 204 interface scratch (shared by every sign/verify variant; not re-entrant) */
+· _dsa_mu_st ─ Shake256State ─ 0 ◇          /* streaming µ = H(tr || hdr || ctx || M) */
+· _dsa_ph_st ─ Sha512State ─ 0 ◇            /* HashML-DSA SHA-512 prehash state */
+· _dsa_hdr ─ U8[8] ─ 0 ◇                    /* M' header: domain byte (0 pure, 1 HashML-DSA) || |ctx| */
+· _dsa_ph ─ U8[128] ─ 0 ◇                   /* HashML-DSA: OID (11) || PH(M) (64) */
+
+/* Debug counters for Bug #45 narrowing */
+· _sign_dbg_iter ─ U32 ─ 0 ◇                /* total rejection-loop iterations */
+· _sign_dbg_norm_z_fail ─ U32 ─ 0 ◇          /* z norm failed (>=γ1-β) */
+· _sign_dbg_norm_r0_fail ─ U32 ─ 0 ◇         /* r0 norm failed */
+· _sign_dbg_norm_ct0_fail ─ U32 ─ 0 ◇        /* ct0 norm failed */
+· _sign_dbg_hint_fail ─ U32 ─ 0 ◇            /* hint_count > ω */
+· _sign_dbg_last_hint ─ S32 ─ 0 ◇            /* last hint_count seen */
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* _mldsa87_mu — µ = SHAKE256(tr || hdr || ctx || m, 64), streamed (no length limit beyond U32).
+ * Every FIPS 204 variant is an instance: Alg. 7/8 internal (hdrlen = ctxlen = 0, m = M'),
+ * Alg. 2/3 pure (hdr = 00 || |ctx|), Alg. 4/5 HashML-DSA (hdr = 01 || |ctx|, m = OID || PH(M)).
+ * Lengths are range-checked (< 2^32) by the public wrappers before they reach here. */
+△ _mldsa87_mu ○ out ─ @U8 ─ tr ─ @U8 ─ hdr ─ @U8 ─ hdrlen ─ U64 ─ ctx ─ @U8 ─ ctxlen ─ U64 ─ m ─ @U8 ─ mlen ─ U64 ─ VOID ═╗
+║  shake256_init ○ &_dsa_mu_st ◇
+║  shake256_absorb ○ &_dsa_mu_st ─ tr ─ 64 ◇
+║  shake256_absorb ○ &_dsa_mu_st ─ hdr ─ hdrlen ◇
+║  shake256_absorb ○ &_dsa_mu_st ─ ctx ─ ctxlen ◇
+║  shake256_absorb ○ &_dsa_mu_st ─ m ─ mlen ◇
+║  shake256_finalize ○ &_dsa_mu_st ◇
+║  shake256_squeeze ○ &_dsa_mu_st ─ out ─ 64 ◇
+╚═══ 1 ═══╝
+
+/* _mldsa87_sign_core — FIPS 204 Alg. 7 (ML-DSA.Sign_internal) from step 7 on: µ is read from
+ * _sign_mu (filled by the caller). Wipes every secret-bearing global before returning. */
+
+△ _mldsa87_sign_core ○ sig ─ @U8 ─ sk ─ @U8 ─ rnd ─ @U8 ─ S32 ═╗
+║  /* Small scalars first (FP-rel offsets stay in range) */
+║  · i ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║  · r ─ U32 ─ 0 ◇
+║  · kappa ─ U32 ─ 0 ◇
+║  · accept ─ S32 ─ 0 ◇
+║  · norm_flag ─ S32 ─ 0 ◇
+║  · hint_count ─ S32 ─ 0 ◇
+║
+║  /* Step 1: unpack sk's struct members (s1, s2, t0).  ρ/K/tr are read
+║   * directly from sk[0..128] later — no scratch buffer needed. */
+║  i ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  polyeta_unpack ○ &_sign_s1 ─ △ vec[i] ─ &sk[128 + i * 96] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  polyeta_unpack ○ &_sign_s2 ─ △ vec[i] ─ &sk[800 + i * 96] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  polyt0_unpack ○ &_sign_t0 ─ △ vec[i] ─ &sk[1568 + i * 416] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Step 2: NTT-transform s1, s2, t0 in place */
+║  polyvecl_ntt ○ &_sign_s1 ◇
+║  polyveck_ntt ○ &_sign_s2 ◇
+║  polyveck_ntt ○ &_sign_t0 ◇
+║
+║  /* Step 3: ExpandA(ρ) → A.  ρ is at sk[0..32]. */
+║  r ─ 0 ◇
+║  ⁿ r < 8 ═╗
+║  ║  i ─ 0 ◇
+║  ║  ⁿ i < 7 ═╗
+║  ║  ║  poly_uniform ○ &_sign_A[r * 7 + i] ─ &sk[0] ─ (r << 8) | i ◇
+║  ║  ║  i ─ i + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  r ─ r + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Step 4: µ is supplied by the caller in _sign_mu (see _mldsa87_mu / mldsa87_sign_mu). */
+║
+║  /* Step 5: ρ'' = H(K || rnd || µ) — concat 32 + 32 + 64 = 128 bytes. */
+║  __memcpy ○ &_sign_K_rnd_mu[0]  ─ &sk[32]      ─ 32 ◇
+║  __memcpy ○ &_sign_K_rnd_mu[32] ─ rnd           ─ 32 ◇
+║  __memcpy ○ &_sign_K_rnd_mu[64] ─ &_sign_mu[0] ─ 64 ◇
+║  shake256 ○ &_sign_rho_pp[0] ─ 64 ─ &_sign_K_rnd_mu[0] ─ 128 ◇
+║
+║  /* Step 6: Rejection loop.  `accept` flag exits when a candidate sig is
+║   * found.  Each iter: compute candidate (z, h, c~), check 4 norm bounds. */
+║  kappa ─ 0 ◇
+║  accept ─ 0 ◇
+║  _sign_dbg_iter ─ 0 ◇
+║  _sign_dbg_norm_z_fail ─ 0 ◇
+║  _sign_dbg_norm_r0_fail ─ 0 ◇
+║  _sign_dbg_norm_ct0_fail ─ 0 ◇
+║  _sign_dbg_hint_fail ─ 0 ◇
+║  _sign_dbg_last_hint ─ 0 ◇
+║  ⁿ accept ╱ 1 ═╗
+║  ║  _sign_dbg_iter ─ _sign_dbg_iter + 1 ◇
+║  ║  /* 6a: y = ExpandMask(ρ'', κ) */
+║  ║  i ─ 0 ◇
+║  ║  ⁿ i < 7 ═╗
+║  ║  ║  poly_uniform_gamma1 ○ &_sign_y ─ △ vec[i] ─ &_sign_rho_pp[0] ─ kappa + i ◇
+║  ║  ║  i ─ i + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  kappa ─ kappa + 7 ◇
+║  ║
+║  ║  /* Backup y BEFORE NTT — needed at step 6f for z = cs1 + y_normal.
+║  ║   * Without this, z would be invntt(cs1) + NTT(y) → bogus, never within
+║  ║   * γ1 - β bound, rejection loop runs forever (Bug #50). */
+║  ║  i ─ 0 ◇
+║  ║  ⁿ i < 7 ═╗
+║  ║  ║  poly_copy ○ &_sign_y_backup ─ △ vec[i] ─ &_sign_y ─ △ vec[i] ◇
+║  ║  ║  i ─ i + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║
+║  ║  /* 6b: w = invntt(A · NTT(y))  (y_hat is y in-place after polyvecl_ntt) */
+║  ║  polyvecl_ntt ○ &_sign_y ◇
+║  ║  r ─ 0 ◇
+║  ║  ⁿ r < 8 ═╗
+║  ║  ║  polyvecl_pointwise_acc_montgomery ○ &_sign_w ─ △ vec[r] ─ &_sign_A[r * 7] ─ &_sign_y ◇
+║  ║  ║  polyveck_reduce ○ &_sign_w ◇
+║  ║  ║  r ─ r + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  polyveck_invntt_tomont ○ &_sign_w ◇
+║  ║  polyveck_caddq ○ &_sign_w ◇
+║  ║
+║  ║  /* 6c: (w1, w0) = Decompose(w) */
+║  ║  polyveck_decompose ○ &_sign_w1 ─ &_sign_w0 ─ &_sign_w ◇
+║  ║
+║  ║  /* 6d: c~ = SHAKE-256(µ || pack_w1(w1), 64) — concat 64 + 1024 = 1088 */
+║  ║  polyveck_pack_w1 ○ &_sign_w1_packed[0] ─ &_sign_w1 ◇
+║  ║  __memcpy ○ &_sign_mu_w1[0]  ─ &_sign_mu[0]        ─ 64   ◇
+║  ║  __memcpy ○ &_sign_mu_w1[64] ─ &_sign_w1_packed[0] ─ 1024 ◇
+║  ║  shake256 ○ &sig[0] ─ 64 ─ &_sign_mu_w1[0] ─ 1088 ◇
+║  ║
+║  ║  /* 6e: c = SampleInBall(c~), c_hat = NTT(c) */
+║  ║  poly_challenge ○ &_sign_c_poly ─ &sig[0] ◇
+║  ║  poly_ntt ○ &_sign_c_poly ◇
+║  ║
+║  ║  /* 6f: z = y + invntt(c_hat *_pw s1_hat).  We reuse _sign_z; cs1 part
+║  ║   *      is computed per-row into z.vec[i] then z = z + y. */
+║  ║  i ─ 0 ◇
+║  ║  ⁿ i < 7 ═╗
+║  ║  ║  poly_pointwise_montgomery ○ &_sign_z ─ △ vec[i] ─ &_sign_c_poly ─ &_sign_s1 ─ △ vec[i] ◇
+║  ║  ║  i ─ i + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  polyvecl_invntt_tomont ○ &_sign_z ◇
+║  ║  polyvecl_add ○ &_sign_z ─ &_sign_z ─ &_sign_y_backup ◇
+║  ║  polyvecl_reduce ○ &_sign_z ◇
+║  ║
+║  ║  /* 6g: ‖z‖∞ < γ1 - β = 524288 - 120 = 524168 */
+║  ║  norm_flag ─ polyvecl_chknorm ○ &_sign_z ─ 524168 ◇
+║  ║  Φ norm_flag ╱ 0 ═╗
+║  ║  ║  _sign_dbg_norm_z_fail ─ _sign_dbg_norm_z_fail + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  Φ norm_flag == 0 ═╗
+║  ║  ║  /* 6h: cs2 = invntt(c_hat *_pw s2_hat) */
+║  ║  ║  i ─ 0 ◇
+║  ║  ║  ⁿ i < 8 ═╗
+║  ║  ║  ║  poly_pointwise_montgomery ○ &_sign_cs2 ─ △ vec[i] ─ &_sign_c_poly ─ &_sign_s2 ─ △ vec[i] ◇
+║  ║  ║  ║  i ─ i + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  polyveck_invntt_tomont ○ &_sign_cs2 ◇
+║  ║  ║
+║  ║  ║  /* w_minus_cs2 = caddq(reduce(w - cs2)) */
+║  ║  ║  polyveck_sub ○ &_sign_w_minus_cs2 ─ &_sign_w ─ &_sign_cs2 ◇
+║  ║  ║  polyveck_reduce ○ &_sign_w_minus_cs2 ◇
+║  ║  ║  polyveck_caddq ○ &_sign_w_minus_cs2 ◇
+║  ║  ║
+║  ║  ║  /* (_, r0) = Decompose(w_minus_cs2). r0 stored in _sign_w0 (reused). */
+║  ║  ║  polyveck_decompose ○ &_sign_w1 ─ &_sign_w0 ─ &_sign_w_minus_cs2 ◇
+║  ║  ║
+║  ║  ║  /* ‖r0‖∞ < γ2 - β = 261888 - 120 = 261768 */
+║  ║  ║  norm_flag ─ polyveck_chknorm ○ &_sign_w0 ─ 261768 ◇
+║  ║  ║  Φ norm_flag ╱ 0 ═╗
+║  ║  ║  ║  _sign_dbg_norm_r0_fail ─ _sign_dbg_norm_r0_fail + 1 ◇
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  Φ norm_flag == 0 ═╗
+║  ║  ║  ║  /* 6i: ct0 = invntt(c_hat *_pw t0_hat) */
+║  ║  ║  ║  i ─ 0 ◇
+║  ║  ║  ║  ⁿ i < 8 ═╗
+║  ║  ║  ║  ║  poly_pointwise_montgomery ○ &_sign_ct0 ─ △ vec[i] ─ &_sign_c_poly ─ &_sign_t0 ─ △ vec[i] ◇
+║  ║  ║  ║  ║  i ─ i + 1 ◇
+║  ║  ║  ║  ╚═══ 5 ═══╝
+║  ║  ║  ║  polyveck_invntt_tomont ○ &_sign_ct0 ◇
+║  ║  ║  ║  polyveck_reduce ○ &_sign_ct0 ◇
+║  ║  ║  ║
+║  ║  ║  ║  /* ‖ct0‖∞ < γ2 = 261888 */
+║  ║  ║  ║  norm_flag ─ polyveck_chknorm ○ &_sign_ct0 ─ 261888 ◇
+║  ║  ║  ║  Φ norm_flag ╱ 0 ═╗
+║  ║  ║  ║  ║  _sign_dbg_norm_ct0_fail ─ _sign_dbg_norm_ct0_fail + 1 ◇
+║  ║  ║  ║  ╚═══ 5 ═══╝
+║  ║  ║  ║  Φ norm_flag == 0 ═╗
+║  ║  ║  ║  ║  /* 6j: h = MakeHint(-ct0, w_minus_cs2 + ct0).
+║  ║  ║  ║  ║   * Use _sign_w as scratch for (-ct0); _sign_w_minus_cs2 += ct0. */
+║  ║  ║  ║  ║  /* w (reused as -ct0) */
+║  ║  ║  ║  ║  polyveck_sub ○ &_sign_w ─ &_sign_w ─ &_sign_w ◇   /* zero w */
+║  ║  ║  ║  ║  polyveck_sub ○ &_sign_w ─ &_sign_w ─ &_sign_ct0 ◇  /* w = -ct0 */
+║  ║  ║  ║  ║  polyveck_add ○ &_sign_w_minus_cs2 ─ &_sign_w_minus_cs2 ─ &_sign_ct0 ◇
+║  ║  ║  ║  ║  hint_count ─ polyveck_make_hint ○ &_sign_h ─ &_sign_w ─ &_sign_w_minus_cs2 ◇
+║  ║  ║  ║  ║  _sign_dbg_last_hint ─ hint_count ◇
+║  ║  ║  ║  ║
+║  ║  ║  ║  ║  Φ hint_count <= 75 ═╗
+║  ║  ║  ║  ║  ║  accept ─ 1 ◇
+║  ║  ║  ║  ║  ╚═══ 6 ═══╝
+║  ║  ║  ║  ║  Φ hint_count > 75 ═╗
+║  ║  ║  ║  ║  ║  _sign_dbg_hint_fail ─ _sign_dbg_hint_fail + 1 ◇
+║  ║  ║  ║  ║  ╚═══ 6 ═══╝
+║  ║  ║  ║  ╚═══ 5 ═══╝
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ╚═══ 3 ═══╝
+║  ╚═══ 2 ═══╝
+║
+║  /* Step 7: sig layout for ML-DSA-87 (γ1 = 2^19 → 20-bit per coeff):
+║   *   sig[0..64]      c~
+║   *   sig[64..4544]   polyz_pack of z (7 × 640 = 4480B)
+║   *   sig[4544..4627] pack_h (75 sparse + 8 offsets = 83B)
+║   *   CRYPTO_BYTES = 4627. */
+║  i ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  polyz_pack ○ &sig[64 + i * 640] ─ &_sign_z ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  pack_h ○ &sig[4544] ─ &_sign_h ◇
+║
+║  /* [stack fix] wipe secret-bearing globals (s1, s2, t0, y, K, rho'' ...) before returning */
+║  __memset ○ &_sign_s1 ─ 0 ─ 7168 ◇
+║  __memset ○ &_sign_s2 ─ 0 ─ 8192 ◇
+║  __memset ○ &_sign_t0 ─ 0 ─ 8192 ◇
+║  __memset ○ &_sign_y ─ 0 ─ 7168 ◇
+║  __memset ○ &_sign_y_backup ─ 0 ─ 7168 ◇
+║  __memset ○ &_sign_z ─ 0 ─ 7168 ◇
+║  __memset ○ &_sign_w ─ 0 ─ 8192 ◇
+║  __memset ○ &_sign_w0 ─ 0 ─ 8192 ◇
+║  __memset ○ &_sign_w1 ─ 0 ─ 8192 ◇
+║  __memset ○ &_sign_cs2 ─ 0 ─ 8192 ◇
+║  __memset ○ &_sign_ct0 ─ 0 ─ 8192 ◇
+║  __memset ○ &_sign_w_minus_cs2 ─ 0 ─ 8192 ◇
+║  __memset ○ &_sign_h ─ 0 ─ 8192 ◇
+║  __memset ○ &_sign_c_poly ─ 0 ─ 1024 ◇
+║  __memset ○ &_sign_mu[0] ─ 0 ─ 64 ◇
+║  __memset ○ &_sign_rho_pp[0] ─ 0 ─ 64 ◇
+║  __memset ○ &_sign_K_rnd_mu[0] ─ 0 ─ 128 ◇
+║  __memset ○ &_sign_mu_w1[0] ─ 0 ─ 1088 ◇
+║  __memset ○ &_sign_w1_packed[0] ─ 0 ─ 1024 ◇
+║  /* [stack fix] debug counters record secret-dependent rejection reasons: clear before returning */
+║  _sign_dbg_iter ─ 0 ◇
+║  _sign_dbg_norm_z_fail ─ 0 ◇
+║  _sign_dbg_norm_r0_fail ─ 0 ◇
+║  _sign_dbg_norm_ct0_fail ─ 0 ◇
+║  _sign_dbg_hint_fail ─ 0 ◇
+║  _sign_dbg_last_hint ─ 0 ◇
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+/* crypto_sign — legacy entry, unchanged ABI: ML-DSA.Sign (Alg. 2) with empty ctx,
+ * M' = 0x00 || 0x00 || M.  mlen is masked to 32 bits (narrow params are not zero-extended). */
+△ crypto_sign ○ sig ─ @U8 ─ m ─ @U8 ─ mlen ─ U32 ─ sk ─ @U8 ─ rnd ─ @U8 ─ S32 ═╗
+║  · ml ─ U64 ─ 0 ◇
+║  · rc ─ S32 ─ 0 ◇
+║  ml ─ mlen & 0xFFFFFFFF ◇
+║  _dsa_hdr[0] ─ 0 ◇
+║  _dsa_hdr[1] ─ 0 ◇
+║  _mldsa87_mu ○ &_sign_mu[0] ─ &sk[64] ─ &_dsa_hdr[0] ─ 2 ─ m ─ 0 ─ m ─ ml ◇
+║  rc ─ _mldsa87_sign_core ○ sig ─ sk ─ rnd ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+
+
+╔═ DILITHIUM_VERIFY ═╗
+
+· _vfy_A ─ Poly[56] ─ 0 ◇                  /* A matrix */
+· _vfy_t1 ─ Polyveck ─ 0 ◇                 /* t1 from pk (then shifted+NTT) */
+· _vfy_z ─ Polyvecl ─ 0 ◇                  /* z from sig (then NTT'd) */
+· _vfy_h ─ Polyveck ─ 0 ◇                  /* hint vector from sig */
+· _vfy_w_prime ─ Polyveck ─ 0 ◇            /* result of UseHint */
+· _vfy_c_poly ─ Poly ─ 0 ◇                 /* SampleInBall output, NTT'd */
+· _vfy_diff ─ Polyveck ─ 0 ◇               /* Az - ct1 (then invntt + caddq) */
+· _vfy_ct1 ─ Polyveck ─ 0 ◇                /* c_hat * t1_shifted */
+
+/* SHAKE scratch */
+· _vfy_tr ─ U8[64] ─ 0 ◇                   /* H(pk, 64) */
+· _vfy_mu ─ U8[64] ─ 0 ◇                   /* H(tr || M', 64) */
+· _vfy_w1_packed ─ U8[1024] ─ 0 ◇          /* polyveck_pack_w1 output */
+· _vfy_mu_w1 ─ U8[1088] ─ 0 ◇              /* µ (64) || pack_w1(w') (1024) */
+· _vfy_c_tilde_p ─ U8[64] ─ 0 ◇            /* recomputed c~' */
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* unpack_h: parse pack_h output back into Polyveck h.
+ * sig[off..off+ω] = sparse indices; sig[off+ω+i] = cumulative offset for poly i.
+ * Validity: monotone non-decreasing offsets, last ≤ ω. Returns 0 valid, -1 bad. */
+
+△ _vfy_unpack_h ○ h ─ @Polyveck ─ src ─ @U8 ─ S32 ═╗
+║  · i ─ U32 ─ 0 ◇
+║  · j ─ U32 ─ 0 ◇
+║  · k ─ U32 ─ 0 ◇
+║  · prev ─ U32 ─ 0 ◇
+║  · cur ─ U32 ─ 0 ◇
+║  · poly_ptr ─ @Poly ─ 0 ◇
+║  · idx ─ U32 ─ 0 ◇
+║
+║  /* Zero out h first */
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_ptr ─ h ─ △ vec[i] ◇
+║  ║  poly_zero ○ poly_ptr ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* For each poly i, read cumulative offset, then set 1's at indices */
+║  prev ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  cur ─ src[75 + i] ◇
+║  ║  Φ cur < prev ═╗
+║  ║  ║  → -1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  Φ cur > 75 ═╗
+║  ║  ║  → -1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  poly_ptr ─ h ─ △ vec[i] ◇
+║  ║  k ─ prev ◇
+║  ║  ⁿ k < cur ═╗
+║  ║  ║  idx ─ src[k] ◇
+║  ║  ║  /* Reject unordered or duplicate indices within this polynomial. */
+║  ║  ║  Φ k > prev ═╗
+║  ║  ║  ║  Φ src[k - 1] >= src[k] ═╗
+║  ║  ║  ║  ║  → -1 ◇
+║  ║  ║  ║  ╚═══ 5 ═══╝
+║  ║  ║  ╚═══ 4 ═══╝
+║  ║  ║  poly_ptr ─ △ coeffs[idx] ─ 1 ◇
+║  ║  ║  k ─ k + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  prev ─ cur ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Reject non-zero padding in the unused index slots. */
+║  k ─ prev ◇
+║  ⁿ k < 75 ═╗
+║  ║  Φ src[k] ╱ 0 ═╗
+║  ║  ║  → -1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  k ─ k + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  → 0 ◇
+╚═══ 1 ═══╝
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* _mldsa87_verify_core — FIPS 204 Alg. 8 (ML-DSA.Verify_internal) with µ read from _vfy_mu
+ * (filled by the caller). Returns 0 accept; -1 bad length / c~ mismatch; -2 malformed hint;
+ * -3 ‖z‖∞ too large. */
+
+△ _mldsa87_verify_core ○ sig ─ @U8 ─ siglen ─ U64 ─ pk ─ @U8 ─ S32 ═╗
+║  · i ─ U32 ─ 0 ◇
+║  /* [stack fix] siglen was never read */
+║  Φ siglen ╱ 4627 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  · j ─ U32 ─ 0 ◇
+║  · r ─ U32 ─ 0 ◇
+║  · norm_flag ─ S32 ─ 0 ◇
+║  · h_ok ─ S32 ─ 0 ◇
+║  · diff_byte ─ U32 ─ 0 ◇
+║  · accept ─ S32 ─ 0 ◇
+║
+║  /* Step 1: pk layout — pk[0..32] = ρ, pk[32..2592] = pack(t1) */
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  polyt1_unpack ○ &_vfy_t1 ─ △ vec[i] ─ &pk[32 + i * 320] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Step 2: sig layout (ML-DSA-87, γ1=2^19 → 640B per z poly):
+║   *   sig[0..64] = c~, sig[64..4544] = polyz_pack(z) 7×640, sig[4544..4627] = pack_h. */
+║  i ─ 0 ◇
+║  ⁿ i < 7 ═╗
+║  ║  polyz_unpack ○ &_vfy_z ─ △ vec[i] ─ &sig[64 + i * 640] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  h_ok ─ _vfy_unpack_h ○ &_vfy_h ─ &sig[4544] ◇
+║  Φ h_ok ╱ 0 ═╗
+║  ║  → -2 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Step 3: ‖z‖∞ < γ1 - β = 524168 */
+║  norm_flag ─ polyvecl_chknorm ○ &_vfy_z ─ 524168 ◇
+║  Φ norm_flag ╱ 0 ═╗
+║  ║  → -3 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Steps 4-5: tr = H(pk, 64) and µ are computed by the caller into _vfy_mu. */
+║
+║  /* Step 6: A = ExpandA(ρ) */
+║  r ─ 0 ◇
+║  ⁿ r < 8 ═╗
+║  ║  i ─ 0 ◇
+║  ║  ⁿ i < 7 ═╗
+║  ║  ║  poly_uniform ○ &_vfy_A[r * 7 + i] ─ &pk[0] ─ (r << 8) | i ◇
+║  ║  ║  i ─ i + 1 ◇
+║  ║  ╚═══ 3 ═══╝
+║  ║  r ─ r + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Step 7: c = SampleInBall(c~); c_hat = NTT(c).  c~ at sig[0..64]. */
+║  poly_challenge ○ &_vfy_c_poly ─ &sig[0] ◇
+║  poly_ntt ○ &_vfy_c_poly ◇
+║
+║  /* Step 8: z_hat = NTT(z) */
+║  polyvecl_ntt ○ &_vfy_z ◇
+║
+║  /* Step 9: Az = A · z_hat (per-row pointwise_acc), output to _vfy_diff */
+║  r ─ 0 ◇
+║  ⁿ r < 8 ═╗
+║  ║  polyvecl_pointwise_acc_montgomery ○ &_vfy_diff ─ △ vec[r] ─ &_vfy_A[r * 7] ─ &_vfy_z ◇
+║  ║  r ─ r + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Step 10: t1_shifted = t1 << D; t1s_hat = NTT(t1_shifted) */
+║  polyveck_shiftl ○ &_vfy_t1 ◇
+║  polyveck_ntt ○ &_vfy_t1 ◇
+║
+║  /* Step 11: ct1 = c_hat *_pw t1s_hat */
+║  i ─ 0 ◇
+║  ⁿ i < 8 ═╗
+║  ║  poly_pointwise_montgomery ○ &_vfy_ct1 ─ △ vec[i] ─ &_vfy_c_poly ─ &_vfy_t1 ─ △ vec[i] ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║
+║  /* Step 12: diff = invntt(Az - ct1); caddq(reduce(diff)).
+║   * C ref order: sub, reduce, invntt, caddq (matches keygen+sign — no
+║   * post-invntt reduce needed because tomont scaling fits without overflow). */
+║  polyveck_sub ○ &_vfy_diff ─ &_vfy_diff ─ &_vfy_ct1 ◇
+║  polyveck_reduce ○ &_vfy_diff ◇
+║  polyveck_invntt_tomont ○ &_vfy_diff ◇
+║  polyveck_caddq ○ &_vfy_diff ◇
+║
+║  /* Step 13: w' = UseHint(diff, h) */
+║  polyveck_use_hint ○ &_vfy_w_prime ─ &_vfy_diff ─ &_vfy_h ◇
+║
+║  /* Step 14: c~' = H(µ || pack_w1(w'), 64) — concat 64 + 1024 = 1088 bytes */
+║  polyveck_pack_w1 ○ &_vfy_w1_packed[0] ─ &_vfy_w_prime ◇
+║  __memcpy ○ &_vfy_mu_w1[0]  ─ &_vfy_mu[0]        ─ 64   ◇
+║  __memcpy ○ &_vfy_mu_w1[64] ─ &_vfy_w1_packed[0] ─ 1024 ◇
+║  shake256 ○ &_vfy_c_tilde_p[0] ─ 64 ─ &_vfy_mu_w1[0] ─ 1088 ◇
+║
+║  /* Step 15: c~ == c~' ? */
+║  diff_byte ─ 0 ◇
+║  i ─ 0 ◇
+║  ⁿ i < 64 ═╗
+║  ║  diff_byte ─ diff_byte | (sig[i] ^ _vfy_c_tilde_p[i]) ◇
+║  ║  i ─ i + 1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ diff_byte == 0 ═╗
+║  ║  → 0 ◇
+║  ╚═══ 2 ═══╝
+║  → -1 ◇
+╚═══ 1 ═══╝
+
+/* crypto_verify — legacy entry, unchanged ABI: ML-DSA.Verify (Alg. 3) with empty ctx.
+ * Returns 0 on accept, negative on reject. Narrow params masked to 32 bits. */
+△ crypto_verify ○ sig ─ @U8 ─ siglen ─ U32 ─ m ─ @U8 ─ mlen ─ U32 ─ pk ─ @U8 ─ S32 ═╗
+║  · sl ─ U64 ─ 0 ◇
+║  · ml ─ U64 ─ 0 ◇
+║  · rc ─ S32 ─ 0 ◇
+║  sl ─ siglen & 0xFFFFFFFF ◇
+║  ml ─ mlen & 0xFFFFFFFF ◇
+║  Φ sl ╱ 4627 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  shake256 ○ &_vfy_tr[0] ─ 64 ─ pk ─ 2592 ◇
+║  _dsa_hdr[0] ─ 0 ◇
+║  _dsa_hdr[1] ─ 0 ◇
+║  _mldsa87_mu ○ &_vfy_mu[0] ─ &_vfy_tr[0] ─ &_dsa_hdr[0] ─ 2 ─ m ─ 0 ─ m ─ ml ◇
+║  rc ─ _mldsa87_verify_core ○ sig ─ sl ─ pk ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝
+
+
+
+╔═ MLDSA87_FIPS204_API ═╗
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* ML-DSA-87 FIPS 204 interface family. Every entry point builds µ (or takes it) and then
+ * runs the single shared core (_mldsa87_sign_core / _mldsa87_verify_core), so the variants
+ * differ only in the bytes absorbed into µ = SHAKE256(tr || M', 64):
+ *   internal (Alg. 7/8)    M' given verbatim
+ *   pure     (Alg. 2/3)    M' = 0x00 || |ctx| || ctx || M
+ *   HashML   (Alg. 4/5)    M' = 0x01 || |ctx| || ctx || OID(PH) || PH(M)
+ *   external µ             µ given (64 bytes), as in the ACVP externalMu interface
+ * C-facing lengths are U64 and range-checked with shifts (U64 relational compares are signed):
+ * |ctx| ≤ 255, every other length < 2^32 (the SHAKE/SHA-512 absorb loops use U32 lengths).
+ * Sign returns 0 or -1 (bad length; sig untouched). Verify returns 0 accept, negative reject.
+ * State is held in globals: not re-entrant, not thread-safe. */
+
+/* HashML-DSA (SHA-512): _dsa_ph = DER OID 2.16.840.1.101.3.4.2.3 || SHA-512(M) (75 bytes) */
+△ _mldsa87_sha512_oidph ○ m ─ @U8 ─ mlen ─ U64 ─ VOID ═╗
+║  _dsa_ph[0] ─ 0x06 ◇
+║  _dsa_ph[1] ─ 0x09 ◇
+║  _dsa_ph[2] ─ 0x60 ◇
+║  _dsa_ph[3] ─ 0x86 ◇
+║  _dsa_ph[4] ─ 0x48 ◇
+║  _dsa_ph[5] ─ 0x01 ◇
+║  _dsa_ph[6] ─ 0x65 ◇
+║  _dsa_ph[7] ─ 0x03 ◇
+║  _dsa_ph[8] ─ 0x04 ◇
+║  _dsa_ph[9] ─ 0x02 ◇
+║  _dsa_ph[10] ─ 0x03 ◇
+║  sha512_init ○ &_dsa_ph_st ◇
+║  sha512_update ○ &_dsa_ph_st ─ m ─ mlen ◇
+║  sha512_final ○ &_dsa_ph_st ─ &_dsa_ph[11] ◇
+╚═══ 1 ═══╝
+
+/* ── Sign family ─────────────────────────────────────────────────────────── */
+
+/* ML-DSA.Sign_internal (Alg. 7) on M' given verbatim. */
+△ mldsa87_sign_internal ○ sig ─ @U8 ─ mp ─ @U8 ─ mplen ─ U64 ─ sk ─ @U8 ─ rnd ─ @U8 ─ S32 ═╗
+║  · rc ─ S32 ─ 0 ◇
+║  Φ (mplen >> 32) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  _mldsa87_mu ○ &_sign_mu[0] ─ &sk[64] ─ mp ─ 0 ─ mp ─ 0 ─ mp ─ mplen ◇
+║  rc ─ _mldsa87_sign_core ○ sig ─ sk ─ rnd ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+/* ML-DSA.Sign (Alg. 2): M' = 0x00 || |ctx| || ctx || M.  |ctx| > 255 -> -1. */
+△ mldsa87_sign_ctx ○ sig ─ @U8 ─ m ─ @U8 ─ mlen ─ U64 ─ ctx ─ @U8 ─ ctxlen ─ U64 ─ sk ─ @U8 ─ rnd ─ @U8 ─ S32 ═╗
+║  · rc ─ S32 ─ 0 ◇
+║  Φ (ctxlen >> 8) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ (mlen >> 32) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  _dsa_hdr[0] ─ 0 ◇
+║  _dsa_hdr[1] ─ ctxlen ◇
+║  _mldsa87_mu ○ &_sign_mu[0] ─ &sk[64] ─ &_dsa_hdr[0] ─ 2 ─ ctx ─ ctxlen ─ m ─ mlen ◇
+║  rc ─ _mldsa87_sign_core ○ sig ─ sk ─ rnd ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+/* External-µ signing (ACVP internal/externalMu=true): µ = H(H(pk) || M', 64) supplied. */
+△ mldsa87_sign_mu ○ sig ─ @U8 ─ mu ─ @U8 ─ sk ─ @U8 ─ rnd ─ @U8 ─ S32 ═╗
+║  · rc ─ S32 ─ 0 ◇
+║  __memcpy ○ &_sign_mu[0] ─ mu ─ 64 ◇
+║  rc ─ _mldsa87_sign_core ○ sig ─ sk ─ rnd ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+/* HashML-DSA.Sign (Alg. 4) with PH = SHA-512 computed here. */
+△ mldsa87_hash_sign_sha512 ○ sig ─ @U8 ─ m ─ @U8 ─ mlen ─ U64 ─ ctx ─ @U8 ─ ctxlen ─ U64 ─ sk ─ @U8 ─ rnd ─ @U8 ─ S32 ═╗
+║  · rc ─ S32 ─ 0 ◇
+║  Φ (ctxlen >> 8) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ (mlen >> 32) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  _mldsa87_sha512_oidph ○ m ─ mlen ◇
+║  _dsa_hdr[0] ─ 1 ◇
+║  _dsa_hdr[1] ─ ctxlen ◇
+║  _mldsa87_mu ○ &_sign_mu[0] ─ &sk[64] ─ &_dsa_hdr[0] ─ 2 ─ ctx ─ ctxlen ─ &_dsa_ph[0] ─ 75 ◇
+║  rc ─ _mldsa87_sign_core ○ sig ─ sk ─ rnd ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+/* HashML-DSA.Sign (Alg. 4) with the prehash supplied by the caller as oidph = DER(OID) || PH(M)
+ * (any of the FIPS 204 approved hash/XOF functions; the caller is responsible for PH). */
+△ mldsa87_prehash_sign ○ sig ─ @U8 ─ oidph ─ @U8 ─ oidphlen ─ U64 ─ ctx ─ @U8 ─ ctxlen ─ U64 ─ sk ─ @U8 ─ rnd ─ @U8 ─ S32 ═╗
+║  · rc ─ S32 ─ 0 ◇
+║  Φ (ctxlen >> 8) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ (oidphlen >> 32) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  _dsa_hdr[0] ─ 1 ◇
+║  _dsa_hdr[1] ─ ctxlen ◇
+║  _mldsa87_mu ○ &_sign_mu[0] ─ &sk[64] ─ &_dsa_hdr[0] ─ 2 ─ ctx ─ ctxlen ─ oidph ─ oidphlen ◇
+║  rc ─ _mldsa87_sign_core ○ sig ─ sk ─ rnd ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+/* ── Verify family ───────────────────────────────────────────────────────── */
+
+/* ML-DSA.Verify_internal (Alg. 8) on M' given verbatim. */
+△ mldsa87_verify_internal ○ sig ─ @U8 ─ siglen ─ U64 ─ mp ─ @U8 ─ mplen ─ U64 ─ pk ─ @U8 ─ S32 ═╗
+║  · rc ─ S32 ─ 0 ◇
+║  Φ (mplen >> 32) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ siglen ╱ 4627 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  shake256 ○ &_vfy_tr[0] ─ 64 ─ pk ─ 2592 ◇
+║  _mldsa87_mu ○ &_vfy_mu[0] ─ &_vfy_tr[0] ─ mp ─ 0 ─ mp ─ 0 ─ mp ─ mplen ◇
+║  rc ─ _mldsa87_verify_core ○ sig ─ siglen ─ pk ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+/* ML-DSA.Verify (Alg. 3): M' = 0x00 || |ctx| || ctx || M.  |ctx| > 255 -> -1. */
+△ mldsa87_verify_ctx ○ sig ─ @U8 ─ siglen ─ U64 ─ m ─ @U8 ─ mlen ─ U64 ─ ctx ─ @U8 ─ ctxlen ─ U64 ─ pk ─ @U8 ─ S32 ═╗
+║  · rc ─ S32 ─ 0 ◇
+║  Φ (ctxlen >> 8) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ (mlen >> 32) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ siglen ╱ 4627 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  shake256 ○ &_vfy_tr[0] ─ 64 ─ pk ─ 2592 ◇
+║  _dsa_hdr[0] ─ 0 ◇
+║  _dsa_hdr[1] ─ ctxlen ◇
+║  _mldsa87_mu ○ &_vfy_mu[0] ─ &_vfy_tr[0] ─ &_dsa_hdr[0] ─ 2 ─ ctx ─ ctxlen ─ m ─ mlen ◇
+║  rc ─ _mldsa87_verify_core ○ sig ─ siglen ─ pk ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+/* External-µ verification (ACVP internal/externalMu=true). pk is still needed for ρ and t1. */
+△ mldsa87_verify_mu ○ sig ─ @U8 ─ siglen ─ U64 ─ mu ─ @U8 ─ pk ─ @U8 ─ S32 ═╗
+║  · rc ─ S32 ─ 0 ◇
+║  __memcpy ○ &_vfy_mu[0] ─ mu ─ 64 ◇
+║  rc ─ _mldsa87_verify_core ○ sig ─ siglen ─ pk ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+/* HashML-DSA.Verify (Alg. 5) with PH = SHA-512 computed here. */
+△ mldsa87_hash_verify_sha512 ○ sig ─ @U8 ─ siglen ─ U64 ─ m ─ @U8 ─ mlen ─ U64 ─ ctx ─ @U8 ─ ctxlen ─ U64 ─ pk ─ @U8 ─ S32 ═╗
+║  · rc ─ S32 ─ 0 ◇
+║  Φ (ctxlen >> 8) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ (mlen >> 32) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ siglen ╱ 4627 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  _mldsa87_sha512_oidph ○ m ─ mlen ◇
+║  shake256 ○ &_vfy_tr[0] ─ 64 ─ pk ─ 2592 ◇
+║  _dsa_hdr[0] ─ 1 ◇
+║  _dsa_hdr[1] ─ ctxlen ◇
+║  _mldsa87_mu ○ &_vfy_mu[0] ─ &_vfy_tr[0] ─ &_dsa_hdr[0] ─ 2 ─ ctx ─ ctxlen ─ &_dsa_ph[0] ─ 75 ◇
+║  rc ─ _mldsa87_verify_core ○ sig ─ siglen ─ pk ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+/* HashML-DSA.Verify (Alg. 5) with oidph = DER(OID) || PH(M) supplied by the caller. */
+△ mldsa87_prehash_verify ○ sig ─ @U8 ─ siglen ─ U64 ─ oidph ─ @U8 ─ oidphlen ─ U64 ─ ctx ─ @U8 ─ ctxlen ─ U64 ─ pk ─ @U8 ─ S32 ═╗
+║  · rc ─ S32 ─ 0 ◇
+║  Φ (ctxlen >> 8) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ (oidphlen >> 32) ╱ 0 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  Φ siglen ╱ 4627 ═╗
+║  ║  → -1 ◇
+║  ╚═══ 2 ═══╝
+║  shake256 ○ &_vfy_tr[0] ─ 64 ─ pk ─ 2592 ◇
+║  _dsa_hdr[0] ─ 1 ◇
+║  _dsa_hdr[1] ─ ctxlen ◇
+║  _mldsa87_mu ○ &_vfy_mu[0] ─ &_vfy_tr[0] ─ &_dsa_hdr[0] ─ 2 ─ ctx ─ ctxlen ─ oidph ─ oidphlen ◇
+║  rc ─ _mldsa87_verify_core ○ sig ─ siglen ─ pk ◇
+║  → rc ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝

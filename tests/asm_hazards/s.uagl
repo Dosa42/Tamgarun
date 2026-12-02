@@ -1,0 +1,16 @@
+#PRAGMA BIOS64
+#PRAGMA FREESTANDING
+
+╔═ SL ═╗
+
+△ sl_u32ret ○ a ─ U32 ─ U64 ═╗
+║  · r ─ U64 ─ a ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ sl_small ○ i ─ U64 ─ U64 ═╗
+║  · s ─ U8[4] ─ "abc" ◇
+║  → s[i] ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝

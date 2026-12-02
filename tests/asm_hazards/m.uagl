@@ -1,0 +1,18 @@
+#PRAGMA BIOS64
+#PRAGMA FREESTANDING
+
+╔═ MM ═╗
+
+△ mm_u32mul ○ a ─ U64 ─ b ─ U64 ─ U64 ═╗
+║  · x ─ U32 ─ a ◇
+║  · y ─ U32 ─ b ◇
+║  · r ─ U32 ─ x * y ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+△ mm_u8 ○ a ─ U8 ─ U64 ═╗
+║  · r ─ U64 ─ a + 0 ◇
+║  → r ◇
+╚═══ 1 ═══╝
+
+╚═══ 1 ═══╝

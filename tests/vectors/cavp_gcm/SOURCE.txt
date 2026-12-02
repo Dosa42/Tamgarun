@@ -1,0 +1,1 @@
+NIST CAVP GCM test vectors, https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/gcmtestvectors.zip (zip sha256 f9fc479e134cde2980b3bb7cddbcb567b2cd96fd753835243ed067699f26a023), fetched 2026-12-02T19:39:12Z; files kept: gcmEncryptExtIV256.rsp, gcmDecrypt256.rsp

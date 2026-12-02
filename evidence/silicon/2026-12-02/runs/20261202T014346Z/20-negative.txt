@@ -1,0 +1,9 @@
+e0635d22da17d614  REJECTED  /opt/a8-panels/eecct/negative/neg_abi.elf  descriptor ABI 2 (expected 1)
+8475af5efd79e2b5  REJECTED  /opt/a8-panels/eecct/negative/neg_cntvct.elf  screen: 1 forbidden (MRS (system register read) at 0x10000)
+8520bce6abee009e  REJECTED  /opt/a8-panels/eecct/negative/neg_dupreloc.elf  overlapping relocations at 0x40018 and 0x40018
+ef19f8e8de7e323a  REJECTED  /opt/a8-panels/eecct/negative/neg_nodesc.elf  symbol eecct_target (STT_OBJECT) not found
+795b6904e54f8241  REJECTED  /opt/a8-panels/eecct/negative/neg_notelf.elf  not an ELF file
+bafdfd87513ab92c  REJECTED  /opt/a8-panels/eecct/negative/neg_overlapreloc.elf  overlapping relocations at 0x40018 and 0x4001c
+dcc04c5003e162d3  REJECTED  /opt/a8-panels/eecct/negative/neg_pmu.elf  screen: 1 forbidden (MRS (system register read) at 0x10000)
+9bda3591f0bac665  REJECTED  /opt/a8-panels/eecct/negative/neg_svc.elf  screen: 1 forbidden (SVC at 0x10004)
+7b86c9ba38c2ccdf  REJECTED  /opt/a8-panels/eecct/negative/neg_wx.elf  segment 1 is writable and executable

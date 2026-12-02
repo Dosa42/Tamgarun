@@ -1,0 +1,4 @@
+# provenance: SM-A530F, /opt/a8-panels/staging/v2/mlkem-compare sha256 51e732a6...; port = staging/mlkem_uagl_port_v2 build/mlkem_all.o (987f8f8d...), unpinned, 2026-12-02 16:46:52-16:51:19 UTC
+ACVP ML-KEM-1024 stand-in (mlkem-native v1.3.0)   80 pass 0 fail (of 80)
+ACVP ML-KEM-1024 UAGL port (staged)               80 pass 0 fail (of 80)
+differential A vs B: 2000 random cases, 0 disagreements (keypair, enc, dec, implicit reject, invalid-ek zeroing, invalid-dk zeroing)

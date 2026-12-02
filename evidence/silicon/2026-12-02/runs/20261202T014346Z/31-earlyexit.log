@@ -1,0 +1,2 @@
+cpu0 Cortex-A53: LEAK DETECTED (strong) |t|max 26208.40 (crop p0.732) n=499524+500476 invalid 0 exit clean capsule /var/lib/eecct/capsules/00002-001e02451887eac5.json 
+cpu6 Cortex-A73: LEAK DETECTED (strong) |t|max 13313.59 (crop p0.767) n=500195+499805 invalid 0 exit clean capsule /var/lib/eecct/capsules/00003-718ad1a3a30faa3b.json 

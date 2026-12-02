@@ -1,0 +1,15 @@
+NIST CAVP DRBG (SP 800-90A) test vectors, Cryptographic Algorithm Validation Program
+URL:    https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/drbg/drbgtestvectors.zip
+sha256: 5f7e5658ebd5b4e6785a7b12fa32333511d2acc2f2d9c5ae1ffa16b699377769  drbgtestvectors.zip (13682977 bytes, fetched 2026-12-01)
+Inner archives used:
+  8f9644adc655dd651c90b73190175b1d99164dc5a4861edab16e39862ead27ad  drbgvectors_no_reseed.zip -> HMAC_DRBG.rsp
+  73f9965ca0675bc74673aaba0733283a9874f74db1fd4c15bb707a8ab446d32c  drbgvectors_pr_false.zip  -> HMAC_DRBG.rsp
+  (drbgvectors_pr_true.zip not used: prediction resistance is not implemented)
+Stored here (only the [SHA-512] sections, file header comments kept verbatim; [SHA-512/224] and [SHA-512/256] excluded):
+  HMAC_DRBG_no_reseed_SHA512.rsp  240 vectors: instantiate, generate(addl1), generate(addl2) -> ReturnedBits
+  HMAC_DRBG_pr_false_SHA512.rsp   240 vectors: instantiate, reseed(EntropyInputReseed, AdditionalInputReseed),
+                                               generate(addl1), generate(addl2) -> ReturnedBits
+Extraction rule: keep lines from each "[SHA-512]" header up to the next "[SHA-..." header; no other edits.
+Stored-file sha256:
+  cf52e01709bd5b69d9eb598cfda08cc546ec6149bfcb301391fb1067f4bae75e  HMAC_DRBG_no_reseed_SHA512.rsp
+  222b63e3a50d3585a55118c51a55d83f91175c1e2aa182fd1d03f114242fd346  HMAC_DRBG_pr_false_SHA512.rsp

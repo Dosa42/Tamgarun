@@ -1,0 +1,175 @@
+{
+ "rubric": "docs/report/index.html (Rubric details); 0-4 per dimension",
+ "dimensions": [
+  "D1 Conformance vectors",
+  "D2 Functional correctness",
+  "D3 Memory safety",
+  "D4 Constant time",
+  "D5 Toolchain trust",
+  "D6 FIPS 140-3 validation",
+  "D7 Construction analysis",
+  "D8 Evidence traceability",
+  "D9 Deployment"
+ ],
+ "snapshots": [
+  {
+   "date": "2026-12-01",
+   "label": "checkpoint 3 (session start)",
+   "tamgarun": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "label": "wire v1-final candidate",
+   "tamgarun": [
+    2,
+    2,
+    1,
+    2,
+    2,
+    0,
+    2,
+    3,
+    0
+   ],
+   "notes": "D1 is held at 2 until the UAGL ML-KEM port passes the golden corpus and ACVP (B1)."
+  },
+  {
+   "date": "2026-12-02",
+   "label": "silicon-only policy applied",
+   "tamgarun": [
+    2,
+    2,
+    1,
+    0,
+    2,
+    0,
+    2,
+    3,
+    0
+   ],
+   "notes": "D4 withdrawn: emulator-based CT traces are not evidence. All functional claims pending silicon re-execution (evidence gate: 0/14 silicon)."
+  },
+  {
+   "date": "2026-12-02",
+   "label": "first silicon results",
+   "tamgarun": [
+    2,
+    2,
+    1,
+    1,
+    2,
+    0,
+    2,
+    3,
+    1
+   ],
+   "notes": "D4 1 (inspection) with partial level-2 coverage: calibrated EEC-CT capsules for 7 TAMGARUN functions on A53 and A73; full level 2 needs every secret-handling function measured (ML-DSA-87 / composite signing, seal path missing). D9 1: running on the reference device for research use. Functional: 1170/1170 KAT on both core types (claim:silicon-kat-1170)."
+  },
+  {
+   "date": "2026-12-02",
+   "label": "TAMGARUN (2026-12-02 evening, UAGL-only)",
+   "tamgarun": [
+    2,
+    2,
+    1,
+    1,
+    2,
+    0,
+    2,
+    3,
+    1
+   ],
+   "notes": "Owner decision 19:37 UTC: TAMGARUN = owner's src/primitives.uagl (SHA-256/512, HMAC/HKDF-SHA256, X25519, Ed25519 strict, AES-256-GCM, SHA-3/SHAKE, ML-DSA-87) + UAGL ML-KEM-1024 port (owner's other AI session, at the owner's direction). Removed and kept aside: X448/Ed448, HMAC/HKDF-SHA512 + HMAC_DRBG, IETF composites, wire v1 (suite 0x01), written in this project on 1-2 Dec; mlkem-native removed. D1 2: own UAGL ML-KEM inside TAMGARUN 1170/1170 on A53 + A73 twice (that bundle still contained the removed modules); port v2/v3 80/80 ACVP, 0/2000 vs mlkem-native; level 3 needs official vectors for every primitive re-run on the UAGL-only build. D3 1: tests; port stack residue 43-59 B, no secret material (mlkem-native 233-963 B). D4 1 with a 13-channel EEC-CT witness: calibration catches early exit, operand-dependent MUL/DIV and secret-indexed tables; A/A control clean on all 13 channels after the measurement-window fix (earlier A73-only ML-DSA signals were that witness flaw, not TAMGARUN); level 2 needs 13-channel capsules for every secret-handling function of the UAGL-only build. D5 2: three assemblers identical; owner's K-check auditor 0 failures. D7 2: standardised primitives; the envelope on the owner's primitives is the next target (owner designs it). D8 3: evidence graph 20 claims, 6 silicon. D9 1: research use on the reference device."
+  }
+ ],
+ "peers_2026_12_01": {
+  "libjade/Jasmin": [
+   3,
+   4,
+   3,
+   4,
+   3,
+   0,
+   4,
+   2,
+   1
+  ],
+  "mlkem-native v2.1": [
+   3,
+   3,
+   3,
+   3,
+   2,
+   0,
+   2,
+   2,
+   4
+  ],
+  "AWS-LC FIPS 4": [
+   4,
+   3,
+   3,
+   3,
+   1,
+   3,
+   2,
+   2,
+   4
+  ],
+  "OpenSSL 3.5 FIPS": [
+   4,
+   2,
+   1,
+   1,
+   1,
+   3,
+   2,
+   1,
+   4
+  ],
+  "libcrux": [
+   2,
+   3,
+   3,
+   1,
+   1,
+   0,
+   2,
+   2,
+   4
+  ],
+  "Sequoia/RFC 9980": [
+   2,
+   2,
+   2,
+   1,
+   1,
+   1,
+   2,
+   1,
+   2
+  ],
+  "age v1.3": [
+   2,
+   2,
+   3,
+   1,
+   1,
+   0,
+   2,
+   1,
+   3
+  ]
+ },
+ "sources": "docs/world_comparison_rows.json"
+}
