@@ -1,0 +1,32 @@
+[
+ {
+  "function": "x25519_fe_frombytes",
+  "owner_file": "/home/user/owner-uploads/2026-12-03/primitives/primitives/x25519-a8/src/x25519.uagl",
+  "owner_lines": "372-384",
+  "owner_body_sha256": "fdbb41199ff30a572eb440a6eab41399fba45379e968d7ca4ff01e2256ce02fa",
+  "baseline_lines": "905-916",
+  "baseline_body_sha256": "44d7319a7efdd6b9e9848f9e034e3738c3ec732431d030edf7d67ba363662043",
+  "staged_body_sha256": "3d1cd5082434a54809fb88c5803af86c8f2cca08094b7b6ca106c4d8e355196f",
+  "staged_lines": "922-934"
+ },
+ {
+  "function": "x25519_fe_reduce",
+  "owner_file": "/home/user/owner-uploads/2026-12-03/primitives/primitives/x25519-a8/src/x25519.uagl",
+  "owner_lines": "121-168",
+  "owner_body_sha256": "113f61365e1c6e72294603d0c608a33d2f61a1ec8314132da33b784324356848",
+  "baseline_lines": "671-701",
+  "baseline_body_sha256": "0531b7a7f2f030eed4f3d4cfe0d0d12ced9acb0539edfb50581d47863f9b2c48",
+  "staged_body_sha256": "0ad75c44c08560990fdc47572b081eb5cf2e509d41b1aa01fd5b2296954fc53c",
+  "staged_lines": "671-718"
+ },
+ {
+  "function": "x25519_fe_tobytes",
+  "owner_file": "/home/user/owner-uploads/2026-12-03/primitives/primitives/x25519-a8/src/x25519.uagl",
+  "owner_lines": "391-400",
+  "owner_body_sha256": "c3874efcc9cb14bf65c128bad0dd017c73e11dee6878821d3ebf9aaf85ece6a1",
+  "baseline_lines": "923-964",
+  "baseline_body_sha256": "9cf1162fa23f81efb3e24dfe92c85b00b9f8f84ec01f1abec75bf106e53171ed",
+  "staged_body_sha256": "4b8a9ae1d0ba46ca7ac9e55ebf7b88472168e125edb77e6a87408db1b4175649",
+  "staged_lines": "941-950"
+ }
+]
