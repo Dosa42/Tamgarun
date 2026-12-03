@@ -1,0 +1,33 @@
+00:51:44Z 00 manifest START core=unpinned timeout=600s
+00:51:49Z 00 manifest END exit=0 wall=5s
+00:51:49Z 01 doctor START core=unpinned timeout=300s
+00:51:50Z 01 doctor END exit=0 wall=1s
+00:51:50Z 02 evidence START core=unpinned timeout=600s
+00:52:07Z 02 evidence END exit=1 wall=17s
+00:52:07Z 03 asm START core=unpinned timeout=900s
+00:52:15Z 03 asm END exit=0 wall=8s
+00:52:15Z 04 xcheck START core=unpinned timeout=1200s
+00:53:02Z 04 xcheck END exit=0 wall=47s
+00:53:02Z 05 kcheck START core=unpinned timeout=600s
+00:53:16Z 05 kcheck END exit=0 wall=14s
+00:53:16Z 06 hazards START core=unpinned timeout=900s
+00:53:30Z 06 hazards END exit=0 wall=14s
+00:53:30Z 07 hosted-a53 START core=cpu0 Cortex-A53 timeout=3600s
+01:33:25Z 07 hosted-a53 END exit=0 wall=2395s
+01:33:25Z 08 hosted-a73 START core=cpu6 Cortex-A73 timeout=3600s
+02:01:55Z 08 hosted-a73 END exit=0 wall=1710s
+02:01:55Z 09 wycheproof-a53 START core=cpu0 Cortex-A53 timeout=1800s
+02:19:15Z 09 wycheproof-a53 END exit=1 wall=1040s
+02:19:15Z 10 wycheproof-a73 START core=cpu6 Cortex-A73 timeout=1200s
+02:29:54Z 10 wycheproof-a73 END exit=1 wall=639s
+02:29:54Z 11 fs START core=unpinned timeout=900s
+02:30:01Z 11 fs END exit=0 wall=7s
+02:30:01Z 12 oracle-a53 START core=cpu0 Cortex-A53 timeout=1800s
+02:39:20Z 12 oracle-a53 END exit=0 wall=559s
+02:39:20Z 13 oracle-a73 START core=cpu6 Cortex-A73 timeout=1200s
+02:43:19Z 13 oracle-a73 END exit=0 wall=239s
+02:43:19Z 14 panel-a53 START core=cpu0 Cortex-A53 timeout=1200s
+02:46:22Z 14 panel-a53 END exit=0 wall=183s
+02:46:22Z 15 panel-a73 START core=cpu6 Cortex-A73 timeout=900s
+02:48:11Z 15 panel-a73 END exit=0 wall=109s
+02:48:11Z 16 ct-sweep SKIP

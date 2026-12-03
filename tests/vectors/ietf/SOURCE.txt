@@ -1,2 +1,5 @@
 draft-composite-sigs https://github.com/lamps-wg/draft-composite-sigs commit 7b2bf64dc4a7df710c19ca330adc15a4163100bb src/testvectors.json sha256 a60f697f9fd94c3cd5e4501a40c4396d9a9ffc7cf0f8a1ddd87dedbb46a7abf0
 draft-composite-kem https://github.com/lamps-wg/draft-composite-kem commit 9437c2c91f99f9bc07350f98e93d309a1bfe3698 src/testvectors.json sha256 1b8d80f3ce623f368466eda44820f8b82ca67c9955e213d212c997137ef9ff24
+stored subsets (sha256, this directory):
+  79ff23865cf4c0e19d6ca3858385c0a9139187d03f7136c1d5fda001b42e900b  draft-composite-kem.subset.json
+  a6d8e2aa46c6a63433bbecb7b9acdc3be6f04f9b3fbf7d33e8c37ef90fb1016d  draft-composite-sigs.subset.json

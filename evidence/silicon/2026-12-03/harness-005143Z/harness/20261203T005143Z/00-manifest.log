@@ -1,0 +1,16 @@
+# step 00 manifest  core: unpinned  start: 2026-12-03T00:51:44Z  timeout: 600s
+# cmd: python3 tools/fh_run.py - 600 (pin, process group, timeout) bash tools/full_harness.sh --sub manifest /root/harness/20261203T005143Z/work/manifest-check.txt
+TAMGARUN full-harness bundle
+bundle_sha256_of_tree_manifest: d433814144e677c946d03fcc263357728c51b63267b7a05eee5cd99207f79a5b
+files: 341  uncompressed: 119668 KiB
+built: 2026-12-03T00:39:26Z on x86_64 (build host; nothing aarch64 executed)
+gcc: 13.3.0  as: GNU assembler (GNU Binutils for Ubuntu) 2.42  rustc: rustc 1.97.0 (2d8144b78 2026-07-07)
+all.o: 828929f778f0a1dbbff4429504149fd36d9cfc7ff2e2d8c04c351b9cbcbf1cad
+fs/build_all.o: 828929f778f0a1dbbff4429504149fd36d9cfc7ff2e2d8c04c351b9cbcbf1cad
+tamgarun-panel: 480ea180b70ef76847fa22d9a2e49d8b1aecc5fe160db0eb3fff1f0efe2b46a9
+kat bundle: c97610638d134c8025c517130cbdad1463c59f58f88fee725fe6b9d8ce19b553
+EEC-CT witness expected on the device: eecct-panel-mc3 b901b6e345f7d29ef32a3b03cc7ba57d6e6a7fb25f866c9f7be20b21bc47aaa7
+unpack: mkdir -p /root/tamgarun-harness && zstd -dc harness-bundle.tar.zst | tar -C /root/tamgarun-harness -xf -
+run:    cd /root/tamgarun-harness/stack && setsid nohup bash tools/full_harness.sh > /root/harness-full.out 2>&1 &
+RESULT bundle-manifest pass=341 fail=0
+# end: 2026-12-03T00:51:49Z  exit: 0  wall: 5s

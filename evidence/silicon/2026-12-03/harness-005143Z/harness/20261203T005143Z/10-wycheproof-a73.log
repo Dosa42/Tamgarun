@@ -1,0 +1,39 @@
+# step 10 wycheproof-a73  core: cpu6 Cortex-A73  start: 2026-12-03T02:19:15Z  timeout: 1200s
+# cmd: python3 tools/fh_run.py 6 1200 (pin, process group, timeout) bash tools/full_harness.sh --sub wycheproof
+# fh_run: affinity [6] (sched_setaffinity, inherited by the step)
+link_gate ok   wp_harness_dev: deny-list 0; 1997 text symbols = UAGL object + c runtime + 4 allow-listed helpers
+harness: device-built /root/harness-src/stack/build/tamgarun/wp_harness_dev from device all.o 828929f778f0a1db (link gates clean: deny-list + positive)
+harness sha256 c1d7aa365121a98cec086a7e890773967a65e30b8916c296e0be941fe2b94b3a; host-built wp_harness a158c8aec863a6eda6b5e686936e25a42d350978b35885e2b18bbe7faae33f07
+WYCHEPROOF harness=/root/harness-src/stack/build/tamgarun/wp_harness_dev sha256=c1d7aa365121a98cec086a7e890773967a65e30b8916c296e0be941fe2b94b3a
+WYCHEPROOF affinity=[6] types=Cortex-A73 utc=2026-12-03T02:19:17Z
+WYCHEPROOF vectors SHA256SUMS files=27 mismatched=0 
+RESULT wycheproof-aesgcm pass=66 fail=0 skipped=250 (108 key size not supported: AES-128 (TAMGARUN exports AES-256-GCM only); 103 key size not supported: AES-192 (TAMGARUN exports AES-256-GCM only); 39 IV length != 96 bits not supported: aes256_gcm_*_aad take a fixed 12-byte IV) [0.2s]
+FAIL wycheproof-x25519 tcId=51 valid vector rejected/mismatch ['SpecialPublicKey'] got=e76ebda13a500c18
+FAIL wycheproof-x25519 tcId=139 ['EdgeCaseMultiplication', 'Twist'] acceptable vector: output differs from RFC 7748 result
+FAIL wycheproof-x25519 tcId=140 ['EdgeCaseMultiplication', 'Twist'] acceptable vector: output differs from RFC 7748 result
+FAIL wycheproof-x25519 tcId=354 valid vector rejected/mismatch ['EdgeCaseMultiplication'] got=39a3c8e37ca90f2a
+FAIL wycheproof-x25519 tcId=381 ['EdgeCaseMultiplication', 'Twist'] acceptable vector: output differs from RFC 7748 result
+FAIL wycheproof-x25519 tcId=390 ['EdgeCaseMultiplication', 'Twist'] acceptable vector: output differs from RFC 7748 result
+FAIL wycheproof-x25519 tcId=496 valid vector rejected/mismatch ['EdgeCaseMultiplication'] got=788b157b9bf5bd1e
+FAIL wycheproof-x25519 tcId=497 valid vector rejected/mismatch ['EdgeCaseMultiplication'] got=3ef002b9cc33f698
+FAIL wycheproof-x25519 tcId=499 valid vector rejected/mismatch ['EdgeCaseMultiplication'] got=d6d6c37fd85ac774
+INFO wycheproof-x25519 acceptable vectors: diverged=4, matched-rfc7748-output=250
+RESULT wycheproof-x25519 pass=509 fail=9 skipped=0 (none skipped) [21.3s]
+INFO wycheproof-ed25519 acceptable vectors: accepted=29
+RESULT wycheproof-ed25519 pass=198 fail=0 skipped=12 (12 signature length != 64 bytes (fixed-size ed25519_verify ABI)) [28.9s]
+RESULT wycheproof-hmacsha256 pass=174 fail=0 skipped=0 (none skipped) [0.0s]
+RESULT wycheproof-hkdfsha256 pass=86 fail=0 skipped=0 (none skipped) [0.1s]
+INFO wycheproof-mlkem1024 executed per file: mlkem_1024_encaps_test=249, mlkem_1024_keygen_seed_test=100, mlkem_1024_semi_expanded_decaps_test=5, mlkem_1024_test=162
+RESULT wycheproof-mlkem1024 pass=516 fail=0 skipped=64 (22 ciphertext length != 1568 bytes (fixed-size mlkem1024_dec ABI); 20 seed length != 64 bytes (mlkem1024_keypair_derand takes fixed d||z); 20 encapsulation key length != 1568 bytes (fixed-size mlkem1024_enc_derand ABI); 2 decapsulation key length != 3168 bytes (fixed-size mlkem1024_dec ABI)) [7.0s]
+FAIL wycheproof-mldsa87 tcId=sign_noseed/47 ['InvalidPrivateKey'] private key with s1 vector out of range: sign returned rc=0
+FAIL wycheproof-mldsa87 tcId=sign_noseed/48 ['InvalidPrivateKey'] private key with s2 vector out of range: sign returned rc=0
+INFO wycheproof-mldsa87 executed per file: mldsa_87_sign_noseed_test=67, mldsa_87_sign_seed_test=93, mldsa_87_verify_test=237
+RESULT wycheproof-mldsa87 pass=395 fail=2 skipped=9 (4 public key length != 2592 bytes (fixed-size mldsa87_verify_* ABI); 3 private seed length != 32 bytes (fixed-size crypto_sign_keypair ABI); 2 private key length != 4896 bytes (fixed-size mldsa87_sign_* ABI)) [81.4s]
+RESULT cctv-mlkem1024-strcmp pass=1 fail=0 skipped=0 (none skipped) [0.0s]
+RESULT cctv-mlkem1024-unluckysample pass=2 fail=0 skipped=1 (1 keygen KAT targets FIPS 203 ipd (G(d) without domain byte k); final FIPS 203 derives a different key) [0.0s]
+RESULT cctv-mlkem1024-intermediate pass=2 fail=0 skipped=1 (1 keygen KAT targets FIPS 203 ipd (G(d) without domain byte k); final FIPS 203 derives a different key) [0.0s]
+RESULT cctv-mlkem1024-modulus pass=1040 fail=0 skipped=0 (none skipped) [1.4s]
+INFO cctv-mlkem1024-accumulated n=10000 running SHAKE-128 digest e3bf82b013307b2e9d47dde791ff6dfc82e694e6382404abdb948b908b75bad5; final-FIPS 203 reference (kyber-py oracle) e3bf82b013307b2e9d47dde791ff6dfc82e694e6382404abdb948b908b75bad5; CCTV published digest (FIPS 203 ipd) 47ac888fe61544efc0518f46094b4f8a600965fc89822acb06dc7169d24f3543; decaps(correct ct)!=encaps K or rc!=0 in 0 tests
+RESULT cctv-mlkem1024-accumulated pass=1 fail=0 skipped=0 (none skipped) [496.3s]
+WYCHEPROOF requests=44848 total_fail=11
+# end: 2026-12-03T02:29:54Z  exit: 1  wall: 639s

@@ -5,7 +5,18 @@ import hashlib, os, subprocess, sys
 from dilithium_py.ml_dsa import ML_DSA_87 as D
 EXE, WD = sys.argv[1], sys.argv[2]; os.makedirs(WD, exist_ok=True)
 RUN = os.environ.get("RUNNER", "").split()
-for L in [0, 1, 957, 958, 959, 1024, 4000, 20000, 65536]:
+CNT = {"mldsa87_legacy_api": [0, 0], "mldsa87_fips204_api": [0, 0]}
+
+
+def counted(name, label, fn):
+    """run one check block; an AssertionError counts as a failure of <name> instead of ending the script"""
+    try:
+        fn(); CNT[name][0] += 1
+    except Exception as e:     # assertion or harness/parse error
+        CNT[name][1] += 1; print(f"FAIL {name} {label} {str(e)[:300]}")
+
+
+def legacy(L):
     xi, rnd, msg = os.urandom(32), os.urandom(32), os.urandom(L)
     for n, b in (("xi", xi), ("rnd", rnd), ("msg", msg)): open(f"{WD}/{n}", "wb").write(b)
     o = subprocess.run(RUN + [EXE, "dsa", f"{WD}/xi", f"{WD}/rnd", f"{WD}/msg"], capture_output=True, text=True)
@@ -16,15 +27,27 @@ for L in [0, 1, 957, 958, 959, 1024, 4000, 20000, 65536]:
     assert bytes.fromhex(pk) == pk_r and bytes.fromhex(sig) == sig_r, L
     assert rv == "0 0 -1 -1" and bad.strip() == "-1", (L, rv, bad)   # sign ok, verify ok, siglen 0 and 4626 rejected
     print(f"ML-DSA-87 L={L}: pk+sig identical to dilithium-py, verify ok, tamper rejected")
-open(f"{WD}/edsk", "wb").write(os.urandom(32))
-o = subprocess.run(RUN + [EXE, "edsm", f"{WD}/edsk"], capture_output=True, text=True).stdout.split()
-assert o == ["0", "-1"], o
-print("Ed25519 sign refuses a public key that does not match the secret key")
+
+
+for L in [0, 1, 957, 958, 959, 1024, 4000, 20000, 65536]:
+    counted("mldsa87_legacy_api", f"L={L}", lambda: legacy(L))
+
+
+def edsm():
+    open(f"{WD}/edsk", "wb").write(os.urandom(32))
+    o = subprocess.run(RUN + [EXE, "edsm", f"{WD}/edsk"], capture_output=True, text=True).stdout.split()
+    assert o == ["0", "-1"], o
+    print("Ed25519 sign refuses a public key that does not match the secret key")
+
+
+counted("mldsa87_legacy_api", "ed25519 sign with mismatched pk", edsm)
 
 # FIPS 204 interface family. ctx lengths 0, 1, 255, 256 (must be rejected) x deterministic / hedged x message lengths.
 OID512 = bytes.fromhex("0609608648016503040203")
 LENS = [0, 1, 2, 63, 64, 135, 136, 137, 957, 958, 959, 1024, 4000, 20000, 65536]
-for i, L in enumerate(LENS):
+
+
+def api(i, L):
     cl, det = (0, 1, 255, 256)[i % 4], (i // 4) % 2 == 0
     xi, msg, ctx = os.urandom(32), os.urandom(L), os.urandom(cl)
     rnd = bytes(32) if det else os.urandom(32)
@@ -64,4 +87,10 @@ for i, L in enumerate(LENS):
     print(f"ML-DSA-87 FIPS 204 API L={L} |ctx|={cl} {'det' if det else 'hedged'}: "
           + ("ctx/internal/mu/HashML-SHA512/prehash sigs identical to dilithium-py; verifies ok; wrong-ctx, cross-domain, "
              "bad length rejected" if cl <= 255 else "|ctx|=256 rejected (-1) by sign/verify; internal + mu identical"))
-print("ALL ML-DSA TESTS PASSED")
+
+
+for i, L in enumerate(LENS):
+    counted("mldsa87_fips204_api", f"L={L}", lambda: api(i, L))
+for k, (p, f) in CNT.items():
+    print(f"RESULT {k} pass={p} fail={f}")
+sys.exit(1 if any(f for _, f in CNT.values()) else 0)

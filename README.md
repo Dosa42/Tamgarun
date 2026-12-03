@@ -5,9 +5,15 @@
 > and is not part of this project's evidence or audit. Constant-time / side-channel status comes only from EEC-CT
 > (separate project) on silicon.
 >
-> **Silicon status (2026-12-02, SM-A530F):** the 1170-vector KAT bundle passes on Cortex-A53 and Cortex-A73
-> (`claim:silicon-kat-1170`), and the ML-KEM slot comparison passes (`claim:silicon-mlkem-slot-compare`). The EEC-CT
-> capsules for the TAMGARUN targets are listed in `docs/CONSTANT_TIME_AUDIT.md` §S2; the expensive targets still have low N.
+> **Silicon status (2026-12-03, SM-A530F, UAGL-only build `build_all.o` 828929f7, full harness run 20261203T005143Z):**
+> measured on cpu0 Cortex-A53 and cpu6 Cortex-A73: official-vector KAT bundle 4887/4887 lines on both cores
+> (`claim:silicon-kat-4887-2026-12-03`); hosted differential suite 71 tests, A53 32115 pass / 0 fail, A73 46650 / 0
+> (`claim:silicon-hosted-suite-2026-12-03`); oracle lane ML-KEM-1024 4228/4228 and ML-DSA-87 ACVP 452/0 on both cores
+> (`claim:silicon-oracle-lane-2026-12-03`); Python == C assembler output on the device (`claim:silicon-asm-xcheck-2026-12-03`);
+> K-check 1259 pass / 0 fail. Findings (`docs/FINDINGS_2026-12-03.md`): X25519 fails 9 of 518 Wycheproof vectors on both
+> cores (owner fix in staging); ML-DSA-87 signing accepts out-of-range s1/s2 (Wycheproof tcId 47/48, open).
+> Next: EEC-CT sweep of this build (started 2026-12-03 02:48:54 UTC, both core types), results pending; capsules of
+> earlier builds are listed in `docs/CONSTANT_TIME_AUDIT.md` §S2.
 
 
 A single-source, assembler-diverse hybrid post-quantum sign-and-encrypt envelope for AArch64.

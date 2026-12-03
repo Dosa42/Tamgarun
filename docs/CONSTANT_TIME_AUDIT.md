@@ -9,7 +9,9 @@
 > **EEC-CT** (separate project, separate repository); this ledger only links its sealed capsules.
 >
 > **Status:** entries with a linked EEC-CT capsule are SILICON-MEASURED at the stated N (§S2, §S3); every other entry is
-> SOURCE-CLASSIFIED, SILICON-UNMEASURED.
+> SOURCE-CLASSIFIED, SILICON-UNMEASURED. 2026-12-03: an EEC-CT sweep of the UAGL-only build (build_all.o 828929f7;
+> witness mc3 b901b6e3; cpu0 Cortex-A53 and cpu6 Cortex-A73) started 02:48:54 UTC; its capsules are pending and no
+> entry changes status until they are linked here. The functional silicon run of the same day makes no timing claim.
 > Source classification (reading the UAGL and the emitted AArch64) is necessary but not sufficient:
 > data-dependent instruction latency exists on this SoC class (owner's preliminary per-instruction probe,
 > 2026-12-01, flags candidate operand-dependent latency for `UDIV`, `MADD X` and `MUL X`), so a source-level "N/A"

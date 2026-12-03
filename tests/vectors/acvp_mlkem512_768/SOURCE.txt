@@ -1,0 +1,20 @@
+ACVP vectors: https://github.com/usnistgov/ACVP-Server.git
+commit: c719d09ba78c58c8a2083f0967c23fafb2e088bc
+raw base: https://raw.githubusercontent.com/usnistgov/ACVP-Server/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/
+filter: parameterSet in {ML-KEM-512, ML-KEM-768}; JSON re-serialized (indent=1, key order kept)
+
+# sha256  upstream-file (unmodified upstream bytes)
+ace9bd00814c71c9b1043438533c28c81f57b880d795ff1ab0d0b5a5edc2f29d  gen-val/json-files/ML-KEM-encapDecap-FIPS203/prompt.json
+47709884b4d8b462f5fa7de8b5f88a06b9a774e223c55f32c004351c65fcf122  gen-val/json-files/ML-KEM-encapDecap-FIPS203/expectedResults.json
+722b42d0448dbaa74a42ab7573bf3092cf29a9218d7b48113c1f28a794a71563  gen-val/json-files/ML-KEM-encapDecap-FIPS203-tr1/prompt.json
+24dd28a71f537096e10fb0e30c65a4a2db5630937c4a36ed7b5661157d1854d2  gen-val/json-files/ML-KEM-encapDecap-FIPS203-tr1/expectedResults.json
+41fba17a98bd1f1964b0aadc5ea0c719a25c2a147a953a8671e55a5008363fec  gen-val/json-files/ML-KEM-keyGen-FIPS203/prompt.json
+f88e02c023e01202529f4701fcfd81426ba6a074c0d2a64df044fbadf01e170f  gen-val/json-files/ML-KEM-keyGen-FIPS203/expectedResults.json
+
+# sha256  stored subset (relative to this directory)
+18268678a37f97baaf1e047ba07276ea3c42d1dc56ea4360c2ffeba9c88e65af  ML-KEM-encapDecap-FIPS203/prompt.json  (110 tests, groups [1, 2, 4, 5, 7, 8, 9, 10])
+54fb74bc4c47189b906694018284c73a8ffa91f36eaf03cdc635f2fac05c8b40  ML-KEM-encapDecap-FIPS203/expectedResults.json  (110 tests, groups [1, 2, 4, 5, 7, 8, 9, 10])
+83a91173519393bb5b72497f6850e513d20950e4fe1cc26123cb24773f6ab7cf  ML-KEM-encapDecap-FIPS203-tr1/prompt.json  (174 tests, groups [1, 2, 3, 4, 7, 8, 10, 11, 13, 14])
+8e0e2db362984a3c5991117436e69c330f200b7f10a0d8c4950e8ddec10cc094  ML-KEM-encapDecap-FIPS203-tr1/expectedResults.json  (174 tests, groups [1, 2, 3, 4, 7, 8, 10, 11, 13, 14])
+45df79d644767ca64aeebff0b1e89d5ee81b6ca8764f953e37c543a2a94da7d0  ML-KEM-keyGen-FIPS203/prompt.json  (50 tests, groups [1, 2])
+281f5e9930fb385ad1296fbbc2a447d0a90442341a9fe9c4e8cd16d374d9b989  ML-KEM-keyGen-FIPS203/expectedResults.json  (50 tests, groups [1, 2])

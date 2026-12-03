@@ -1,1 +1,3 @@
 RFC 7748, https://www.rfc-editor.org/rfc/rfc7748.txt, fetched 2026-12-02T19:39:12Z
+sha256: 279ca0ecc5e92e2962e27b846986aeb74729d9dd34bd4a04a362f80dcb596ad3  rfc7748.txt (stored file; re-fetched 2026-12-03T00:23Z from the URL above: byte-identical)
+consumers: tests/test_hosted_diff.py, panel/kat/gen_kat.py (test oracles only; nothing here is linked)

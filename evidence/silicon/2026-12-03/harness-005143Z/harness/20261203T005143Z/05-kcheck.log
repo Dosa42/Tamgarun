@@ -1,0 +1,9 @@
+# step 05 kcheck  core: unpinned  start: 2026-12-03T00:53:02Z  timeout: 600s
+# cmd: python3 tools/fh_run.py - 600 (pin, process group, timeout) bash tools/full_harness.sh --sub kcheck
+auditor: /root/harness-src/owner/ufa_baremetal (2250b9c8c6eb8827 over *.py)
+target : build/tamgarun/build_all.s sha256 e84f9eb3f2ad75894686189eba45418dc17d1182f7d9f35a94378fce108604aa
+
+─── summary ─────────────────────────────────────
+  build_all.s                      PASS=1259 FAIL= 0 N/A= 1
+  ────────────────────────────────   1/1 files clean
+# end: 2026-12-03T00:53:16Z  exit: 0  wall: 14s

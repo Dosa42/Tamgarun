@@ -1,0 +1,14 @@
+# step 11 fs  core: unpinned  start: 2026-12-03T02:29:54Z  timeout: 900s
+# cmd: python3 tools/fh_run.py - 900 (pin, process group, timeout) bash tools/full_harness.sh --sub fs
+Output: /root/harness-src/stack/build/tamgarun/fs/build_all.s (40510 lines)
+4d589e310f17c1cd6494bb4ac59a04bab635e643b759e9e4adfce019875014cf  /root/harness-src/stack/build/tamgarun/fs/build_all.uagl
+e84f9eb3f2ad75894686189eba45418dc17d1182f7d9f35a94378fce108604aa  /root/harness-src/stack/build/tamgarun/fs/build_all.s
+828929f778f0a1dbbff4429504149fd36d9cfc7ff2e2d8c04c351b9cbcbf1cad  /root/harness-src/stack/build/tamgarun/fs/build_all.o
+identical build/tamgarun/fs/build_all.o 828929f778f0a1dbbff4429504149fd36d9cfc7ff2e2d8c04c351b9cbcbf1cad
+identical build/tamgarun/fs/build_all.s e84f9eb3f2ad75894686189eba45418dc17d1182f7d9f35a94378fce108604aa
+identical build/tamgarun/all.o 828929f778f0a1dbbff4429504149fd36d9cfc7ff2e2d8c04c351b9cbcbf1cad
+section fs/build_all.o.text device 68834cc7b04b2c303c59cedab07de8a47559497c015fc51052df2a5975e9c39d host 68834cc7b04b2c303c59cedab07de8a47559497c015fc51052df2a5975e9c39d identical
+section fs/build_all.o.data device a623637f0035da19feccf8e92015c3f7e1b02afee63eb1353dd038a855121740 host a623637f0035da19feccf8e92015c3f7e1b02afee63eb1353dd038a855121740 identical
+section fs/build_all.o.rodata device b2bd65b8e91f55d5c0f34f422681ae1b1574fcfdbb5cc617c605cd6345dedf7e host b2bd65b8e91f55d5c0f34f422681ae1b1574fcfdbb5cc617c605cd6345dedf7e identical
+RESULT fs-object-identity pass=3 fail=0
+# end: 2026-12-03T02:30:01Z  exit: 0  wall: 7s

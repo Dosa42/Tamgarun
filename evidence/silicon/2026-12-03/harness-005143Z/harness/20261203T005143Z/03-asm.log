@@ -1,0 +1,29 @@
+# step 03 asm  core: unpinned  start: 2026-12-03T00:52:07Z  timeout: 900s
+# cmd: python3 tools/fh_run.py - 900 (pin, process group, timeout) bash tools/full_harness.sh --sub asm
+
+== asm (primitives.uagl + mlkem1024.uagl)
+  lint primitives.uagl:1840: closer 4 at depth 3
+  lint primitives.uagl:1920: closer 6 at depth 5
+  lint primitives.uagl:1921: closer 5 at depth 4
+  lint primitives.uagl:1922: closer 4 at depth 3
+  lint primitives.uagl:2053: closer 6 at depth 5
+  lint primitives.uagl:2054: closer 5 at depth 4
+  lint primitives.uagl:2055: closer 4 at depth 3
+  lint primitives.uagl:2304: closer 6 at depth 5
+  lint primitives.uagl:2305: closer 5 at depth 4
+  lint primitives.uagl:2306: closer 4 at depth 3
+  lint primitives.uagl:2447: closer 6 at depth 5
+  lint primitives.uagl:2448: closer 5 at depth 4
+  lint primitives.uagl:2449: closer 4 at depth 3
+  lint primitives.uagl:2802: closer 3 at depth 2
+  lint primitives.uagl:2805: closer 3 at depth 2
+  lint primitives.uagl:3634: closer 5 at depth 1
+  lint primitives.uagl:3681: closer 5 at depth 1
+  lint primitives.uagl:4738: closer 3 at depth 2
+  lint primitives.uagl:4741: closer 3 at depth 2
+  lint primitives.uagl:4752: closer 3 at depth 2
+depth-lint: 20 mismatched block closers (advisory)
+Output: /root/harness-src/stack/build/tamgarun/build_all.s (40510 lines)
+gate: no unresolved markers; no phantom params; zinit ok; undefined symbols = none
+info: device all.o sha256 828929f778f0a1dbbff4429504149fd36d9cfc7ff2e2d8c04c351b9cbcbf1cad; host all.o sha256 828929f778f0a1dbbff4429504149fd36d9cfc7ff2e2d8c04c351b9cbcbf1cad (identity is checked in step fs)
+# end: 2026-12-03T00:52:15Z  exit: 0  wall: 8s

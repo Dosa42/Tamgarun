@@ -1,0 +1,65 @@
+TAMGARUN full harness  start 2026-12-03T00:51:44Z  run dir /root/harness/20261203T005143Z
+device: Samsung Galaxy A8 (2018)  kernel 7.4.0-rc4-jackpotlte-hwmon1-gcc13  aarch64  mode: silicon (native)
+cores: A53 pin cpu0 Cortex-A53 | A73 pin cpu6 Cortex-A73
+stack: /root/harness-src/stack  bundle: d433814144e677c946d03fcc263357728c51b63267b7a05eee5cd99207f79a5b
+knobs: HOSTED_N=1000 HOSTED_N_PQ=50 HOSTED_N_KEM a53=50 a73=1000 FH_KEM_ACC=10000 FH_CT_BUDGET_MIN=100 witness=/opt/a8-panels/bin/eecct-panel-mc3
+random-case counts: ML-DSA-87 functions N=50 per step; ML-KEM functions N=50 (cpu0), N=1000 (cpu6); classical N=1000
+runner: tools/fh_run.py (sched_setaffinity pin, process-group timeout); pins checked: # fh_run: affinity [0] (sched_setaffinity, inherited by the step) # fh_run: affinity [6] (sched_setaffinity, inherited by the step) 
+python: Python 3.14.10  gcc: 15.2.0  as: GNU assembler (GNU Binutils) 2.45.1
+
+#   step            core             exit  status  results  pass   fail  wall   note
+--  --------------  ---------------  ----  ------  -------  -----  ----  -----  ----
+00  manifest        unpinned         0     PASS    1        341    0     5s     
+01  doctor          unpinned         0     PASS    0        0      0     1s     info rust assembler not set (UAGL_RS) - xcheck uses python + C
+02  evidence        unpinned         1     FAIL    0        0      0     17s    FAIL: evidence graph: test_evidence_graph.py or evidence_graph.py chec
+03  asm             unpinned         0     PASS    0        0      0     8s     info: device all.o sha256 828929f778f0a1dbbff4429504149fd36d9cfc7ff2e2
+04  xcheck          unpinned         0     PASS    0        0      0     47s    xcheck: identical .text/.data/.rodata
+05  kcheck          unpinned         0     PASS    1        1259   0     14s    N/A=1
+06  hazards         unpinned         0     INFO    8        -      -     14s    drivers ran 8/8; h.c FAILS=14; MISMATCH lines 14 (open hazards #74-#84, expected-vs-got)
+07  hosted-a53      cpu0 Cortex-A53  0     PASS    74       32662  0     2395s  SUMMARY tests=71 pass=32115 fail=0
+08  hosted-a73      cpu6 Cortex-A73  0     PASS    74       47197  0     1710s  SUMMARY tests=71 pass=46650 fail=0
+09  wycheproof-a53  cpu0 Cortex-A53  1     FAIL    12       2990   11    1040s  
+10  wycheproof-a73  cpu6 Cortex-A73  1     FAIL    12       2990   11    639s   
+11  fs              unpinned         0     PASS    1        3      0     7s     
+12  oracle-a53      cpu0 Cortex-A53  0     PASS    2        4680   0     559s   
+13  oracle-a73      cpu6 Cortex-A73  0     PASS    2        4680   0     239s   
+14  panel-a53       cpu0 Cortex-A53  0     PASS    1        4887   0     183s   cpu0 Cortex-A53
+15  panel-a73       cpu6 Cortex-A73  0     PASS    1        4887   0     109s   cpu6 Cortex-A73
+16  ct-sweep        unpinned         SKIP  SKIP    0        -      -     0s     
+
+steps: 17  PASS 12  FAIL 3  LEAK 0  INCOMPLETE 0  INFO 1  SKIP 1  total wall 116m28s
+status rule: PASS = exit 0, no fail count, and result lines present where the step prints them. hazards: INFO when all
+  8 drivers ran (their lines document open assembler hazards), FAIL otherwise. ct-sweep: PASS only when the
+  calibration gate passed and every TAMGARUN target has a complete line on both cores with no LEAK; calibration
+  lines (aa clean earlyexit mulx table udiv) are counted separately and never as TAMGARUN verdicts.
+
+hosted random-case coverage of ML-DSA-87 / ML-KEM functions (official vectors run in full in every step):
+  hosted-a53: hosted differential suite: N=1000 N_PQ=50 N_KEM=50 seed=17565057312693719216 harness=/root/harness-src/stack/build/tamgarun/prim_test
+  hosted-a73: hosted differential suite: N=1000 N_PQ=50 N_KEM=1000 seed=999667045925231817 harness=/root/harness-src/stack/build/tamgarun/prim_test
+  functions whose random differential cases come only from these N (cases per step = RESULT pass+fail):
+    mldsa87_hash_sign_sha512       hosted-a53=50  hosted-a73=50
+    mldsa87_keygen                 hosted-a53=50  hosted-a73=50
+    mldsa87_prehash_sign           hosted-a53=50  hosted-a73=50
+    mldsa87_sign                   hosted-a53=50  hosted-a73=50
+    mldsa87_sign_ctx               hosted-a53=50  hosted-a73=50
+    mldsa87_sign_internal          hosted-a53=50  hosted-a73=50
+    mldsa87_sign_mu                hosted-a53=50  hosted-a73=50
+    mlkem1024_decaps               hosted-a53=50  hosted-a73=1000
+    mlkem1024_encaps               hosted-a53=50  hosted-a73=1000
+    mlkem1024_implicit_reject      hosted-a53=50  hosted-a73=1000
+    mlkem1024_jade_alias           hosted-a53=5  hosted-a73=100
+    mlkem1024_key_checks           hosted-a53=50  hosted-a73=1000
+    mlkem1024_keygen               hosted-a53=50  hosted-a73=1000
+    mlkem512_decaps                hosted-a53=50  hosted-a73=1000
+    mlkem512_encaps                hosted-a53=50  hosted-a73=1000
+    mlkem512_implicit_reject       hosted-a53=50  hosted-a73=1000
+    mlkem512_jade_alias            hosted-a53=5  hosted-a73=100
+    mlkem512_key_checks            hosted-a53=50  hosted-a73=1000
+    mlkem512_keygen                hosted-a53=50  hosted-a73=1000
+    mlkem768_decaps                hosted-a53=50  hosted-a73=1000
+    mlkem768_encaps                hosted-a53=50  hosted-a73=1000
+    mlkem768_implicit_reject       hosted-a53=50  hosted-a73=1000
+    mlkem768_jade_alias            hosted-a53=5  hosted-a73=100
+    mlkem768_key_checks            hosted-a53=50  hosted-a73=1000
+    mlkem768_keygen                hosted-a53=50  hosted-a73=1000
+end: 2026-12-03T02:48:12Z

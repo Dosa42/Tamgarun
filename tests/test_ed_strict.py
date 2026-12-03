@@ -162,4 +162,5 @@ for i, (lab, s, pk, m) in enumerate(cases):
 print(f"{'group':42s} n  new_acc strict_acc crypto_acc orig_acc")
 for k, v in stats.items(): print(f"{k:42s} {v[0]:3d} {v[1]:4d} {v[2]:8d} {v[3]:9d} {v[4]:8d}")
 print("TOTAL", len(cases), "FAILS", fails)
+print(f"RESULT ed25519_strict pass={len(cases) - fails} fail={fails}")
 sys.exit(1 if fails else 0)

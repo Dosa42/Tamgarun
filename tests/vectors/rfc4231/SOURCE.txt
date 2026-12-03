@@ -1,4 +1,7 @@
 RFC 4231 "Identifiers and Test Vectors for HMAC-SHA-224, HMAC-SHA-256, HMAC-SHA-384, and HMAC-SHA-512"
 URL:    https://www.rfc-editor.org/rfc/rfc4231.txt
 sha256: 72178527ce93500e730bc8eb182b857e583096d652b64ece0879c52ba1df973b  rfc4231.txt
-Fetched 2026-12-01. Unmodified. tests/test_kdf512.py parses Test Cases 1-7 (HMAC-SHA-512 lines) from this file.
+Fetched 2026-12-01. Unmodified (re-fetched 2026-12-03T00:23Z from the URL above: byte-identical).
+Consumers (TAMGARUN, HMAC-SHA-256 lines of Test Cases 1-7): panel/kat/gen_kat.py (KAT group 'HMAC-SHA-256 [RFC 4231]')
+and tests/test_hosted_diff.py (hmac_sha256_rfc4231). Test oracle data only; nothing here is linked.
+Not-owner consumer: not-owner/tests/test_kdf512.py (HMAC-SHA-512 lines; not part of TAMGARUN).

@@ -14,6 +14,8 @@
 #                     build/all.o, uagl requires them defined in build/mlkem-uagl/all.o; any mismatch is fatal.
 # Env: MLKEM=shim|uagl, ALLO=<object> (override; still asserted against MLKEM), LIBJADE=<libjade checkout>
 #      (default: vendored subset in ext/libjade), CC, ACC.
+# 2026-12-03: the pre-decision objects (build/all.o, build/mlkem-uagl/all.o, build/mlkref.o) moved to build/not-owner/;
+# this script is not part of the TAMGARUN pipeline (stack.sh oracle links build/tamgarun/all.o only).
 set -euo pipefail
 O=$(cd "$(dirname "$0")" && pwd); ROOT=$(dirname "$O"); B=$O/build; mkdir -p "$B"
 LIBJADE=${LIBJADE:-$(cd "$(dirname "$0")/.." && pwd)/ext/libjade}
@@ -44,8 +46,8 @@ build "$O/jade_x86" "$O/jade_harness.c" "$JASM" -- \
 if command -v "$ACC" >/dev/null; then
   MODE=${MLKEM:-shim}
   case "$MODE" in
-    shim) ALLO=${ALLO:-$ROOT/build/all.o}; SFX=;;
-    uagl) ALLO=${ALLO:-$ROOT/build/mlkem-uagl/all.o}; SFX=_uagl;;
+    shim) ALLO=${ALLO:-$ROOT/build/not-owner/all.o}; SFX=;;
+    uagl) ALLO=${ALLO:-$ROOT/build/not-owner/mlkem-uagl/all.o}; SFX=_uagl;;
     *) echo "MLKEM must be shim or uagl (got '$MODE')" >&2; exit 1;;
   esac
   [ -f "$ALLO" ] || { echo "$ALLO missing: run MLKEM=$MODE ./stack.sh asm" >&2; exit 1; }
@@ -57,7 +59,7 @@ if command -v "$ACC" >/dev/null; then
     SLOT=("$ALLO"); NAME='"uagl-port-mlkem-uagl-all.o"'; DX=()
   else
     [ "$NDEF" = 0 ] && [ "$NUND" = 3 ] || { echo "FAIL: MLKEM=shim but $ALLO defines $NDEF slot exports ($NUND/3 undefined)" >&2; exit 1; }
-    MREF=$ROOT/build/mlkref.o
+    MREF=$ROOT/build/not-owner/mlkref.o
     if [ ! -f "$MREF" ]; then MREF=$B/mlkref_a64.o
       build "$MREF" "$MLKN/mlkem/mlkem_native.c" -- $ACC "${MLKFLAGS[@]}" -c "$MLKN/mlkem/mlkem_native.c" -o "$MREF"; fi
     SLOT=("$ROOT/tests/mlkem_slot_shim.c" "$MREF"); NAME='"shim-mlkem-native-aarch64"'

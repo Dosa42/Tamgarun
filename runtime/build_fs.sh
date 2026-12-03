@@ -8,7 +8,8 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 UAGL_ASM=${UAGL_ASM:-$ROOT/tools/asm/aarch64_assembler.py}   # same assembler as ./stack.sh asm
-CROSS=${CROSS:-aarch64-linux-gnu-}
+# no prefix on native aarch64 silicon (the A8 builds with its own gcc/as), the cross prefix on a build host
+if [ -n "${CROSS+x}" ]; then :; else case "$(uname -m)" in aarch64|arm64) CROSS="";; *) CROSS=aarch64-linux-gnu-;; esac; fi
 O=$ROOT/build/tamgarun/fs
 mkdir -p "$O"
 

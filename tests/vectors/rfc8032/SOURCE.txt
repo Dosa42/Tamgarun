@@ -1,1 +1,3 @@
 RFC 8032, https://www.rfc-editor.org/rfc/rfc8032.txt, fetched 2026-12-02T19:39:12Z
+sha256: ed63657ff389301282b169b0abde9b5dd2c7e4d524fdfa5da6ff3094fc93c4c3  rfc8032.txt (stored file; re-fetched 2026-12-03T00:23Z from the URL above: byte-identical)
+consumers: tests/test_hosted_diff.py, panel/kat/gen_kat.py (test oracles only; nothing here is linked)

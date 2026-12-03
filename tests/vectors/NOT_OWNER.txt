@@ -1,0 +1,5 @@
+cavp_drbg/ (HMAC_DRBG-SHA512, SP 800-90A) and ietf/ (draft-composite KEM/signature subsets) are not-owner vector sets:
+they are read only by not-owner/tests/* (kdf512, composite) and by no TAMGARUN step. They stay here because the evidence
+graph (tools/evidence/evidence.json) names them by these paths. Integrity: sha256sum -c SHA256SUMS.not_owner
+rfc4231/rfc4231.txt is shared: its HMAC-SHA-256 lines are TAMGARUN test data (SHA256SUMS.owner_primitives); its
+HMAC-SHA-512 lines are read by not-owner/tests/test_kdf512.py.

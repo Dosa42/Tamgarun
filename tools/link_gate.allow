@@ -1,0 +1,29 @@
+# Allow-list of tools/link_gate.py (positive link gate). Every entry is a harness, target or runtime helper that is
+# not crypto. A new out-of-line function in a harness, a CT target or the panel must be added here by name (review).
+# Keys: name: exact symbols | pattern: full-match regex | rust-crate: Rust crates (std family + deps) | rust-item:
+# item paths of the owner crates tamgarun_panel and fbui (functions, types, modules) seen in the panel ELF.
+
+# C startup / runtime glue (glibc and musl crt objects, libgcc)
+name: _start _start_c _init _fini main __wrap_main call_weak_fn data_start deregister_tm_clones register_tm_clones
+name: frame_dummy __do_global_dtors_aux __do_init __do_fini
+# C harness helpers (tests/prim_harness.c, tests/edv_batch.c, tests/wycheproof/wp_harness.c,
+# oracle/slot_protocol_harness.c, oracle/dsa_acvp_harness.c): hex parse/print, tokenizer, chunked absorb, I/O
+name: hv hb ph px rd sp tok chunks feed hx need field sres
+# EEC-CT targets (ct-targets/targets.c, rt.c): run/setup wrappers, input -> coefficient/key mapping, freestanding mem*
+name: run setup coeffs coeffs_c coeffs_r pack_eta3 reduce12 memcpy memmove memset memcmp
+# compiler-generated (LLVM machine outliner fragments, outline atomics, soft binary128, CPU feature probe)
+pattern: OUTLINED_FUNCTION_\d+ __aarch64_(cas|swp|ldadd|ldclr|ldeor|ldset)\d+_(relax|acq|rel|acq_rel|sync)
+pattern: __(add|sub|mul|div)tf3 __(extend|trunc)\w+tf2 __(fix|fixuns)tf[sdt]i __(float|floatun)[sdt]itf __(eq|ne|lt|le|gt|ge|unord)tf2
+pattern: __init_cpu_features(_constructor|_resolver)? init_have_lse_atomics rust_eh_personality
+# Rust: standard library family and the panel's declared dependencies (libc; fbui is owner code, listed per item)
+rust-crate: core std alloc compiler_builtins panic_abort panic_unwind libunwind unwind gimli addr2line object adler2
+rust-crate: miniz_oxide rustc_demangle hashbrown memchr cfg_if std_detect libc __rustc
+# owner crates: every item path the panel ELF names (panel/src/*.rs, ../fbui)
+rust-item: fbui::canvas::Canvas fbui::canvas::draw_button fbui::display::Display fbui::display::Map fbui::display::Pulse
+rust-item: fbui::display::Vt fbui::input::Event fbui::input::Input fbui::input::records fbui::input::wait fbui::sys::STOP
+rust-item: fbui::sys::cpus fbui::sys::fb_holders fbui::sys::on_sig fbui::sys::read_trim fbui::sys::uname fbui::sys::utc_iso
+rust-item: tamgarun_panel::RunResult tamgarun_panel::Shared tamgarun_panel::kat::Group tamgarun_panel::kat::ZERO
+rust-item: tamgarun_panel::kat::b tamgarun_panel::kat::eq tamgarun_panel::kat::run_all tamgarun_panel::kat::run_line
+rust-item: tamgarun_panel::main tamgarun_panel::probe tamgarun_panel::receipt_json tamgarun_panel::run_on tamgarun_panel::select
+rust-item: tamgarun_panel::sha256::hex tamgarun_panel::sha256::sha256::Z tamgarun_panel::ui::buttons tamgarun_panel::ui::draw
+rust-item: tamgarun_panel::ui::run

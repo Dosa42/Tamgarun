@@ -1,0 +1,88 @@
+# step 07 hosted-a53  core: cpu0 Cortex-A53  start: 2026-12-03T00:53:30Z  timeout: 3600s
+# cmd: python3 tools/fh_run.py 0 3600 (pin, process group, timeout) bash tools/full_harness.sh --sub hosted /root/harness/20261203T005143Z/hosted-a53.full.log 50
+# fh_run: affinity [0] (sched_setaffinity, inherited by the step)
+HOSTED_N=1000 HOSTED_N_PQ=50 HOSTED_N_KEM=50 HOSTED_SEED=default affinity: [0]
+
+== hosted tests (mode: silicon)
+link_gate ok   prim_test: deny-list 0; 2022 text symbols = UAGL object + c runtime + 10 allow-listed helpers
+link_gate ok   edv_test: deny-list 0; 1993 text symbols = UAGL object + c runtime + 2 allow-listed helpers
+built: /root/harness-src/stack/build/tamgarun/prim_test /root/harness-src/stack/build/tamgarun/edv_test (static aarch64; all.o + libc only)
+vectors: SHA256SUMS, SHA256SUMS.owner_primitives, SHA256SUMS.acvp, SHA256SUMS.wycheproof all match
+RESULT ed25519_strict pass=522 fail=0
+RESULT mldsa87_legacy_api pass=10 fail=0
+RESULT mldsa87_fips204_api pass=15 fail=0
+hosted differential suite: N=1000 N_PQ=50 N_KEM=50 seed=17565057312693719216 harness=/root/harness-src/stack/build/tamgarun/prim_test
+RESULT sha256_random pass=1000 fail=0
+RESULT sha256_stream pass=1000 fail=0
+RESULT sha512_random pass=1000 fail=0
+RESULT sha512_oneshot_random pass=1000 fail=0
+RESULT sha512_stream pass=1000 fail=0
+RESULT sha256_cavp pass=129 fail=0
+RESULT sha512_cavp pass=514 fail=0
+RESULT hmac_sha256_random pass=1000 fail=0
+RESULT hkdf_sha256_random pass=1003 fail=0
+RESULT hmac_sha256_rfc4231 pass=8 fail=0
+RESULT hkdf_sha256_rfc5869 pass=4 fail=0
+RESULT shake128_stream pass=1000 fail=0
+RESULT shake256_random pass=1000 fail=0
+RESULT shake256_stream pass=1000 fail=0
+RESULT sha3_256_random pass=1000 fail=0
+RESULT sha3_512_random pass=1000 fail=0
+RESULT sha3_512_2_random pass=1000 fail=0
+RESULT mlkem_shake128_random pass=1000 fail=0
+RESULT mlkem_shake256_random pass=1000 fail=0
+RESULT mlkem_shake256_2_random pass=1000 fail=0
+RESULT shake128_cavp pass=3126 fail=0
+RESULT shake256_cavp pass=3238 fail=0
+RESULT x25519_random pass=1000 fail=0
+RESULT x25519_rfc7748 pass=9 fail=0
+RESULT ed25519_random pass=1000 fail=0
+RESULT ed25519_rfc8032 pass=6 fail=0
+RESULT aes256_gcm_random pass=1000 fail=0
+RESULT aes256_gcm_cavp_encrypt pass=2625 fail=0
+RESULT aes256_gcm_cavp_decrypt pass=375 fail=0
+RESULT mldsa87_keygen pass=50 fail=0
+RESULT mldsa87_sign pass=50 fail=0
+RESULT mldsa87_sign_internal pass=50 fail=0
+RESULT mldsa87_sign_ctx pass=50 fail=0
+RESULT mldsa87_sign_mu pass=50 fail=0
+RESULT mldsa87_hash_sign_sha512 pass=50 fail=0
+RESULT mldsa87_prehash_sign pass=50 fail=0
+RESULT mldsa87_acvp_keygen pass=25 fail=0
+RESULT mldsa87_acvp_siggen pass=360 fail=0
+RESULT mldsa87_acvp_sigver pass=60 fail=0
+RESULT mlkem1024_keygen pass=50 fail=0
+RESULT mlkem1024_encaps pass=50 fail=0
+RESULT mlkem1024_decaps pass=50 fail=0
+RESULT mlkem1024_implicit_reject pass=50 fail=0
+RESULT mlkem1024_key_checks pass=50 fail=0
+RESULT mlkem1024_jade_alias pass=5 fail=0
+RESULT mlkem768_keygen pass=50 fail=0
+RESULT mlkem768_encaps pass=50 fail=0
+RESULT mlkem768_decaps pass=50 fail=0
+RESULT mlkem768_implicit_reject pass=50 fail=0
+RESULT mlkem768_key_checks pass=50 fail=0
+RESULT mlkem768_jade_alias pass=5 fail=0
+RESULT mlkem512_keygen pass=50 fail=0
+RESULT mlkem512_encaps pass=50 fail=0
+RESULT mlkem512_decaps pass=50 fail=0
+RESULT mlkem512_implicit_reject pass=50 fail=0
+RESULT mlkem512_key_checks pass=50 fail=0
+RESULT mlkem512_jade_alias pass=5 fail=0
+RESULT mlkem1024_acvp_keygen pass=25 fail=0
+RESULT mlkem1024_acvp_encaps pass=50 fail=0
+RESULT mlkem1024_acvp_decaps pass=52 fail=0
+RESULT mlkem1024_acvp_keycheck pass=40 fail=0
+RESULT mlkem768_acvp_keygen pass=25 fail=0
+RESULT mlkem768_acvp_encaps pass=50 fail=0
+RESULT mlkem768_acvp_decaps pass=52 fail=0
+RESULT mlkem768_acvp_keycheck pass=40 fail=0
+RESULT mlkem512_acvp_keygen pass=25 fail=0
+RESULT mlkem512_acvp_encaps pass=50 fail=0
+RESULT mlkem512_acvp_decaps pass=52 fail=0
+RESULT mlkem512_acvp_keycheck pass=40 fail=0
+RESULT mlkem768_wycheproof pass=511 fail=0
+RESULT mlkem512_wycheproof pass=506 fail=0
+SUMMARY tests=71 pass=32115 fail=0
+hosted: 74 RESULT lines, pass=32662 fail=0 (full log: /root/harness-src/stack/build/tamgarun/hosted.log)
+# end: 2026-12-03T01:33:25Z  exit: 0  wall: 2395s

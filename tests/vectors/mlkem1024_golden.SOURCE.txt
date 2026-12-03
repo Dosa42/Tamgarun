@@ -1,0 +1,10 @@
+tests/vectors/mlkem1024_golden.jsonl - ML-KEM-1024 golden corpus (test oracle data; nothing here is linked into any device artifact)
+sha256: 4f21201eef1567832bb6614bf4db1c040a5bf3501422562823e34325e7ddeeef  mlkem1024_golden.jsonl (1052 records = N=1000 normal + 52 edge)
+generator: oracle/gen_golden.py sha256 d8e19754f6c0f9fd9928bc7f10f4fa8436974eea2176a698804af3c0d3c28134 (seed derivation and edge cases: its docstring)
+rule: every value agreed by three independent implementations or nothing is written:
+  kyber-py (in-process; version installed on the build host now: 1.2.0; the generator does not record the version it ran with)
+  libjade ML-KEM-1024 amd64 AVX2 SCT (vendored subset ext/libjade from owner upload 2091c566-formosa-libjade-main.zip;
+    upstream commit not recorded in the upload; ext/libjade/asm/mlkem/avx2/mlkem1024_avx2_sct.s sha256 9294f7353d2af51cc1baa0a2798d0f60c4f341dec71cffdd44598d44854afc09)
+  mlkem-native v1.3.0, commit 398050c877ff4353c96305c6434b63528accfc37 (portable C, x86-64; pinned in oracle/build_oracle.sh)
+  the two C oracles run on the x86-64 build host only (oracle/build_oracle.sh -> oracle/build/{jade,mlkn}_slot_x86).
+consumers: tests/vectors/check_mlkem_impl.py via ./stack.sh oracle (UAGL port, aarch64 silicon). Integrity: SHA256SUMS in this directory.

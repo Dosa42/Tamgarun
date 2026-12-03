@@ -9,11 +9,12 @@
 #   ./stack.sh doctor      toolchain + host report (what mode will be used)
 #   ./stack.sh asm         UAGL -> .s with the reference assembler, gate on silent-miscompile markers
 #   ./stack.sh xcheck      same source through every available assembler; object bytes must be identical
-#   ./stack.sh hosted      static glibc test harnesses + differential tests vs independent references
+#   ./stack.sh hosted      static glibc harnesses on all.o: every UAGL export vs independent references + official vectors
 #   ./stack.sh fs          freestanding (no libc) static ELF via runtime/build_fs.sh
 #   ./stack.sh oracle      UAGL ML-KEM-1024 port vs golden corpus + NIST ACVP, UAGL ML-DSA-87 vs NIST ACVP (aarch64 silicon)
 #   ./stack.sh evidence    evidence graph: claims -> tests/vectors/oracles, sha256 integrity (tools/evidence/)
 #   ./stack.sh all         doctor evidence asm xcheck hosted fs oracle
+#   ./stack.sh full        A8 only: tools/full_harness.sh (every stage + K-check, hazards, Wycheproof, panel KAT, EEC-CT sweep; pinned A53/A73)
 # TAMGARUN = src/primitives.uagl (owner) + src/mlkem1024.uagl (UAGL ML-KEM-1024 port), concatenated in that order.
 # Nothing else is assembled or linked: no shim, no mlkem-native, no C crypto (owner decision 2026-12-02 19:37 UTC).
 # The UAGL object must import nothing (undefined-symbol gate: none). Outputs in build/tamgarun/.
@@ -91,7 +92,15 @@ asm(){
   if [ -n "${KCHECK:-}" ]; then "$KCHECK" --summary "$B/build_all.s" | tail -3 || echo "K-check reported findings (advisory)"; fi
 }
 
-secbytes(){ for s in .text .data .rodata; do "$(cross)objcopy" -O binary --only-section=$s "$1" /dev/stdout 2>/dev/null | sha256sum | cut -c1-16; done | tr '\n' ' '; }
+secbytes(){ # objcopy renames a temp file onto its output path, so it cannot write to /dev/stdout (on this device that
+  # created a regular file /dev/stdout and every hash was sha256("")); dump each section to a temp file instead.
+  # Prints three 16-hex prefixes; any error prints ERR (callers check the format with secbytes_ok).
+  local s t out=""; t=$(mktemp) || { echo ERR; return 1; }
+  for s in .text .data .rodata; do rm -f "$t"
+    if "$(cross)objcopy" -O binary --only-section=$s "$1" "$t" && [ -s "$t" ]; then out="$out$(sha256sum < "$t" | cut -c1-16) "
+    else out="${out}ERR "; fi
+  done; rm -f "$t"; printf '%s' "$out"; }
+secbytes_ok(){ echo "$1" | grep -Eq '^[0-9a-f]{16} [0-9a-f]{16} [0-9a-f]{16} $' && [ "${1%% *}" != e3b0c44298fc1c14 ]; }
 
 xcheck(){
   say "xcheck (assembler agreement on machine code)"
@@ -101,28 +110,53 @@ xcheck(){
   cp "$B/build_all.uagl" "$B/x/c/"; (cd "$B/x/c" && "$B/uagl_c" build_all.uagl >/dev/null)
   gate_s "$B/x/c/build_all.s"; "$(cross)as" "$B/x/c/build_all.s" -o "$B/x/c/all.o"
   local ref c; ref=$(secbytes "$B/all.o"); c=$(secbytes "$B/x/c/all.o")
-  echo "python: $ref"; echo "C     : $c"; [ "$ref" = "$c" ] || die "C assembler machine code differs"
+  echo "python: $ref"; echo "C     : $c"
+  secbytes_ok "$ref" && secbytes_ok "$c" || die "xcheck: section hashes missing or of empty data (python '$ref', C '$c')"
+  [ "$ref" = "$c" ] || die "C assembler machine code differs"
   if [ -n "${UAGL_RS:-}" ]; then
     "$UAGL_RS" "$B/build_all.uagl" build_all.uagl > "$B/x/rs/build_all.s"; gate_s "$B/x/rs/build_all.s"
     "$(cross)as" "$B/x/rs/build_all.s" -o "$B/x/rs/all.o"; local r; r=$(secbytes "$B/x/rs/all.o")
-    echo "rust  : $r"; [ "$ref" = "$r" ] || die "Rust assembler machine code differs"
+    echo "rust  : $r"; secbytes_ok "$r" || die "xcheck: rust section hashes missing"; [ "$ref" = "$r" ] || die "Rust assembler machine code differs"
     cmp -s "$B/build_all.s" "$B/x/rs/build_all.s" && echo "rust .s text byte-identical to python"
   fi
   echo "xcheck: identical .text/.data/.rodata"
 }
 
-hosted(){
-  say "hosted tests (mode: $(host_mode))"; need_exec
+hosted(){ # full differential suite on the UAGL object; the harnesses link build/tamgarun/all.o and libc, nothing else
+  say "hosted tests (mode: $(host_mode))"
   [ -f "$B/all.o" ] || asm
-  local cc="$(cross)gcc"
-  for h in prim_harness:prim_test edv_batch:edv_test; do        # harnesses that call only primitives.uagl exports
-    "$cc" -static -O1 "$ROOT/tests/${h%%:*}.c" "$B/all.o" -o "$B/${h##*:}"
+  local cc="$(cross)gcc" h
+  for h in prim_harness:prim_test edv_batch:edv_test; do
+    "$cc" -std=gnu11 -static -O1 -Wall "$ROOT/tests/${h%%:*}.c" "$B/all.o" -o "$B/${h##*:}"
   done
+  # link gates (tools/link_gate.py): deny-list of reference/third-party/not-owner names, and the positive gate (every
+  # text symbol is in all.o, in the libc/libgcc runtime, or an allow-listed harness helper)
+  python3 -I "$ROOT/tools/link_gate.py" --kind c --obj "$B/all.o" "$B/prim_test" "$B/edv_test" || die "link gate: hosted harnesses"
+  echo "built: $B/prim_test $B/edv_test (static aarch64; all.o + libc only)"
+  vecsums
+  if [ "${HOSTED_BUILD_ONLY:-0}" = 1 ]; then echo "HOSTED_BUILD_ONLY=1: build and link gate done, nothing executed"; return 0; fi
+  need_exec
   export RUNNER="$(runner)"
-  python3 -I "$ROOT/tests/test_ed_strict.py" "$B/edv_test" | tail -1               # Ed25519 strict encoding (RFC 8032)
-  python3 -I "$ROOT/tests/test_mldsa.py" "$B/prim_test" "$B/tw_dsa" | tail -3      # ML-DSA-87 vs dilithium-py, all FIPS 204 APIs
-  # every other primitive (SHA-2, HMAC/HKDF-SHA256, SHAKE, X25519, Ed25519, AES-256-GCM, ML-KEM-1024) is covered by the
-  # official-vector KAT bundle on silicon: panel/build_panel.sh, then tamgarun-panel --selftest
+  # knobs: HOSTED_N (random cases per classical function, default 1000), HOSTED_N_PQ (per ML-DSA-87/ML-KEM function,
+  # default HOSTED_N), HOSTED_SEED, HOSTED_ONLY (comma list of test-name substrings), HOSTED_X25519_1M=1
+  local log="$B/hosted.log" fail=0 tot
+  : > "$log"
+  python3 -I "$ROOT/tests/test_ed_strict.py" "$B/edv_test" >> "$log" 2>&1 || fail=1                # Ed25519 strict encoding
+  python3 -I "$ROOT/tests/test_mldsa.py" "$B/prim_test" "$B/tw_dsa" >> "$log" 2>&1 || fail=1      # ML-DSA-87 legacy + FIPS 204 edge cases
+  python3 -I "$ROOT/tests/test_hosted_diff.py" "$B/prim_test" >> "$log" 2>&1 || fail=1            # every export, random + official vectors
+  grep -E '^(RESULT|FAIL|SUMMARY|hosted differential suite)' "$log" || true
+  tot=$(awk '/^RESULT /{split($3,p,"=");split($4,f,"=");P+=p[2];F+=f[2];n++} END{printf "%d %d %d",n,P,F}' "$log")
+  set -- $tot
+  echo "hosted: $1 RESULT lines, pass=$2 fail=$3 (full log: $log)"
+  [ "$fail" = 0 ] && [ "$3" = 0 ] && [ "$1" -gt 0 ] || die "hosted differential suite: failures or missing RESULT lines (see $log)"
+}
+
+vecsums(){ # integrity of every vector file a TAMGARUN step reads (portable: GNU coreutils and BusyBox sha256sum)
+  local V=$ROOT/tests/vectors f
+  for f in SHA256SUMS SHA256SUMS.owner_primitives SHA256SUMS.acvp SHA256SUMS.wycheproof; do
+    ( cd "$V" && sha256sum -c "$f" > /dev/null ) || die "vector integrity: tests/vectors/$f does not match (sha256sum -c)"
+  done
+  echo "vectors: SHA256SUMS, SHA256SUMS.owner_primitives, SHA256SUMS.acvp, SHA256SUMS.wycheproof all match"
 }
 
 fs(){
@@ -136,22 +170,31 @@ oracle(){ say "oracle lane (UAGL object vs golden corpus + NIST ACVP)"; need_exe
   # is built or linked here. The x86-64 reference oracles of oracle/build_oracle.sh are not part of this pipeline.
   [ -f "$B/all.o" ] || asm
   local O=$ROOT/oracle V=$ROOT/tests/vectors cc="$(cross)gcc"
-  ( cd "$V" && sha256sum -c --quiet SHA256SUMS )
+  vecsums
   "$cc" -static -O1 -DSLOT_NAME='"uagl-tamgarun-all.o"' "$O/slot_protocol_harness.c" "$B/all.o" -o "$B/slot_a64"
   "$cc" -static -O1 "$O/dsa_acvp_harness.c" "$B/all.o" -o "$B/dsa_a64"
-  if "$(cross)nm" "$B/slot_a64" "$B/dsa_a64" | grep -qE ' (mlkref|mlk_|PQCP_|OQS_)'; then die "non-UAGL ML-KEM symbols in the oracle harnesses"; fi
+  python3 -I "$ROOT/tools/link_gate.py" --kind c --obj "$B/all.o" "$B/slot_a64" "$B/dsa_a64" || die "link gate: oracle harnesses"
   python3 -I "$V/check_mlkem_impl.py" --runner "$(runner)" -- "$B/slot_a64" | tail -1
   python3 -I "$O/run_acvp_mldsa.py" --runner "$(runner)" "$B/dsa_a64" | tail -1
 }
+full(){ # whole pipeline on the A8 in one sequential run; logs in /root/harness/<UTC stamp>/ (see tools/full_harness.sh)
+  say "full harness (mode: $(host_mode))"
+  [ "$(host_mode)" = silicon ] || die "full runs natively on the A8 only (build the bundle here with tools/make_harness_bundle.sh)"
+  exec bash "$ROOT/tools/full_harness.sh"
+}
 evidence(){
   say "evidence graph (traceability + file integrity; runs no crypto tests)"
-  python3 -I "$ROOT/tests/evidence/test_evidence_graph.py" 2>&1 | tail -1
-  python3 -I "$ROOT/tools/evidence/evidence_graph.py" check
+  # both commands always run (their output is in the log); the stage fails if either fails
+  local rc=0 out
+  out=$(python3 -I "$ROOT/tests/evidence/test_evidence_graph.py" 2>&1) || rc=1
+  printf '%s\n' "$out" | tail -1
+  python3 -I "$ROOT/tools/evidence/evidence_graph.py" check || rc=1
+  [ "$rc" = 0 ] || die "evidence graph: test_evidence_graph.py or evidence_graph.py check failed (output above)"
 }
 
 cmd=${1:-all}
 case "$cmd" in
-  doctor|asm|xcheck|hosted|fs|oracle|evidence) "$cmd";;
+  doctor|asm|xcheck|hosted|fs|oracle|evidence|full) "$cmd";;
   all) doctor; evidence; asm; xcheck; hosted; fs; oracle;;
-  *) sed -n "2,22p" "$0"; exit 2;;
+  *) sed -n "2,24p" "$0"; exit 2;;
 esac

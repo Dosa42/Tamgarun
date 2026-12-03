@@ -1,0 +1,17 @@
+# step 01 doctor  core: unpinned  start: 2026-12-03T00:51:49Z  timeout: 300s
+# cmd: python3 tools/fh_run.py - 300 (pin, process group, timeout) bash tools/full_harness.sh --sub doctor
+
+== doctor
+host: aarch64  run mode: silicon  sources: primitives.uagl + mlkem1024.uagl
+ok   python3
+ok   gcc
+ok   as
+ok   ld
+ok   objcopy
+ok   nm
+ok   readelf
+ok   gcc
+ok   silicon: CPU part	: 0xd03 (evidence-capable)
+ok   python refs (cryptography, kyber-py, dilithium-py)
+info rust assembler not set (UAGL_RS) - xcheck uses python + C
+# end: 2026-12-03T00:51:50Z  exit: 0  wall: 1s

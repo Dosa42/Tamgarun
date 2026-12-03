@@ -1,0 +1,11 @@
+# step 12 oracle-a53  core: cpu0 Cortex-A53  start: 2026-12-03T02:30:01Z  timeout: 1800s
+# cmd: python3 tools/fh_run.py 0 1800 (pin, process group, timeout) bash tools/full_harness.sh --sub oracle
+# fh_run: affinity [0] (sched_setaffinity, inherited by the step)
+
+== oracle lane (UAGL object vs golden corpus + NIST ACVP)
+vectors: SHA256SUMS, SHA256SUMS.owner_primitives, SHA256SUMS.acvp, SHA256SUMS.wycheproof all match
+link_gate ok   slot_a64: deny-list 0; 1953 text symbols = UAGL object + c runtime + 4 allow-listed helpers
+link_gate ok   dsa_a64: deny-list 0; 1977 text symbols = UAGL object + c runtime + 4 allow-listed helpers
+RESULT uagl-tamgarun-all.o: 4228/4228 checks passed
+RESULT UAGL ML-DSA-87: 452 pass, 0 FAIL, 0 not expressible (gaps); dilithium-py cross-check FAIL 0
+# end: 2026-12-03T02:39:20Z  exit: 0  wall: 559s

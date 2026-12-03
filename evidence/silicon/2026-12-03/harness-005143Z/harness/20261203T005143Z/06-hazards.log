@@ -1,0 +1,81 @@
+# step 06 hazards  core: unpinned  start: 2026-12-03T00:53:16Z  timeout: 900s
+# cmd: python3 tools/fh_run.py - 900 (pin, process group, timeout) bash tools/full_harness.sh --sub hazards /root/harness/20261203T005143Z/work/hazards
+[t] // unresolved lines: 2 ( // unresolved: a *; // unresolved: (INT64)x;)
+[w] // unresolved lines: 1 ( // unresolved: a *;)
+[v] // unresolved lines: 1 ( // unresolved: a ─ b;)
+[v2] // unresolved lines: 2 ( // unresolved: b == 1; // unresolved: c == 1;)
+[strlit_300_8] gas rejects it as expected (#80 repro): strlit_300_8.s:42: Error: immediate offset out of range
+U32*U32->U64 (0xFFFFFFFF*2)                  got=8589934590             C=4294967294             MISMATCH
+U32*U32->U64 (65536*65536)                   got=4294967296             C=0                      MISMATCH
+U32*U32->U64 (3*5)                           got=15                     C=15                     OK
+U16*U16->U32 (65535*65535)                   got=1                      C=4294836225             MISMATCH
+U16*U16->INT32 (65535*65535) [C:int UB/wrap] got=1                      C=-131071                MISMATCH
+I16*I16->INT32 (-32768*-32768)               got=1073741824             C=1073741824             OK
+I16*I16->INT32 (-3329*1234)                  got=-4107986               C=-4107986               OK
+I32*I32->INT32 (100000*100000 wrap)          got=1410065408             C=1410065408             OK
+INT32 >> n (-100000>>16)                     got=-2                     C=-2                     OK
+INT32 >> 16 const (-1>>16)                   got=-1                     C=-1                     OK
+INT32 >> 16 const (-3329*7>>16)              got=-1                     C=-1                     OK
+INT64 (a+b)>>3 (-100+-4)                     got=-13                    C=-13                    OK
+INT64 a>>3 (-104)                            got=-13                    C=-13                    OK
+U8 array store trunc (0x1FF)                 got=255                    C=255                    OK
+U16 array store trunc (0x12345)              got=74565                  C=9029                   MISMATCH
+   after hz_b16[1]=0x12345: hz_b16={0,0,0,0} hz_i16={0,0,0,0}
+I16 array store trunc (70000)                got=70000                  C=4464                   MISMATCH
+U16 local trunc (0x12345)                    got=74565                  C=9029                   MISMATCH
+I16 local trunc (40000)                      got=40000                  C=-25536                 MISMATCH
+INT32 % (-7 % 3)                             got=-1                     C=-1                     OK
+INT32 % (-3330 % 3329)                       got=-1                     C=-1                     OK
+INT32 / (-7/2)                               got=-3                     C=-3                     OK
+INT32 neg (5)                                got=-5                     C=-5                     OK
+INT32 neg (INT32_MIN) [C:UB, wrap]           got=-2147483648            C=-2147483648            OK
+INT32 < (-1<1)                               got=1                      C=1                      OK
+U32 add wrap (0xFFFFFFFF+1)->U32 ret U64     got=4294967296             C=0                      MISMATCH
+montgomery_reduce(123456789)                 got=2052                   C=2767                   MISMATCH
+montgomery_reduce(-5000000)                  got=92                     C=70                     MISMATCH
+barrett_reduce(32767)                        got=-523                   C=-523                   OK
+barrett_reduce(-32768)                       got=-28086                 C=522                    MISMATCH
+(INT64)x cast (-5)                           got=0                      C=-5                     MISMATCH
+ABI garbage-hi U32*U32 (hi=0xDEAD) 3*5       got=15                     C=15                     OK
+ABI garbage-hi INT32 % (-7%3)                got=-1                     C=-1                     OK
+ABI garbage-hi U16*U16 (2*3, hi bits 0xFFFF0000) got=4294770694             C=6                      MISMATCH
+FAILS=14
+DRIVER h ran exit=0
+bytes hz_b16..+24: 00 00 00 00 00 00 00 00 bb bb aa aa 00 00 00 00 77 77 77 77 00 00 00 00 
+hz_i16={0,0,7777,7777}
+DRIVER ovf ran exit=0
+mont masked-idiom: 0 mismatches / 200000 (|a| < q*2^15)
+a * -3 (a=5): got=-3 expect=-15
+a * (0 - 3) (a=5): got=-15 expect=-15
+(a*b)&0xFFFFFFFF (0xFFFFFFFF*2): got=4294967294 expect=4294967294
+DRIVER wh ran exit=0
+vb_and3(1,1,1)=0 (expect 1)
+vb_and3(1,1,2)=1 (expect 1)
+vb_and3(1,0,2)=1 (expect 0)
+vc_and2(1,1)=1 (expect 1) vc_and2(1,0)=0 (expect 0)
+vc_and3cmp(1,1,1)=0 (expect 1) (1,1,0)=0 (expect 0) (0,1,1)=0 (expect 0)
+vb_baresub(10,3)=0 (expect 7)
+vb_ult(1,1<<63)=0 (expect 1, unsigned)
+vb_closer(1)=7 (expect 7)
+vb_mul64(2^33+1,2^33+3)=800000003 (expect 800000003)
+vb_inc(41)=42 (expect 42)
+vb_i32ld(-5)=0 (expect 0)
+DRIVER vh ran exit=0
+sl_u32ret(5) via uint32_t proto = 5
+sl_u32ret with garbage upper W bits (x0=0xDEAD00000005) = 0xdead00000005 (C semantics: 5)
+sl_small(1)=b
+DRIVER sh ran exit=0
+lg_tuple(100)=0x0000000e00000002 (expect 0x0000000e00000002)
+lg_mul64(100000,100000)=10000000000 (expect 10000000000)
+lg_u32ld(2,0x1FFFFFFFF)=0xffffffff (expect 0xffffffff)
+lg_ne(3,4)=1 lg_ne(3,3)=0 (expect 1,0)
+lg_else(3)=10 lg_else(4)=20 (expect 10,20)
+l2_st(0x7FFF)=32767; l2_i16={0,0,0,0} l2_guard=0x7fff (guard was 0x1111111111111111)
+DRIVER lh ran exit=0
+U32 local x*y (0xFFFFFFFF*2) returned as U64 = 0x1fffffffe (uint32_t semantics: 0xfffffffe)
+U8 param, caller leaves x0=0x1FF (ABI: only low 8 bits defined) -> 0x1ff (uint8_t semantics: 0xff)
+DRIVER mh ran exit=0
+p9(...,9)=0 (expect 9)
+DRIVER ph ran exit=0
+HAZARDS drivers=8 ran=8 build_errors=0 work_dir=/root/harness/20261203T005143Z/work/hazards
+# end: 2026-12-03T00:53:30Z  exit: 0  wall: 14s

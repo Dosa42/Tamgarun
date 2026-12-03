@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fetch NIST ACVP-Server gen-val JSON for ML-KEM / ML-DSA at a pinned commit and store the
-# ML-KEM-1024 and ML-DSA-87 subsets under tests/vectors/acvp/ (+ SOURCE.txt with sha256s).
+# ML-KEM-1024 and ML-DSA-87 subsets under tests/vectors/acvp/ (+ SOURCE.txt with sha256s). ML-KEM-512/768 subsets
+# under tests/vectors/acvp_mlkem512_768/.
 #   ACVP_REV=<commit>   (default: pinned below)   ACVP_CLONE=<dir> reuse an existing sparse clone
 set -euo pipefail
 O=$(cd "$(dirname "$0")" && pwd); ROOT=$(dirname "$O")
@@ -15,3 +16,6 @@ git -C "$D" fetch -q --depth 1 origin "$REV" 2>/dev/null || true
 git -C "$D" checkout -q "$REV"
 [ "$(git -C "$D" rev-parse HEAD)" = "$REV" ] || { echo "ACVP clone not at $REV" >&2; exit 1; }
 python3 -I "$O/extract_acvp.py" "$D/gen-val/json-files" "$ROOT/tests/vectors/acvp" "$URL" "$REV"
+# ML-KEM-512 / ML-KEM-768 (entry points exported by src/mlkem1024.uagl; tested by tests/test_hosted_diff.py mlkem{512,768}_acvp)
+K=$(mktemp -d); cp -r "$D"/gen-val/json-files/ML-KEM-* "$K/"
+ACVP_KEEP="ML-KEM=ML-KEM-512,ML-KEM-768" python3 -I "$O/extract_acvp.py" "$K" "$ROOT/tests/vectors/acvp_mlkem512_768" "$URL" "$REV"

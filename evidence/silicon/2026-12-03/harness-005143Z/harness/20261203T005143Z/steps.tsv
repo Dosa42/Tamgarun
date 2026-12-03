@@ -1,0 +1,17 @@
+00	manifest	unpinned	0	5	00-manifest.log
+01	doctor	unpinned	0	1	01-doctor.log
+02	evidence	unpinned	1	17	02-evidence.log
+03	asm	unpinned	0	8	03-asm.log
+04	xcheck	unpinned	0	47	04-xcheck.log
+05	kcheck	unpinned	0	14	05-kcheck.log
+06	hazards	unpinned	0	14	06-hazards.log
+07	hosted-a53	cpu0 Cortex-A53	0	2395	07-hosted-a53.log
+08	hosted-a73	cpu6 Cortex-A73	0	1710	08-hosted-a73.log
+09	wycheproof-a53	cpu0 Cortex-A53	1	1040	09-wycheproof-a53.log
+10	wycheproof-a73	cpu6 Cortex-A73	1	639	10-wycheproof-a73.log
+11	fs	unpinned	0	7	11-fs.log
+12	oracle-a53	cpu0 Cortex-A53	0	559	12-oracle-a53.log
+13	oracle-a73	cpu6 Cortex-A73	0	239	13-oracle-a73.log
+14	panel-a53	cpu0 Cortex-A53	0	183	14-panel-a53.log
+15	panel-a73	cpu6 Cortex-A73	0	109	15-panel-a73.log
+16	ct-sweep	unpinned	SKIP	0	16-ct-sweep.log

@@ -1,0 +1,9 @@
+# step 04 xcheck  core: unpinned  start: 2026-12-03T02:48:29Z  timeout: 1200s
+# cmd: python3 tools/fh_run.py - 1200 (pin, process group, timeout) bash tools/full_harness.sh --sub xcheck
+rust assembler: not on the device (UAGL_RS unset, run_one not in PATH); measured: python + C
+
+== xcheck (assembler agreement on machine code)
+python: 68834cc7b04b2c30 a623637f0035da19 b2bd65b8e91f55d5 
+C     : 68834cc7b04b2c30 a623637f0035da19 b2bd65b8e91f55d5 
+xcheck: identical .text/.data/.rodata
+# end: 2026-12-03T02:48:33Z  exit: 0  wall: 4s

@@ -1,0 +1,51 @@
+# step 02 evidence  core: unpinned  start: 2026-12-03T00:51:50Z  timeout: 600s
+# cmd: python3 tools/fh_run.py - 600 (pin, process group, timeout) bash tools/full_harness.sh --sub evidence
+
+== evidence graph (traceability + file integrity; runs no crypto tests)
+FAILED (failures=1)
+nodes: Claim 20, Test 43, Vector 28, Oracle 13, Build 11, Spec 10  (total 125, 88 hashed files, 254 edges)
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:asm-xcheck
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:composite-ref-ietf
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:composite-uagl-ietf
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:curve448-rfc
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:ed25519-sign-pk-check
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:ed25519-strict
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:freestanding-elf-v1
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:hmac-drbg-sha512-cavp
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:libjade-eq-kyberpy
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:mldsa87-acvp
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:mldsa87-dilithium-py
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:mlkem1024-golden
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:mlkem1024-oracles-acvp
+WARN PENDING-SILICON (not evidence until re-executed on silicon): claim:tamgarun-wire-v1
+FAIL sha256 mismatch: build:oracle/build_oracle.sh (oracle/build_oracle.sh): recorded a810f048c26f7da6..., on disk b60d00037391d7d3...
+FAIL sha256 mismatch: build:oracle/extract_acvp.py (oracle/extract_acvp.py): recorded 44de0dbd9f9089f3..., on disk 241be0b1db27ebb8...
+FAIL sha256 mismatch: build:oracle/fetch_acvp.sh (oracle/fetch_acvp.sh): recorded dc10d76084f85187..., on disk a2bed55543090885...
+FAIL sha256 mismatch: build:panel/src/kat.rs (panel/src/kat.rs): recorded 26bd35c7bc5ad04f..., on disk b04a223e60c6a86e...
+FAIL sha256 mismatch: build:runtime/build_fs.sh (runtime/build_fs.sh): recorded 5b6971b529b53769..., on disk 8ba6318fc73837c8...
+FAIL missing file: build:tests/curve448_build.sh (tests/curve448_build.sh)
+FAIL missing file: build:tests/mlkem_slot_shim.c (tests/mlkem_slot_shim.c)
+FAIL sha256 mismatch: oracle:panel/kat/check_kat_ref.py (panel/kat/check_kat_ref.py): recorded 39a35dc8bf9d2b81..., on disk 813f202f235b2d3f...
+FAIL missing file: oracle:tests/ref_composite.py (tests/ref_composite.py)
+FAIL missing file: oracle:tests/ref_tamgarun.py (tests/ref_tamgarun.py)
+FAIL sha256 mismatch: test:stack.sh (stack.sh): recorded 43d316b52493385e..., on disk 8869266886535a6a...
+FAIL missing file: test:tests/composite_harness.c (tests/composite_harness.c)
+FAIL missing file: test:tests/curve448_harness.c (tests/curve448_harness.c)
+FAIL missing file: test:tests/kdf512_harness.c (tests/kdf512_harness.c)
+FAIL sha256 mismatch: test:tests/prim_harness.c (tests/prim_harness.c): recorded 8f9978a6a9d4c0cf..., on disk 4cafa8aee1978bea...
+FAIL missing file: test:tests/tamgarun_harness.c (tests/tamgarun_harness.c)
+FAIL missing file: test:tests/test_composite.py (tests/test_composite.py)
+FAIL missing file: test:tests/test_curve448.py (tests/test_curve448.py)
+FAIL sha256 mismatch: test:tests/test_ed_strict.py (tests/test_ed_strict.py): recorded 86f993ec16f5bc94..., on disk 57148aab0e67962e...
+FAIL missing file: test:tests/test_kdf512.py (tests/test_kdf512.py)
+FAIL sha256 mismatch: test:tests/test_mldsa.py (tests/test_mldsa.py): recorded aebddfcf172a611c..., on disk 12a5bc650b42f522...
+FAIL missing file: test:tests/test_ref_composite.py (tests/test_ref_composite.py)
+FAIL missing file: test:tests/test_tamgarun.py (tests/test_tamgarun.py)
+FAIL sha256 mismatch: vec:SHA256SUMS (tests/vectors/SHA256SUMS): recorded cf6fdc533aabc733..., on disk 6e7d81a40588505f...
+FAIL missing file: vec:curve448_vectors.json (tests/curve448_vectors.json)
+FAIL sha256 mismatch: vec:ietf/SOURCE.txt (tests/vectors/ietf/SOURCE.txt): recorded cb40d40dbc95a601..., on disk 10a05fb06cc40659...
+FAIL sha256 mismatch: vec:panel/kat/tamgarun.kat (panel/kat/tamgarun.kat): recorded bf94c155ee2a85fe..., on disk c97610638d134c80...
+FAIL sha256 mismatch: vec:rfc4231/SOURCE.txt (tests/vectors/rfc4231/SOURCE.txt): recorded 6e85a9e1767b92c7..., on disk d89c18f8d9709f96...
+evidence: FAIL (28 problems)
+FAIL: evidence graph: test_evidence_graph.py or evidence_graph.py check failed (output above)
+# end: 2026-12-03T00:52:07Z  exit: 1  wall: 17s

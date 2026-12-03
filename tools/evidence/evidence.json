@@ -6,7 +6,7 @@
    "id": "build:oracle/build_oracle.sh",
    "kind": "Build",
    "path": "oracle/build_oracle.sh",
-   "sha256": "a810f048c26f7da60528f17516fe0f86a67f162714dc7d08cff54a4f7d287d2b",
+   "sha256": "b60d00037391d7d3cddca199e4bee17c560f44b0f8ea6dd45b132954ba258397",
    "text": "Builds jade_slot_x86, mlkn_slot_x86, jade_x86, slot_a64, dsa_a64 (libjade path defaults to the session scratchpad)"
   },
   {
@@ -16,7 +16,7 @@
    "id": "build:oracle/extract_acvp.py",
    "kind": "Build",
    "path": "oracle/extract_acvp.py",
-   "sha256": "44de0dbd9f9089f32d812625516a03f8da0ef006100fc6a12869767c40c6b4dd",
+   "sha256": "241be0b1db27ebb83e400695c5f2a2116c6aadf658eee759ec7af939d336ff5c",
    "text": "Filters ACVP JSON to ML-KEM-1024 / ML-DSA-87 and writes SOURCE.txt"
   },
   {
@@ -26,7 +26,7 @@
    "id": "build:oracle/fetch_acvp.sh",
    "kind": "Build",
    "path": "oracle/fetch_acvp.sh",
-   "sha256": "dc10d76084f851870053c2133fe6b0725da95de6ac19c991fa39a44735726fc2",
+   "sha256": "a2bed55543090885e6e0e70032f8af981bd30e7a5350eb6225a6152e968665d8",
    "text": "Fetches ACVP-Server gen-val JSON at the pinned commit"
   },
   {
@@ -46,7 +46,7 @@
    "id": "build:panel/src/kat.rs",
    "kind": "Build",
    "path": "panel/src/kat.rs",
-   "sha256": "26bd35c7bc5ad04f2897179f77459a8c37e63a89ee4e2bb7248fe24b3a6bc8d9",
+   "sha256": "b04a223e60c6a86ef091cb5ee345a2a9bfc534f618e76c7fc304ffed3d583609",
    "text": "KAT executor of tamgarun-panel (calls the linked UAGL exports with u64 integer arguments)"
   },
   {
@@ -54,7 +54,7 @@
    "id": "build:runtime/build_fs.sh",
    "kind": "Build",
    "path": "runtime/build_fs.sh",
-   "sha256": "5b6971b529b53769d9f9df61b82a4597a046c2daf599038319856d7e9c7653a5",
+   "sha256": "8ba6318fc73837c89041889f18a896b83ff549fd3abae43aec62859e061b523d",
    "text": "freestanding P1/P2 source: runtime/build_fs.sh"
   },
   {
@@ -77,7 +77,7 @@
    "deps": [],
    "id": "build:tests/curve448_build.sh",
    "kind": "Build",
-   "path": "tests/curve448_build.sh",
+   "path": "not-owner/tests/curve448_build.sh",
    "sha256": "de7b1f45bde995bb419153d8a03a4739df46166e2bb746081424c08260c50006",
    "text": "primitives.uagl ++ curve448.uagl -> gated .s -> static aarch64 c448_test"
   },
@@ -87,7 +87,7 @@
    ],
    "id": "build:tests/mlkem_slot_shim.c",
    "kind": "Build",
-   "path": "tests/mlkem_slot_shim.c",
+   "path": "not-owner/tests/mlkem_slot_shim.c",
    "sha256": "c36ea4e3cbf9a6d7b2e0ed0d5f866de60e76696f6dc5a9a2e685cf2c28af19eb",
    "text": "Test-only ML-KEM slot stand-in over mlkem-native"
   },
@@ -123,7 +123,7 @@
    "env": "dev",
    "id": "claim:composite-ref-ietf",
    "kind": "Claim",
-   "text": "tests/ref_composite.py reproduces the official IETF vectors: id-MLDSA87-Ed448-SHAKE256 (pk derivation, s and sWithContext verify, Ed448 part byte-identical) and id-MLKEM1024-X448-SHA3-256 (ek derivation, official decapsulation)"
+   "text": "[NOT-OWNER: outside TAMGARUN since the owner decision of 2026-12-02 19:37 UTC (UAGL-only); historical record, not a TAMGARUN claim] tests/ref_composite.py reproduces the official IETF vectors: id-MLDSA87-Ed448-SHAKE256 (pk derivation, s and sWithContext verify, Ed448 part byte-identical) and id-MLKEM1024-X448-SHA3-256 (ek derivation, official decapsulation)"
   },
   {
    "deps": [
@@ -139,7 +139,7 @@
    "env": "dev",
    "id": "claim:composite-uagl-ietf",
    "kind": "Claim",
-   "text": "UAGL src/composite.uagl id-MLKEM1024-X448-SHA3-256 and id-MLDSA87-Ed448-SHAKE256 reproduce the official IETF vectors and agree with ref_composite.py on random rounds; negatives rejected (tests/test_composite.py)"
+   "text": "[NOT-OWNER: outside TAMGARUN since the owner decision of 2026-12-02 19:37 UTC (UAGL-only); historical record, not a TAMGARUN claim] UAGL src/composite.uagl id-MLKEM1024-X448-SHA3-256 and id-MLDSA87-Ed448-SHAKE256 reproduce the official IETF vectors and agree with ref_composite.py on random rounds; negatives rejected (tests/test_composite.py)"
   },
   {
    "deps": [
@@ -152,7 +152,7 @@
    "env": "dev",
    "id": "claim:curve448-rfc",
    "kind": "Claim",
-   "text": "src/curve448.uagl X448 (RFC 7748) and Ed448 (RFC 8032 §5.2) pass 1992 checks vs RFC vectors, cryptography 50.0.1 and a pure-Python RFC reference (check count as reported by the main session; not recorded in docs). Wired: stack.sh hosted"
+   "text": "[NOT-OWNER: outside TAMGARUN since the owner decision of 2026-12-02 19:37 UTC (UAGL-only); historical record, not a TAMGARUN claim] src/curve448.uagl X448 (RFC 7748) and Ed448 (RFC 8032 §5.2) pass 1992 checks vs RFC vectors, cryptography 50.0.1 and a pure-Python RFC reference (check count as reported by the main session; not recorded in docs). Wired: stack.sh hosted"
   },
   {
    "deps": [
@@ -197,7 +197,7 @@
    "env": "dev",
    "id": "claim:hmac-drbg-sha512-cavp",
    "kind": "Claim",
-   "text": "src/kdf512.uagl HMAC_DRBG-SHA512 matches all 480 NIST CAVP [SHA-512] vectors (240 no_reseed + 240 pr_false); HMAC-SHA512 matches RFC 4231 TC1-7; HKDF-SHA512 matches an RFC 5869 model and cryptography (count from tests/vectors/cavp_drbg/SOURCE.txt; not in ROADMAP)"
+   "text": "[NOT-OWNER: outside TAMGARUN since the owner decision of 2026-12-02 19:37 UTC (UAGL-only); historical record, not a TAMGARUN claim] src/kdf512.uagl HMAC_DRBG-SHA512 matches all 480 NIST CAVP [SHA-512] vectors (240 no_reseed + 240 pr_false); HMAC-SHA512 matches RFC 4231 TC1-7; HKDF-SHA512 matches an RFC 5869 model and cryptography (count from tests/vectors/cavp_drbg/SOURCE.txt; not in ROADMAP)"
   },
   {
    "deps": [
@@ -208,7 +208,7 @@
    "env": "dev",
    "id": "claim:libjade-eq-kyberpy",
    "kind": "Claim",
-   "text": "libjade ML-KEM-1024 (amd64 AVX2) is byte-identical to kyber-py on 50 seeds (ROADMAP §2)"
+   "text": "[NOT-OWNER: outside TAMGARUN since the owner decision of 2026-12-02 19:37 UTC (UAGL-only); historical record, not a TAMGARUN claim] libjade ML-KEM-1024 (amd64 AVX2) is byte-identical to kyber-py on 50 seeds (ROADMAP §2)"
   },
   {
    "deps": [
@@ -278,6 +278,20 @@
   },
   {
    "deps": [
+    "build:tools/asm/uagl_assembler.c",
+    "oracle:asm-python-reference",
+    "spec:docs/FINDINGS_2026-12-03.md",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/11-fs.log",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T024829Z/04-xcheck.log",
+    "test:stack.sh"
+   ],
+   "env": "silicon",
+   "id": "claim:silicon-asm-xcheck-2026-12-03",
+   "kind": "Claim",
+   "text": "On SM-A530F silicon (2026-12-03T02:48:29Z, rerun after the /dev/stdout fix in stack.sh secbytes), the Python and C UAGL assemblers produce identical non-empty .text/.data/.rodata for build_all (68834cc7b04b2c30 / a623637f0035da19 / b2bd65b8e91f55d5), equal to the device and host section hashes of the fs step. The earlier step-04 PASS of run 20261203T005143Z compared empty data and is not counted (finding F3). Rust assembler not measured on the device (UAGL_RS unset)."
+  },
+  {
+   "deps": [
     "oracle:cryptography",
     "oracle:dilithium-py",
     "oracle:ietf-composite-kem",
@@ -298,6 +312,29 @@
   },
   {
    "deps": [
+    "oracle:cryptography",
+    "oracle:dilithium-py",
+    "spec:FIPS-203",
+    "spec:FIPS-204",
+    "spec:RFC-5869",
+    "spec:RFC-7748",
+    "spec:RFC-8032",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/07-hosted-a53.log",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/08-hosted-a73.log",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/hosted-a53.full.log",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/hosted-a73.full.log",
+    "vec:SHA256SUMS",
+    "vec:SHA256SUMS.acvp",
+    "vec:SHA256SUMS.owner_primitives",
+    "vec:SHA256SUMS.wycheproof"
+   ],
+   "env": "silicon",
+   "id": "claim:silicon-hosted-suite-2026-12-03",
+   "kind": "Claim",
+   "text": "On SM-A530F silicon (2026-12-03, harness run 20261203T005143Z, UAGL-only build_all.o 828929f7 built on the device), the hosted differential suite (71 tests) passes with 0 failures on both core types: cpu0 Cortex-A53 pass=32115 fail=0 (N=1000, N_PQ=50, N_KEM=50; 2395 s) and cpu6 Cortex-A73 pass=46650 fail=0 (N=1000, N_PQ=50, N_KEM=1000; 1710 s); 74 RESULT lines 32662/0 and 47197/0. Per-test counts differ only in N for the ML-KEM-512/768/1024 random tests; official-vector tests are identical on both cores (e.g. SHAKE128 CAVP 3126, SHAKE256 CAVP 3238, AES-256-GCM CAVP 2625 encrypt / 375 decrypt, ML-DSA-87 ACVP sigGen 360, ML-KEM-768 Wycheproof 511, ML-KEM-512 Wycheproof 506). Supersedes claim:silicon-hosted-suite (2026-12-02) for the UAGL-only tree."
+  },
+  {
+   "deps": [
     "oracle:panel/kat/check_kat_ref.py",
     "test:evidence/silicon/2026-12-02/2026-12-02T014346Z-cpu0-549d6dc9933e.json",
     "test:evidence/silicon/2026-12-02/2026-12-02T014530Z-cpu6-931fadab81e1.json",
@@ -307,7 +344,7 @@
    "env": "silicon",
    "id": "claim:silicon-kat-1170",
    "kind": "Claim",
-   "text": "On SM-A530F silicon, tamgarun-panel passes all 1170 lines of panel/kat/tamgarun.kat (ML-DSA-87 ACVP lanes, HMAC_DRBG-SHA512 CAVP, SHA-3/SHAKE/SHA-512/HMAC/HKDF, X448/Ed448 RFC, ML-KEM-1024 ACVP via the slot, IETF composite KEM/SIG, wire v1 seal/open/tamper) on Cortex-A53 cpu0 (MIDR 0x410fd034, 104.4 s) and Cortex-A73 cpu6 (MIDR 0x410fd092, 62.9 s), for two panel builds; the panel's UAGL .text equals the assembler object outside its 1919 relocation sites. Receipts pinned under evidence/silicon/2026-12-02."
+   "text": "On SM-A530F silicon, tamgarun-panel passes all 1170 lines of panel/kat/tamgarun.kat (ML-DSA-87 ACVP lanes, HMAC_DRBG-SHA512 CAVP, SHA-3/SHAKE/SHA-512/HMAC/HKDF, X448/Ed448 RFC, ML-KEM-1024 ACVP via the slot, IETF composite KEM/SIG, wire v1 seal/open/tamper) on Cortex-A53 cpu0 (MIDR 0x410fd034, 104.4 s) and Cortex-A73 cpu6 (MIDR 0x410fd092, 62.9 s), for two panel builds; the panel's UAGL .text equals the assembler object outside its 1919 relocation sites. Receipts pinned under evidence/silicon/2026-12-02. [Historical, note 2026-12-03: measured on the earlier 1170-line panel/kat/tamgarun.kat; that file was replaced on 2026-12-03 by the 4887-line official-vector bundle (sha256 c9761063), covered by claim:silicon-kat-4887-2026-12-03.]"
   },
   {
    "deps": [
@@ -315,13 +352,42 @@
     "spec:FIPS-203",
     "spec:FIPS-204",
     "test:evidence/silicon/2026-12-02/uagl/2026-12-02T185800Z-cpu0-bbb1b213ed4f.json",
-    "test:evidence/silicon/2026-12-02/uagl/2026-12-02T190010Z-cpu6-914e8fb66f53.json",
-    "vec:panel/kat/tamgarun.kat"
+    "test:evidence/silicon/2026-12-02/uagl/2026-12-02T190010Z-cpu6-914e8fb66f53.json"
    ],
    "env": "silicon",
    "id": "claim:silicon-kat-1170-uagl-mlkem",
    "kind": "Claim",
-   "text": "On SM-A530F silicon (2026-12-02), TAMGARUN built in MLKEM=uagl mode (ML-KEM-1024 slot = the owner's UAGL port v2, src/mlkem1024.uagl sha256 d953b174, build_all.o c2d3fd4e, no mlkem-native code linked; panel 71aa5cd2) passes all 1170 lines of panel/kat/tamgarun.kat on Cortex-A53 cpu0 (129.6 s) and Cortex-A73 cpu6 (130.7 s); a second run on both core types also passed 1170/1170."
+   "text": "On SM-A530F silicon (2026-12-02), TAMGARUN built in MLKEM=uagl mode (ML-KEM-1024 slot = the owner's UAGL port v2, src/mlkem1024.uagl sha256 d953b174, build_all.o c2d3fd4e, no mlkem-native code linked; panel 71aa5cd2) passes all 1170 lines of panel/kat/tamgarun.kat on Cortex-A53 cpu0 (129.6 s) and Cortex-A73 cpu6 (130.7 s); a second run on both core types also passed 1170/1170. [Historical, note 2026-12-03: measured on the earlier 1170-line panel/kat/tamgarun.kat; that file was replaced on 2026-12-03 by the 4887-line official-vector bundle (sha256 c9761063), covered by claim:silicon-kat-4887-2026-12-03.]"
+  },
+  {
+   "deps": [
+    "build:panel/src/kat.rs",
+    "oracle:panel/kat/check_kat_ref.py",
+    "spec:FIPS-203",
+    "spec:FIPS-204",
+    "spec:RFC-5869",
+    "spec:RFC-7748",
+    "spec:RFC-8032",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/14-panel-a53.log",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/15-panel-a73.log",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/panel-receipts-a53/2026-12-03T024329Z-cpu0-4f75fb3d0132.json",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/panel-receipts-a73/2026-12-03T024627Z-cpu6-f874d3a0cc55.json",
+    "vec:panel/kat/tamgarun.kat"
+   ],
+   "env": "silicon",
+   "id": "claim:silicon-kat-4887-2026-12-03",
+   "kind": "Claim",
+   "text": "On SM-A530F silicon (2026-12-03), tamgarun-panel --selftest (panel ELF 480ea180, identical on host and device; build_all.o 828929f7; primitives.uagl 18cade91 + mlkem1024.uagl d953b174) passes all 4887 lines of the official-vector KAT bundle panel/kat/tamgarun.kat (c9761063, integrity verified) with 0 failures on cpu0 Cortex-A53 (MIDR 0x410fd034, 171.7 s) and cpu6 Cortex-A73 (MIDR 0x410fd092, 103.9 s). Groups: SHA-256 CAVP 129, SHA-512 CAVP 257, HMAC-SHA-256 RFC 4231 7, HKDF-SHA-256 RFC 5869 3, SHAKE128 CAVP 1563, SHAKE256 CAVP 1619, X25519 RFC 7748 8, Ed25519 RFC 8032 19, AES-256-GCM CAVP 750, ML-DSA-87 ACVP keyGen 25 / sigGen 366 / sigVer 61, ML-KEM-1024 ACVP 80. Replaces the 1170-line wording of 2026-12-02 (KAT file changed). Receipts carry no constant-time claim."
+  },
+  {
+   "deps": [
+    "oracle:ufa-baremetal-kcheck",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/05-kcheck.log"
+   ],
+   "env": "silicon",
+   "id": "claim:silicon-kcheck-2026-12-03",
+   "kind": "Claim",
+   "text": "On SM-A530F silicon (2026-12-03), the owner's K-check (K01..K06 structural rules, advisory) over the device-built build_all.s (e84f9eb3) reports PASS 1259, FAIL 0, N/A 1."
   },
   {
    "deps": [
@@ -363,7 +429,63 @@
    "env": "silicon",
    "id": "claim:silicon-mlkem-slot-compare",
    "kind": "Claim",
-   "text": "On SM-A530F silicon (2026-12-02), the ML-KEM-1024 slot stand-in (mlkem-native v1.3.0 + shim, after the zero-on-failure fix) and the staged UAGL port both pass 80/80 NIST ACVP ML-KEM-1024 lines including -1 and all-zero outputs on failed key checks, and agree byte-for-byte on 2000 random cases (keypair, enc, dec, implicit reject, invalid-ek and invalid-dk zeroing). Before the fix the stand-in failed 6 key-check lines on zeroing."
+   "text": "[NOT-OWNER: outside TAMGARUN since the owner decision of 2026-12-02 19:37 UTC (UAGL-only); historical record, not a TAMGARUN claim] On SM-A530F silicon (2026-12-02), the ML-KEM-1024 slot stand-in (mlkem-native v1.3.0 + shim, after the zero-on-failure fix) and the staged UAGL port both pass 80/80 NIST ACVP ML-KEM-1024 lines including -1 and all-zero outputs on failed key checks, and agree byte-for-byte on 2000 random cases (keypair, enc, dec, implicit reject, invalid-ek and invalid-dk zeroing). Before the fix the stand-in failed 6 key-check lines on zeroing."
+  },
+  {
+   "deps": [
+    "oracle:dilithium-py",
+    "oracle:nist-acvp-server",
+    "spec:FIPS-203",
+    "spec:FIPS-204",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/12-oracle-a53.log",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/13-oracle-a73.log",
+    "test:oracle/dsa_acvp_harness.c",
+    "test:oracle/run_acvp_mldsa.py",
+    "test:oracle/slot_protocol_harness.c",
+    "test:stack.sh",
+    "test:tests/vectors/check_mlkem_impl.py",
+    "vec:SHA256SUMS",
+    "vec:acvp/ML-DSA-keyGen-FIPS204/expectedResults.json",
+    "vec:acvp/ML-DSA-keyGen-FIPS204/prompt.json",
+    "vec:acvp/ML-DSA-sigGen-FIPS204-tr1/expectedResults.json",
+    "vec:acvp/ML-DSA-sigGen-FIPS204-tr1/prompt.json",
+    "vec:acvp/ML-DSA-sigGen-FIPS204/expectedResults.json",
+    "vec:acvp/ML-DSA-sigGen-FIPS204/prompt.json",
+    "vec:acvp/ML-DSA-sigVer-FIPS204/expectedResults.json",
+    "vec:acvp/ML-DSA-sigVer-FIPS204/prompt.json",
+    "vec:acvp/ML-KEM-encapDecap-FIPS203-tr1/expectedResults.json",
+    "vec:acvp/ML-KEM-encapDecap-FIPS203-tr1/prompt.json",
+    "vec:acvp/ML-KEM-encapDecap-FIPS203/expectedResults.json",
+    "vec:acvp/ML-KEM-encapDecap-FIPS203/prompt.json",
+    "vec:acvp/ML-KEM-keyGen-FIPS203/expectedResults.json",
+    "vec:acvp/ML-KEM-keyGen-FIPS203/prompt.json",
+    "vec:acvp/SOURCE.txt",
+    "vec:mlkem1024_golden.jsonl"
+   ],
+   "env": "silicon",
+   "id": "claim:silicon-oracle-lane-2026-12-03",
+   "kind": "Claim",
+   "text": "On SM-A530F silicon (2026-12-03), the oracle lane (stack.sh oracle: oracle/slot_protocol_harness.c and oracle/dsa_acvp_harness.c linked to the device-built UAGL object, no reference implementation linked; checked by tests/vectors/check_mlkem_impl.py and oracle/run_acvp_mldsa.py) passes on both core types with identical results: golden corpus + NIST ACVP ML-KEM-1024 4228/4228 checks and NIST ACVP ML-DSA-87 452 pass / 0 fail / 0 not expressible, dilithium-py cross-check 0 failures; cpu0 Cortex-A53 559 s, cpu6 Cortex-A73 239 s. The golden corpus values were agreed beforehand by kyber-py, libjade and mlkem-native (vec:mlkem1024_golden.jsonl); those implementations were not run in this lane."
+  },
+  {
+   "deps": [
+    "spec:FIPS-203",
+    "spec:FIPS-204",
+    "spec:RFC-7748",
+    "spec:RFC-8032",
+    "spec:Wycheproof",
+    "spec:docs/FINDINGS_2026-12-03.md",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/09-wycheproof-a53.log",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/10-wycheproof-a73.log",
+    "test:evidence/silicon/2026-12-03/harness-005143Z/harness/x25519-fe-diag.txt",
+    "vec:SHA256SUMS.wycheproof",
+    "vec:wycheproof/mldsa_87_sign_noseed_test.json",
+    "vec:wycheproof/x25519_test.json"
+   ],
+   "env": "silicon",
+   "id": "claim:silicon-wycheproof-coverage-2026-12-03",
+   "kind": "Claim",
+   "text": "On SM-A530F silicon (2026-12-03), Wycheproof + C2SP CCTV vectors (27 pinned files, 44848 requests) were run against the device-built UAGL object on cpu0 Cortex-A53 and cpu6 Cortex-A73 with identical counts. Passed with 0 failures: AES-256-GCM 66 (250 skipped: AES-128/192 keys, non-96-bit IV), Ed25519 198 (12 skipped: signature length != 64), HMAC-SHA-256 174, HKDF-SHA-256 86, ML-KEM-1024 516 (64 skipped: fixed-size ABI lengths), CCTV ML-KEM-1024 strcmp 1, unluckysample 2, intermediate 2 (1+1 skipped: FIPS 203 ipd keygen), modulus 1040, accumulated 10000-case digest 1. Not passing (findings, see docs/FINDINGS_2026-12-03.md): X25519 9 of 518 vectors fail (tcId 51, 139, 140, 354, 381, 390, 496, 497, 499; finding F1), so X25519 is not claimed as Wycheproof-clean; ML-DSA-87 2 of 397 executed fail (sign_noseed tcId 47/48, out-of-range s1/s2 accepted; finding F2), 9 skipped (fixed-size ABI)."
   },
   {
    "deps": [
@@ -374,7 +496,7 @@
    "env": "dev",
    "id": "claim:tamgarun-wire-v1",
    "kind": "Claim",
-   "text": "TAMGARUN wire v1 seal/open (docs/WIRE_V1.md) is byte-identical to the independent model tests/ref_tamgarun.py, cross-opens both ways, and rejects every tamper region and negative case (tests/test_tamgarun.py)"
+   "text": "[NOT-OWNER: outside TAMGARUN since the owner decision of 2026-12-02 19:37 UTC (UAGL-only); historical record, not a TAMGARUN claim] TAMGARUN wire v1 seal/open (docs/WIRE_V1.md) is byte-identical to the independent model tests/ref_tamgarun.py, cross-opens both ways, and rejects every tamper region and negative case (tests/test_tamgarun.py)"
   },
   {
    "deps": [],
@@ -443,7 +565,7 @@
    "id": "oracle:panel/kat/check_kat_ref.py",
    "kind": "Oracle",
    "path": "panel/kat/check_kat_ref.py",
-   "sha256": "39a35dc8bf9d2b814d5b5d863b86dce10a1415d31a5181e5262ecc6b69fd6551",
+   "sha256": "813f202f235b2d3fb998d6a9133cbb64c22fddd9a46f3c30c8a28748e1d71ceb",
    "text": "Validates the KAT bundle itself with dilithium-py / kyber-py / FIPS 203 checks (471/471 ML-DSA and ML-KEM lines agree)"
   },
   {
@@ -454,7 +576,7 @@
    ],
    "id": "oracle:tests/ref_composite.py",
    "kind": "Oracle",
-   "path": "tests/ref_composite.py",
+   "path": "not-owner/tests/ref_composite.py",
    "sha256": "f768e69b925761a492fd6947f2213f823e2aada964b28d10532a8ed90c6f8244",
    "text": "Independent Python reference for id-MLKEM1024-X448-SHA3-256 and id-MLDSA87-Ed448-SHAKE256"
   },
@@ -467,9 +589,15 @@
    ],
    "id": "oracle:tests/ref_tamgarun.py",
    "kind": "Oracle",
-   "path": "tests/ref_tamgarun.py",
+   "path": "not-owner/tests/ref_tamgarun.py",
    "sha256": "c80f6a55f1ed656d42a0730235659d71c49a9a3d24a3d95b81077bcf7d1e576e",
    "text": "Independent Python model of wire v1 on ref_composite.py + an SP 800-90A HMAC_DRBG transcription + cryptography; shares no code with UAGL"
+  },
+  {
+   "deps": [],
+   "id": "oracle:ufa-baremetal-kcheck",
+   "kind": "Oracle",
+   "text": "Owner's ufa_baremetal auditor, K01..K06 structural rules over emitted AArch64 assembly (advisory: does not check arithmetic). Not in this tree; on device /root/harness-src/owner/ufa_baremetal, sha256 2250b9c8c6eb8827 over *.py"
   },
   {
    "deps": [],
@@ -512,6 +640,20 @@
    "id": "spec:SP800-90A-r1",
    "kind": "Spec",
    "text": "NIST SP 800-90A Rev.1 §10.1.2 HMAC_DRBG"
+  },
+  {
+   "deps": [],
+   "id": "spec:Wycheproof",
+   "kind": "Spec",
+   "text": "Project Wycheproof test-vector semantics (valid / acceptable / invalid, flags) and C2SP CCTV ML-KEM vectors"
+  },
+  {
+   "deps": [],
+   "id": "spec:docs/FINDINGS_2026-12-03.md",
+   "kind": "Spec",
+   "path": "docs/FINDINGS_2026-12-03.md",
+   "sha256": "f015e975fbf0f61f3ab13ade45176aa3f3e0ef96373a38d44bcd1dcbb17a05ab",
+   "text": "Findings of the 2026-12-03 silicon harness run: F1 X25519 9 Wycheproof vectors wrong (open here, owner fix staging), F2 ML-DSA-87 sign accepts out-of-range s1/s2 (open), F3 vacuous xcheck via /dev/stdout (fixed)"
   },
   {
    "deps": [],
@@ -702,6 +844,134 @@
    "text": "Silicon run pinned cpu6: stackscan2 v3, 3 rounds: port v3 residue 43-59 B, no secret material"
   },
   {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/05-kcheck.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/05-kcheck.log",
+   "sha256": "f5097c15c9b874893ad11453d63dfe28d00389e7a69ba5201b264b5b91fc2dfb",
+   "text": "Silicon step 05, 2026-12-03: K-check of build_all.s e84f9eb3: PASS=1259 FAIL=0 N/A=1"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/07-hosted-a53.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/07-hosted-a53.log",
+   "sha256": "940d9d479b3e50a380e6e67cb48e5cbfc1e99b0952f8c289db1e3962cb1378e1",
+   "text": "Silicon step 07, cpu0 Cortex-A53, 2026-12-03T00:53:30Z, 2395 s: hosted differential suite SUMMARY tests=71 pass=32115 fail=0 (N=1000, N_PQ=50, N_KEM=50)"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/08-hosted-a73.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/08-hosted-a73.log",
+   "sha256": "b97eeee841da1deaf201af2965bf5569ec85a00184093281f964c097f6eafa0d",
+   "text": "Silicon step 08, cpu6 Cortex-A73, 2026-12-03T01:33:25Z, 1710 s: hosted differential suite SUMMARY tests=71 pass=46650 fail=0 (N=1000, N_PQ=50, N_KEM=1000)"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/09-wycheproof-a53.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/09-wycheproof-a53.log",
+   "sha256": "2b13943c81970db6cf7a09dbe67e7d3dc930b5f8f66cce04835117ed338b552e",
+   "text": "Silicon step 09, cpu0 Cortex-A53, 2026-12-03: Wycheproof + C2SP CCTV, 44848 requests, total_fail=11 (X25519 9, ML-DSA-87 2; see spec:docs/FINDINGS_2026-12-03.md)"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/10-wycheproof-a73.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/10-wycheproof-a73.log",
+   "sha256": "fee6185afa151a3abe230132d0351acbe06926fbb74041e5b28024088a4365c4",
+   "text": "Silicon step 10, cpu6 Cortex-A73, 2026-12-03: Wycheproof + C2SP CCTV, 44848 requests, total_fail=11, identical tcIds to cpu0 (X25519 9, ML-DSA-87 2)"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/11-fs.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/11-fs.log",
+   "sha256": "24db6ec71ac79abfba882c74bac28f0782ac32a3a9b2f5a7817f2d67d38eda00",
+   "text": "Silicon step 11, 2026-12-03: device-built build_all.o 828929f7 identical to host; section hashes device == host (fs-object-identity pass=3 fail=0)"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/12-oracle-a53.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/12-oracle-a53.log",
+   "sha256": "4990ead00b83a858abc76d7f60661ae26423c74a65a6573b4e595e098a8c0258",
+   "text": "Silicon step 12, cpu0 Cortex-A53, 2026-12-03, 559 s: oracle lane 4228/4228; ML-DSA-87 ACVP 452 pass 0 FAIL"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/13-oracle-a73.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/13-oracle-a73.log",
+   "sha256": "03da0c02220bf96022b963dc5ed2f662d0c2fc9f7e0548fbbdaccf8a3a3721ff",
+   "text": "Silicon step 13, cpu6 Cortex-A73, 2026-12-03, 239 s: oracle lane 4228/4228; ML-DSA-87 ACVP 452 pass 0 FAIL"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/14-panel-a53.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/14-panel-a53.log",
+   "sha256": "4a81f9735cf8f7eb7276eeb7352a2ccfcbb5d06ee4a498afcee3b2785aa9418b",
+   "text": "Silicon step 14, cpu0 Cortex-A53, 2026-12-03: panel ELF 480ea180 identical host/device; 4887 lines, 0 failures, 171.7 s"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/15-panel-a73.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/15-panel-a73.log",
+   "sha256": "f424f64fba96dbdbb25a77b9fe66c6496a255fca1c8ff99fd219592f8354f531",
+   "text": "Silicon step 15, cpu6 Cortex-A73, 2026-12-03: panel ELF 480ea180 identical host/device; 4887 lines, 0 failures, 103.9 s"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/hosted-a53.full.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/hosted-a53.full.log",
+   "sha256": "60db9b7d65ea35800632f1b5af617b7eede6a9aa3252a7e3ab60257e01df137b",
+   "text": "Full hosted-suite log, cpu0 Cortex-A53, 2026-12-03 (74 RESULT lines, pass=32662 fail=0)"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/hosted-a73.full.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/hosted-a73.full.log",
+   "sha256": "134a808f1460588e11ee6b36d3c6e34d29a7f81467223005770d2b9d60dc909a",
+   "text": "Full hosted-suite log, cpu6 Cortex-A73, 2026-12-03 (74 RESULT lines, pass=47197 fail=0)"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/panel-receipts-a53/2026-12-03T024329Z-cpu0-4f75fb3d0132.json",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/panel-receipts-a53/2026-12-03T024329Z-cpu0-4f75fb3d0132.json",
+   "sha256": "4f75fb3d0132e92c23c49b795df6d700631343d8bfa25392faa7dcaa760b9211",
+   "text": "Silicon receipt: Cortex-A53 cpu0 MIDR 0x410fd034, 4887/4887 KAT lines, 171.687 s, panel ELF 480ea180, build_all.o 828929f7, KAT bundle c9761063 integrity true"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/panel-receipts-a73/2026-12-03T024627Z-cpu6-f874d3a0cc55.json",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T005143Z/panel-receipts-a73/2026-12-03T024627Z-cpu6-f874d3a0cc55.json",
+   "sha256": "f874d3a0cc5528da82279d699b5b7c7a1ed19c9238118f6e33babbf1a0c54754",
+   "text": "Silicon receipt: Cortex-A73 cpu6 MIDR 0x410fd092, 4887/4887 KAT lines, 103.888 s, panel ELF 480ea180, build_all.o 828929f7, KAT bundle c9761063 integrity true"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T024829Z/04-xcheck.log",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/20261203T024829Z/04-xcheck.log",
+   "sha256": "b9d67d9fbb75b8d8bd3893739f655bfdf8debe4606d6d217d0fcbc89c1195c41",
+   "text": "Silicon xcheck rerun 2026-12-03T02:48:29Z with the /dev/stdout fix: python == C on .text 68834cc7b04b2c30, .data a623637f0035da19, .rodata b2bd65b8e91f55d5"
+  },
+  {
+   "deps": [],
+   "id": "test:evidence/silicon/2026-12-03/harness-005143Z/harness/x25519-fe-diag.txt",
+   "kind": "Test",
+   "path": "evidence/silicon/2026-12-03/harness-005143Z/harness/x25519-fe-diag.txt",
+   "sha256": "7dd2388b2f2e2587bc6bdb5b6b3b39d5af093df01513e9ba8d7a78fd32ca4283",
+   "text": "Silicon diagnostic 2026-12-03T02:22:05Z, cpu3 Cortex-A53 and cpu7 Cortex-A73 identical: UAGL x25519 field ops vs Python mod p, 20000 cases: ADDSQ 228/4122 wrong, MUL 8/3931 wrong, M121/RT/SUB 0 wrong (finding F1 localisation)"
+  },
+  {
    "deps": [
     "oracle:kyber-py",
     "test:oracle/jade_harness.c"
@@ -834,7 +1104,7 @@
    "id": "test:stack.sh",
    "kind": "Test",
    "path": "stack.sh",
-   "sha256": "43d316b52493385ed24b54e152529cfef4da313df38c1e624974077ece81036a",
+   "sha256": "da15d143da4b23cfccf38d6b6596ae4da000a325044002ff05ab3ba18708fd27",
    "text": "stack.sh asm/xcheck: gate on '// unresolved', exact undefined-symbol set, python vs C (vs Rust with UAGL_RS) section bytes. Pinned: any stack.sh edit needs `stamp`"
   },
   {
@@ -843,7 +1113,7 @@
    ],
    "id": "test:tests/composite_harness.c",
    "kind": "Test",
-   "path": "tests/composite_harness.c",
+   "path": "not-owner/tests/composite_harness.c",
    "sha256": "ccac92547822c85cf00c4019240de42f0dc6d2f0623371efa8dba519f8dcded7",
    "text": "aarch64 batch harness for src/composite.uagl"
   },
@@ -853,7 +1123,7 @@
    ],
    "id": "test:tests/curve448_harness.c",
    "kind": "Test",
-   "path": "tests/curve448_harness.c",
+   "path": "not-owner/tests/curve448_harness.c",
    "sha256": "2896425eb9ca15ca80c07a2f2a55bfbced6643bf7966e876ba940ae4b27a7220",
    "text": "aarch64 batch harness for src/curve448.uagl"
   },
@@ -871,7 +1141,7 @@
    "deps": [],
    "id": "test:tests/kdf512_harness.c",
    "kind": "Test",
-   "path": "tests/kdf512_harness.c",
+   "path": "not-owner/tests/kdf512_harness.c",
    "sha256": "60e465256f7d9f8e0ece2d865be366449ac08823dd3c454f09ea5e22955c937a",
    "text": "aarch64 batch harness for src/kdf512.uagl (HMAC-SHA512, HKDF-SHA512, HMAC_DRBG SHA-512)"
   },
@@ -882,7 +1152,7 @@
    "id": "test:tests/prim_harness.c",
    "kind": "Test",
    "path": "tests/prim_harness.c",
-   "sha256": "8f9978a6a9d4c0cf86cb302a066062e282d5e23bfb59463860768c058cdba271",
+   "sha256": "4cafa8aee1978bea49dcab42568a214777485452178e2a8737839166c7956058",
    "text": "aarch64 harness: ML-DSA-87 keypair/sign/verify, Ed25519 edsm"
   },
   {
@@ -891,7 +1161,7 @@
    ],
    "id": "test:tests/tamgarun_harness.c",
    "kind": "Test",
-   "path": "tests/tamgarun_harness.c",
+   "path": "not-owner/tests/tamgarun_harness.c",
    "sha256": "54cd2e779d0effbbbc50e9b9ca68a0aa184bfd61f888032a48c88545d9504976",
    "text": "aarch64 batch harness for TAMGARUN v1 seal/open"
   },
@@ -906,7 +1176,7 @@
    ],
    "id": "test:tests/test_composite.py",
    "kind": "Test",
-   "path": "tests/test_composite.py",
+   "path": "not-owner/tests/test_composite.py",
    "sha256": "b060147ce4fa3ccf63b23878115227546781fc5a6988d6d83d1ec34ecd0de830",
    "text": "UAGL composite KEM/SIG vs official IETF vectors + random rounds vs ref_composite.py + negatives. Wired: stack.sh hosted"
   },
@@ -920,7 +1190,7 @@
    ],
    "id": "test:tests/test_curve448.py",
    "kind": "Test",
-   "path": "tests/test_curve448.py",
+   "path": "not-owner/tests/test_curve448.py",
    "sha256": "9b205301eda460614fc049391352200eb555c2b788fd80e9f81ecfeb2e6f426f",
    "text": "X448/Ed448 vs RFC vectors, cryptography and an in-file RFC reference (itself checked first). Wired: stack.sh hosted"
   },
@@ -933,7 +1203,7 @@
    "id": "test:tests/test_ed_strict.py",
    "kind": "Test",
    "path": "tests/test_ed_strict.py",
-   "sha256": "86f993ec16f5bc948c7a1cda2e1ed731a56ff5b845a7e5e99c1f476d5613beb1",
+   "sha256": "57148aab0e67962e3a6d68ff3c187721e478f6b9611ed78968f7e202b7c4acf8",
    "text": "Ed25519 verify vs strict RFC 8032 model + cryptography, RFC 8032 §7.1 vectors inline. Wired: stack.sh hosted"
   },
   {
@@ -948,7 +1218,7 @@
    ],
    "id": "test:tests/test_kdf512.py",
    "kind": "Test",
-   "path": "tests/test_kdf512.py",
+   "path": "not-owner/tests/test_kdf512.py",
    "sha256": "c3bc2a72d776b54fb65bac93b5b62afa13748aed5890026d320204aa1ae8aab7",
    "text": "kdf512: RFC 4231 TC1-7, HKDF-SHA512 vs RFC 5869 model + cryptography, HMAC_DRBG vs CAVP + SP 800-90A model. Wired: stack.sh hosted"
   },
@@ -961,7 +1231,7 @@
    "id": "test:tests/test_mldsa.py",
    "kind": "Test",
    "path": "tests/test_mldsa.py",
-   "sha256": "aebddfcf172a611cf5890eaef29366ea74096ffea3926af595ffab57b3516985",
+   "sha256": "12a5bc650b42f522e76cb04ad69c70fadc82e15d9cca617c7d44c42fb67b5937",
    "text": "ML-DSA-87 UAGL vs dilithium-py (M = 0..65536 B, every FIPS 204 entry point); Ed25519 sign refuses mismatched pk. Wired: stack.sh hosted"
   },
   {
@@ -974,7 +1244,7 @@
    ],
    "id": "test:tests/test_ref_composite.py",
    "kind": "Test",
-   "path": "tests/test_ref_composite.py",
+   "path": "not-owner/tests/test_ref_composite.py",
    "sha256": "2b04354a5f7c48c09f83dcb686a79854361fa335d616e235003a7cd6297e6c96",
    "text": "Validates tests/ref_composite.py against the official IETF vectors. Wired: stack.sh hosted"
   },
@@ -986,7 +1256,7 @@
    ],
    "id": "test:tests/test_tamgarun.py",
    "kind": "Test",
-   "path": "tests/test_tamgarun.py",
+   "path": "not-owner/tests/test_tamgarun.py",
    "sha256": "982775fbc1f9203ccd225d17eb486cc18f4d3f78d7aa29b0a7bee9916eeea2b6",
    "text": "Wire v1: UAGL vs ref_tamgarun.py (byte-identical lengths, cross-open, tamper regions, negatives). Wired: stack.sh hosted"
   },
@@ -1011,8 +1281,32 @@
    "id": "vec:SHA256SUMS",
    "kind": "Vector",
    "path": "tests/vectors/SHA256SUMS",
-   "sha256": "cf6fdc533aabc733cb16aa5740e4e79e8f890566c5df90066de8ffc6749a1c26",
+   "sha256": "6e7d81a40588505fb194d05ee2f913f9ac9538c38cb022e330f484411d6c8da9",
    "text": "Recorded sha256 of the golden corpus (checked by run_oracle_lane.sh with sha256sum -c)"
+  },
+  {
+   "deps": [],
+   "id": "vec:SHA256SUMS.acvp",
+   "kind": "Vector",
+   "path": "tests/vectors/SHA256SUMS.acvp",
+   "sha256": "cec035cc9d35b62bce8bae49eef5c8b4a47396af9349e70571ab39363d02c515",
+   "text": "Pinned sha256 list of the NIST ACVP vector files"
+  },
+  {
+   "deps": [],
+   "id": "vec:SHA256SUMS.owner_primitives",
+   "kind": "Vector",
+   "path": "tests/vectors/SHA256SUMS.owner_primitives",
+   "sha256": "3a320486f922365f0571e9c9cff0ca9992da4620aa1edf6e70f0fd6576424c14",
+   "text": "Pinned sha256 list of the vector files for the owner primitives (CAVP/RFC)"
+  },
+  {
+   "deps": [],
+   "id": "vec:SHA256SUMS.wycheproof",
+   "kind": "Vector",
+   "path": "tests/vectors/SHA256SUMS.wycheproof",
+   "sha256": "cd60bc5756567dabdd328ce6e58f42e60ac54a443152870aae6a488b2d4c29d2",
+   "text": "Pinned sha256 list of the 27 Wycheproof and C2SP CCTV vector files under tests/wycheproof/vectors"
   },
   {
    "deps": [
@@ -1203,7 +1497,7 @@
    ],
    "id": "vec:curve448_vectors.json",
    "kind": "Vector",
-   "path": "tests/curve448_vectors.json",
+   "path": "not-owner/tests/curve448_vectors.json",
    "sha256": "2f176077d38d0c2117d38eff7d8265e7c608fb68007ce6ecbf6eb49dbb0f334a",
    "text": "X448 / Ed448 vectors parsed from RFC 7748 §5.2, §6.2 and RFC 8032 §7.4"
   },
@@ -1223,7 +1517,7 @@
    "id": "vec:ietf/SOURCE.txt",
    "kind": "Vector",
    "path": "tests/vectors/ietf/SOURCE.txt",
-   "sha256": "cb40d40dbc95a60137e2aef88a3b642cb36b79d8e97fef04dcdd1bc707554f4e",
+   "sha256": "10a05fb06cc4065906dace3f2904a4b95572186df4fea278eaba087409ed5fd3",
    "text": "IETF composite vector provenance (repo, commit, upstream sha256)"
   },
   {
@@ -1262,15 +1556,15 @@
    "id": "vec:panel/kat/tamgarun.kat",
    "kind": "Vector",
    "path": "panel/kat/tamgarun.kat",
-   "sha256": "bf94c155ee2a85fe8b43e10f7f89772171e310cd7357bf2ada70c95888e87619",
-   "text": "1170-line silicon KAT bundle generated by panel/kat/gen_kat.py from NIST ACVP/CAVP, RFC 4231/7748/8032, IETF composite vectors and independent references"
+   "sha256": "c97610638d134c8025c517130cbdad1463c59f58f88fee725fe6b9d8ce19b553",
+   "text": "4887-line silicon KAT bundle (since 2026-12-03; sha256 c9761063) generated by panel/kat/gen_kat.py from official vectors: NIST CAVP SHA-256/SHA-512/SHAKE128/SHAKE256/AES-256-GCM, RFC 4231, RFC 5869, RFC 7748, RFC 8032, NIST ACVP ML-DSA-87 keyGen/sigGen/sigVer and ML-KEM-1024. Replaced the 1170-line bundle of 2026-12-02."
   },
   {
    "deps": [],
    "id": "vec:rfc4231/SOURCE.txt",
    "kind": "Vector",
    "path": "tests/vectors/rfc4231/SOURCE.txt",
-   "sha256": "6e85a9e1767b92c704a1c59cce62cc1c85a4924a6a9949315edee4f2e9d1c962",
+   "sha256": "d89c18f8d9709f96315e6899ed54970d35e339962584375fab5df83fe7ac63b5",
    "text": "RFC 4231 provenance (rfc-editor.org URL, sha256, unmodified)"
   },
   {
@@ -1282,6 +1576,22 @@
    "path": "tests/vectors/rfc4231/rfc4231.txt",
    "sha256": "72178527ce93500e730bc8eb182b857e583096d652b64ece0879c52ba1df973b",
    "text": "RFC 4231 text; HMAC-SHA-512 Test Cases 1-7 parsed by test_kdf512.py"
+  },
+  {
+   "deps": [],
+   "id": "vec:wycheproof/mldsa_87_sign_noseed_test.json",
+   "kind": "Vector",
+   "path": "tests/wycheproof/vectors/mldsa_87_sign_noseed_test.json",
+   "sha256": "911e90bfc5a40e1ebed21580c079bb5e7233e6bd87a35fa285af5870ecfb79ad",
+   "text": "Wycheproof ML-DSA-87 sign (expanded key) vectors, incl. InvalidPrivateKey tcId 47/48"
+  },
+  {
+   "deps": [],
+   "id": "vec:wycheproof/x25519_test.json",
+   "kind": "Vector",
+   "path": "tests/wycheproof/vectors/x25519_test.json",
+   "sha256": "35c3f5231cf25cc640b524d403461deee9e49441d5d915a3a25b2c8ff5adbe7d",
+   "text": "Wycheproof X25519 vectors (518 executed on silicon 2026-12-03)"
   }
  ]
 }
