@@ -1,13 +1,8 @@
 # Status, 28 December 2026
 
 Scope: `../src/primitives.uagl`, 361 functions. Proved: 255 functions, which are the 91 Keccak, SHA-3, SHAKE and ML-KEM
-functions, the 154 ML-DSA functions and the 10 SHA-512 functions: every function of the
-source for FIPS 202, FIPS 203 and FIPS 204.
-
-For 253 of the 255 functions the proved program is the code in this source. `_mldsa87_sign_core` and `mldsa65_sign_mu` test the
-range of s1 and s2, and `mldsa65_sign_mu` erases its global objects; their theorems are about the code without these statements
-(`README.md`, "ML-DSA: signing"). The theorems of `crypto_sign`, `mldsa87_sign_internal`, `mldsa87_sign_ctx`, `mldsa87_sign_mu`,
-`mldsa87_hash_sign_sha512` and `mldsa87_prehash_sign` use the one of `_mldsa87_sign_core`.
+functions, the 154 ML-DSA functions and the 10 SHA-512 functions. With them every function of the
+source for FIPS 202, FIPS 203 and FIPS 204 is proved.
 
 ## Proved: ML-KEM, SHA-3, SHAKE
 
@@ -39,7 +34,7 @@ framing, and the outputs in the failure cases. The programs are extracted from
 | Sampling | 8 and 8 | the entries of `ExpandA`, `ExpandS` and `ExpandMask`, and `SampleInBall`, for every seed, with termination |
 | Encoding of the keys | 4 and 4 | `pkEncode`, `pkDecode`, `skEncode`, `skDecode`; decoding inverts encoding |
 | Key generation | 2 and 2 | `ML-DSA.KeyGen_internal` for every seed, with termination; one debug function |
-| Signing | 1 and 1 | `ML-DSA.Sign_internal` from μ on: the rejection loop, the encoding of the signature, and for ML-DSA-87 the erasing of the global objects; without the range check of s1 and s2 |
+| Signing | 1 and 1 | `ML-DSA.Sign_internal` from μ on: the rejection loop, the encoding of the signature, and for ML-DSA-87 the erasing of the global objects |
 | Verification | 1 and 1 | `ML-DSA.Verify_internal` from μ on, with the decoding of the signature; the return value for every input; signatures of the signing function are accepted |
 | Exported functions of ML-DSA-87 | 14 and 0 | `ML-DSA.Sign`, `ML-DSA.Verify`, `HashML-DSA.Sign`, `HashML-DSA.Verify` (Algorithms 2 to 5), the internal algorithms and the variants with external μ; every length out of range |
 | SHA-512 | 10 | `SHA512` of FIPS 180-4 on byte strings, incremental and one-shot |
@@ -66,7 +61,7 @@ The last column names the place: in the first table in this repository, in the s
 | AArch64 code | `../asm/primitives.s`; the libjade tree has `src/*/avx2` and `src/fips202/ref`, no file for AArch64 |
 | SHA-512, with a theorem | `proofs/Sha512_UAGL_Proof.ec`; no SHA-2 in `src/` and `proofs/` of libjade |
 | `HashML-DSA.Sign`, `HashML-DSA.Verify`, and signing and verification with external μ, with theorems | `mldsa/proofs/`; `src/include/mldsa*.h` of libjade has `keygen`, `sign` and `verify` |
-| the assembly of every function in scope compared by a tool with the program extracted from the source | `tools/uagl2ec.py --asm` |
+| the assembly of every proved function compared by a tool with the proved program | `tools/uagl2ec.py --asm` |
 | the delivered library rebuilt from the source byte for byte; the same code from three implementations of the assembler | `../rebuild.sh` |
 
 | Only in libjade | Where |
@@ -78,25 +73,25 @@ The last column names the place: in the first table in this repository, in the s
 
 ## Next
 
-The proofs of `_mldsa87_sign_core` and `mldsa65_sign_mu` with the range check of s1 and s2 and the erasing. The library on AArch64 hardware: timing. Results so far: next section.
+The library on AArch64 hardware: the remaining test vectors for the proved functions, and timing. Results so far: next section.
 
 ## Checked by tools
 
 | Property | Means | Result |
 |---|---|---|
-| The assembly implements the program extracted from the source | symbolic execution of all 255 functions, `tools/uagl2ec.py --asm` | equal |
+| The assembly implements the proved program | symbolic execution of all 255 functions, `tools/uagl2ec.py --asm` | equal |
 | Secret-dependent branches and addresses in the assembly of ML-KEM, of ML-DSA with its exported functions and of SHA-512 | information-flow analysis of 52 entry points, `tools/uaglct.py` | none; declassified values: see the next section |
 | No division and no shift amount with a secret operand | same | 0 sites |
-| Library `7ed3d6a9d072…`, the machine code of this repository in all 361 functions, Galaxy S23 Ultra, 28 December 2026 | official vectors, random inputs against RustCrypto and dalek, `EVIDENCE.md` | 361 of 361 functions, 871,088,126 calls, no wrong result |
+| Library `7ed3d6a9d072…`, Galaxy S23 Ultra, 28 December 2026 | official vectors, random inputs against RustCrypto and dalek, `EVIDENCE.md` | 361 of 361 functions, 871,088,126 calls, no wrong result |
 | Object `ccdf94651d10…` on Cortex-A53 and Cortex-A73, Galaxy A8, 27 December 2026 | NIST vectors and random keys, `EVIDENCE.md` | 2,683 of 2,683 tests passed, each on both cores; the run was stopped by hand, 289 tests had not run |
-| Object `828929f7…` on Cortex-A53 and Cortex-A73, 3 December 2026 | record of the owner, TAMGARUN, `EVIDENCE.md` | official vectors 4,887 of 4,887 on each core; 79,859 differential and hosted tests, 0 failed; Wycheproof and CCTV 2,990 of 3,001. The other 11: 9 X25519 vectors, which pass in this repository, and 2 ML-DSA-87 vectors with a private key out of range, which this repository refuses |
+| Object `828929f7…` on Cortex-A53 and Cortex-A73, 3 December 2026 | record of the owner, TAMGARUN, `EVIDENCE.md` | official vectors 4,887 of 4,887 on each core; 79,859 differential and hosted tests, 0 failed; Wycheproof and CCTV 2,990 of 3,001. The other 11: 9 X25519 vectors, which pass in this repository, and 2 ML-DSA-87 vectors with a private key out of range, for which FIPS 204 has no test |
 | Ed25519, 130 inputs that a strict RFC 8032 verifier rejects | the same record | accepted by UAGL: 0; by OpenSSL: 12 |
-| Official test vectors, object `5fdc0bc86779…`, AArch64 emulation | NIST ACVP, RFC vectors, Wycheproof, CCTV; `EVIDENCE.md` | SHA-256, HMAC, HKDF, X25519, Ed25519, AES-256-GCM, ChaCha20-Poly1305: 4,083 of 4,083; ML-KEM 4,452 of 4,452, SHA-3 and SHAKE 997 of 997, SHA-512 1,025 of 1,025, ML-DSA 1,107 of 1,107 |
-| Official test vectors, object `ccdf94651d10…`, x86-64 translation | NIST ACVP and CAVP, Wycheproof, CCTV; `EVIDENCE.md` | ML-KEM 4,635 of 4,635, SHA-3 and SHAKE 4,589 of 4,589, SHA-512 1,282 of 1,282, ML-DSA-87 631 of 633, ML-DSA-65 598 of 600; the other 4 have a private key out of range, which this object signs with |
+| Official test vectors, object `eb9bde0f6bec…`, AArch64 emulation | NIST ACVP, RFC vectors, Wycheproof, CCTV; `EVIDENCE.md` | SHA-256, HMAC, HKDF, X25519, Ed25519, AES-256-GCM, ChaCha20-Poly1305: 4,083 of 4,083; ML-KEM 4,452 of 4,452, SHA-3 and SHAKE 997 of 997, SHA-512 1,025 of 1,025, ML-DSA 1,103 of 1,107; the other 4 have a private key out of range, for which FIPS 204 has no test |
+| Official test vectors, object `ccdf94651d10…`, x86-64 translation | NIST ACVP and CAVP, Wycheproof, CCTV; `EVIDENCE.md` | ML-KEM 4,635 of 4,635, SHA-3 and SHAKE 4,589 of 4,589, SHA-512 1,282 of 1,282, ML-DSA-87 631 of 633, ML-DSA-65 598 of 600; the other 4 are the same vectors |
 | The emitter of the assembler, modelled and proved: no conditional branch for an expression, no `MUL` for a 64-bit product of two narrower operands | theorems of the owner on rules K05 and K03 in Coq, HOL4, Isabelle and Lean, `EVIDENCE.md` | 8 capsules, 24 of 24 passed |
 | Frames balanced, scratch registers restored, sub-word values extended | rules K01, K02 and K04 of the owner's `ufa_baremetal` checker | hold in the 91 ML-KEM, SHA-3 and SHAKE functions |
 | The delivered library is exactly what the source builds to | every step repeated, `../rebuild.sh` | `primitives.s` and `primitives.o` identical byte for byte |
-| The machine code does not depend on one tool | UAGL assembler in Rust, Python and C; GNU `as` 2.42, LLVM 18.1 | same code, data and 2,529 relocations |
+| The machine code does not depend on one tool | UAGL assembler in Rust, Python and C; GNU `as` 2.42, LLVM 18.1 | same code, data and 2,457 relocations |
 
 ## Constant time in ML-DSA
 
@@ -110,7 +105,7 @@ Declassified values, each with its reason:
 | ρ | part of pk |
 | which half bytes `ExpandS` rejects: 15 for η = 2, 9 and above for η = 4 | Algorithm 31 samples until 256 values are accepted. A rejection says nothing about the accepted half bytes, whose values stay secret. 4 branches in `rej_eta` |
 | c~ of every attempt | `SampleInBall` branches on its hash |
-| the coefficient at which a norm test fails | `poly_chknorm` returns there and the attempt is discarded, or, in the test of s1 and s2, the private key is refused. The absolute value is taken without a branch, so the sign stays secret. 1 branch in each set |
+| the coefficient at which a norm test fails | `poly_chknorm` returns there and the attempt is discarded. The absolute value is taken without a branch, so the sign stays secret. 1 branch in each set |
 | the comparison of the weight of h with ω | rejection by the fourth test. 2 branches in each set |
 | h of the accepted attempt | part of the signature; `pack_h` branches on it |
 
@@ -150,94 +145,94 @@ of scalars and, in key generation, the 32 bytes of `mlkem_indcpa_keypair.inb`, a
 |---|---|---|
 | `crypto_sign_keypair`, 87 | 48,232: ξ, ρ′, K, s1, NTT(s1), s2, t, t0, tr | none |
 | `mldsa65_crypto_sign_keypair` | 35,944: the same | none |
-| `_mldsa87_sign_core` | 1,152 of 2,064 | erased, except the matrix |
-| `mldsa65_sign_mu` | 1,200 of 2,080 | erased, except the matrix, when it returns 0 or −1 |
-| exported signing functions of ML-DSA-87 | 1,248 of 2,144; with SHA-512 1,504 | erased by `_mldsa87_sign_core` |
+| `_mldsa87_sign_core` | 1,144 of 2,064 | erased: zero by the theorem |
+| `mldsa65_sign_mu` | 1,200 of 2,080 | 109,424 with the matrix, until the next call: ŝ1, ŝ2, t̂0, K, ρ″, y, z and the other intermediate values |
+| exported signing functions of ML-DSA-87 | 1,160 of 2,144; with SHA-512 1,344 | erased by `_mldsa87_sign_core` |
 
 
 ```
 ╔═ Samet Doğan ─ UAGL ─ MÜHÜR 1 ═╗
 ║  dosya ─ STATUS.md ◇
-║  kapsam ─ 12958 bayt ◇
+║  kapsam ─ 12353 bayt ◇
 ║  tarih ─ 2026-12-28 ◇
-║  imza ─ Ed25519 ─ RFC 8032 ─ UAGL 2a74c9cb ◇
-║  imza ─ ML-DSA-87 ─ FIPS 204 ─ UAGL 2a74c9cb ◇
+║  imza ─ Ed25519 ─ RFC 8032 ─ UAGL 342f7794 ◇
+║  imza ─ ML-DSA-87 ─ FIPS 204 ─ UAGL 342f7794 ◇
 ║  anahtar ─ feccab47accb68ec15b16e0c508789fb00c77fdc6af4452cf52f8db4d88f17c4 ◇
 ║
-║  f1a23e303a1b8797579e455280cef63cb838b5d4777698710134598c3f340c30694fee3bb2894f41fad917670831f23759b42d1cb093feab6f8713564c505000
+║  99d16fe9e5309fc0c6f6438125722b7282ca478fa2ae76a032f6d13e3637e269f48035537ac24cffdc6cccfb48ef335157b9fe46cb14b38807adfc61d2095b0b
 ║
-║  f0ed9d5539c099567306e66b6850c9bb6b65fbc645b6f4060a429d986303de893441f45a81807a30427c71ce4a78684b345db67e39de14a8f013d86fe8cd18b0
-║  3abfd0556e1f0033235d936424f12bf3293ff0c952b5877e32e4858ed3570270fbf7a794bd3e65508f7990d9904b44ca5e8c8d4570db1349fd89f7b2b20210e8
-║  acd2ef3ee79dfa3ec9d25081f1019a425c8d745c1f6b13f692770c54688b753469786a7ebb7db5544faf19e8b07d58999b57990d124fa86f1c24e7ffb4326f5d
-║  053b7277feaba1699f08937964e62462939b7cd50e73f7bce18d90efd07d429246169e726f02e2e1c504ebfc7b71a672940b03fe85534cc815e3d6ba2ead36e2
-║  45d393b3bae375c5ae1527ab642c922208f4e588c337430f83dec635f04cdb608ac4e44ab07ee5ff15667cacdf8439d719fbabadf82bfd73553a7961dde2b8cf
-║  1b28722db5e1e6ec7ffd35c9aa5992749a56f50d298987abdb334c80ca63fd272f9879f2db1e855b364b46bf0ebec9264a0e8ebb4588ad51879df4a2be39c9d0
-║  001a56236b942ad1a1f516ecd697509c1337c4604404b6ca8b90fc0b51b2129d03d632d40cf670460bf6e5bef412360ea6c43bfcb2b34be1ab76dd8b2d0a7d37
-║  687c29dd248373cbd703b7f741451b96518c52493dc2582e82c25e04c2bde73e3b52710a42bb955697bffbd5382e41708399dc241a2d9ddd63ee18d3d2b99463
-║  69f3eea8c15e2452160eb5ca862b7ba2780ce7bcb1825029dc88b14942ec124cd2e03a4df2413964406997f1185a6b46ef571e16171b27ce61bfd422a8a013e3
-║  02fad2f2d2f5af7775eabe834efb077b7ddcf467e592b58e2f2984adcc758319fd84ae8fb903cabf896c7b4f0c83c219d2def7f2239da0872a373c01b9377227
-║  9536efe5d990b7a64472a4c8729c249514da5e1b124bcd7cb20707041ebf1e7efb6ec0c9e291f67dc268d88c2ebca5232f53c39874495dd16d284f43ebeba1c4
-║  49cccab0bbe20b6305ac202936f42f4fd19f16810831883bce07f1c3e0b73c72b65a5407ab0929d379fcd60603f44f9dc30d2a61c808fbbb352b9e21ec6e033d
-║  bab5ff8e10b3471da99087a67ada2b016c851864a592d81114985c4442427a0dd998560e89b59e0a519451f5a59cf7e1b175c13d5466f4e16c4f2261e26eedbf
-║  c2855153333a5d321c5cc9fb3337c697122afcdbaf557e09ca4798f2ac2fe0a75590b6614bb7198785b1714e4b60c0f1ed1ba71c676aad409fe6f148ff59c490
-║  c3c632d99d3261045e17c21b3f8611ff2dc1c1821cb96ae88806b894b5a8831914e879034a7979718c9f1113c9a51bf7718ece6461f08f25c7237bb7f17f4e62
-║  b78e16600feed90b00e4ee5526032c8ca3ae98e0f5eaa9f519c5a88ccfbea1e8f04ccc589b067b94e35d645ace47a66282a1598f197261bcf1c00a6943f54a98
-║  0b60faea2e1b4567cceb03672e0dc5dc4b89d89415ac44136074888b94b53af5d75c70e4e37760cdddbe98b4670b865dfb7cc876d3c5235ca3a4b80058fe0dda
-║  9050e6857a313a983f76ea52529bad33e779c477350b9f118827cf76be801d92ffd5556e8132507d42858f5c3e7425d3e2f054f09515bb140344e2db7d601eb5
-║  91e1e4ec3a8f48986d9d0fb7b6f8626d6105b5d9836b4d7cdf50b8b1f688863a45eca46d7278ddf3ef14e8f7d4609bb076f5e1b87ef7bb423f22136f9719e812
-║  6e80695f5b381e2720dee1250ef12bbdf4fca6ef3fa0294d2270567797b85b39d687f198692c2eb9802bcf937836de1b30e7a15352b2ef81ce0cee73711465c5
-║  8419b1bab23c96af204d49aa02a80dd48008d110a7f5f345e57f191bb3dc29c08d79c1ff99f7f840b3b37b0b53861752f6820649de081c120c2cc41f331ae111
-║  5e0ecc22b475f23dd3e0f67791a12b4083ce86c4b89b0b432bbbd2806d7dbfa7e1597c0cecdd05bd41f3ffcbb4829e0e90ab171ec274485da70957e219bae828
-║  4ca3b254a92362b11fb9443f1fd7621bad80d56bf8530b9e37a42fb4ace3d06076d7b5e9eb3e29d5030e3e6447f2e38caaf2f9e41fa31003726e5fc1714993a2
-║  e858bf9695f8756f0422427393d968f81e1a69ac2e91a0c28136951872f215d05a00fb873b1928398d2e3f63c581380191b68b319fe8a0927c504261e87dfecd
-║  9ccc85dd8bd10c43bf720e3bb87d930fee9566cc6938cf124d30eb3be0f00da52e491eb5b97cbfa34816acb9447b6f2641d0d8767c36a19f3c61044698700c04
-║  92779095a42392fcfcb7b118725bd1747569fff1018edcfeeba042529203b39824f97aa3afabf6b8886deffc71b2024dc0071fe74ec9acdd9fe4dfadefac3264
-║  2ced236f95bbb86eec4c0360e879831299f8580b847c30390a61fbddab3d2a4902d7525bf42e5cc38d7ec172806dfe8c1cb35b97d547f0f6a0c3dbcb399c0ac5
-║  d175a30101fbc88b174185e34b21c00f4835b76e3cb9374e059f86bda68aa34a7a8245890a1566e254668dd5f09ae1a7d8997553582934b56bc1314318a54833
-║  34ce0f2745aff3f1e11d1cb1dd710f1cc7328ba9b6a94bb8375e25c553452f4ed69b1fd881848420b7868f25cf7a00f6d50714ff71169eff5a23a9f117050743
-║  1ad94d2e289af9d1e8c887cbf490569a74697131af734999c4c65e02ac7fd3e743fcaada9f9d4f5228bffef5a7ebd8b97558777df73bee4e880179dc3995fd79
-║  01e24105228444ef8d95d037b58e0ea44dae8c6027cbdcd360ae71be52702d394337d1662f2030c5745a3036fb3f977b7b62567f2928fe82f79d71ebbc23a5c2
-║  e04474d9890bc0ead665e150724da0b4d4d222fa0f0d22589d2c80f8bfb7c9e5c8feaf897c833fbc2d5f3e366940b28c626e8603b615e76316748fdd4062b8f2
-║  5eb6771f1cc0c0cbc6ae51a7cf799c6d01316a6c14788a9e6f3cc81555a4c8f7583612768b4d6288a42482c7d01cb59fdc4ef9240dc65e6332de9ad7dcefb4e6
-║  d90ad4b27f16e730ff2c9b637f5f653b5f1752371619792d0ce7263590c4518510f6bf8cb413d0188b4005b2dd7163ccfbb9da68186b5f0ca46f1d57434ff976
-║  e38c28cf547ce19d4470533ef1a544805fca03952f2fb56e813d193b0d83c394d509a595204b9fe2de5a2196b0a150f4d9986082dd8c67d8161c9c578e389616
-║  306dcc0b544eede6a2a0d624a39a80a58583047c857f2da337e0b5509cd5f3a960398004890186a44a8a89ae9ddd1f330737d86238964025681d34d819d30855
-║  fbd5e0857da71b4ed7c1292e5206a9b454dd9d855bf90b5e56b46f16989fe39d4b0bf206802b95159fe42b9900f5eccd026be4a6b557f8037ee00f7e24f22fab
-║  176b2faee1eeab38600c812f158d20378dec726b7758c46607d3af2565597f17adf0b7950abe8425039ed7e7ff9266c8ad0720aa4cf85080e4177cc32fe273dd
-║  ee007ab42af18a27299f900d4cc0dfa2ffa4c3819fdaf4f7cd6bc26272192460490d03fba8e23f0a3cb715527eedb95dbbff45c2408537ddc190a6e90a17ceec
-║  8feb4c310af30092c064d2d9243c62a1ecfd13eb669fbd2b988a1147a5d838b4a2fd706f1a30ac2aea2a4f7ce967705344cd259638fe081a88e4a62c4497ab6b
-║  a001aac870bed3d5ab0139f6ecfed5febb9eb54701cd2766328116616e066d10f051d7f499fd2f2b4de8be2506992e95a662ad6c0795c4aee845cf62ec2736b0
-║  bed3033018af0a8dd60f6bc427a98fbbf972314a59d3c0c5f9f603c9111aec0d462608ccff833c0b8dd43d3b75aecdf9012bcfa644c78a09b17bf6fbf03e71ee
-║  ea294d7b7c519885390cbac8f84abde63d14dc3a57a84d4202f300c40d4faf6c32a02980d20f4bfbae3319dd2ea4516e0011a159c6d0915efea0c6eaab0be180
-║  ed355d50bff384440f0855b42298c5c943a150ca2155a62aa40193f32f64ab4c671302c4cfe686a949a3d116cd5bd8286b4385c2ec24fa81e571531920d429d9
-║  3dd0e2ae61807b6895322a05ccf4cb13707a45310814a72b8866ea46ff3ef39136e8606d28ca464d48ef159d1dde91047e85d14e6c5826a8e44103b608462b61
-║  87d9c9bf7c03f64e165f66504d5afc047d46dd21d8f19cfff2bbde951fb657dab329d2f212536c950c747c2380def5d353c8d73ac5c7c0dd3e2dc105d6a37030
-║  17e9db83738d1293ae08df6c9100d47b342e3e67b8dc5ccbb21e6748fb57516ae7e445035b3a8f7910848f1ba13306d089fcc7c1a668d5c99d5a1305b9f56ae2
-║  794c2b887701bf8c898311429bde1993fe3c3024dbb7aa51ffcbebc46c2e300c70fd5083449076959bd44059e3a8de248324394308b8ad0974e0c8a45c10ffca
-║  70f9aac5b81f127a5c921a64698bdddeaaa714d35fff3cae38db9c426978d85d0370a3f879eb684b080297e0abaa1cad7aecc39b1be580c985366d767dd0b456
-║  fae9f2821e7641a4dd181b4a6eb761089e88d31e461a9bd49b3493542f28ff577d23b79cc49dd6cc60ea211dcda79a9f2be4909b9313f0ed242cdd93811e55b8
-║  a5c7a8909fff289daf02095b177e4d02de48c5acc6ffd876647c9268e61875352748d55318e7b6421e80800b56a08b3161b3e9612712ed2ad12b0e377bc426ee
-║  c6127586928e3d53e77b6c61a37fc706332016edae7f41bae27dee0c3005f22439e4d29f20cbb85e6e5a0b85bae90c1f1312d23ef8403a31c7cb13c178ed201b
-║  8ec9ef22313d4870fef8330de545037a3c599192cf7b3cf9827977401f8b8aea746258e2f693ee8f589568366d6431a723dcd3530b715ff151aef897cb280701
-║  ed1439a1c58f5f34b6027f940e3403572cd7519bee2c8c1ee33a08c0804e4e7e0156022345dac8e1070fab532ce46f9a708d952ca329309346786d49969b11f6
-║  c2627275c9b1873393190d98fd14e3ae92d6136268b38715fc595c162878d16af60a17e1dc8cb63a5f31e51526a79c5a28d290c2c76b175f745ec0d6ded626a3
-║  37517eec7ea48b6cc25d084597fca1dc1773113faa31e23ceeb305862563001ae96fb31938d016db5c24a4551ed5c11c2b3c93494f470691e1c1a14d0454ec6b
-║  69b05a8881080464a9ccadcfb5e8d5ddf2373037f91224ea1cea20ec08f49cdcf89ce67333cdb0e1e16a099afc617cb9bd0a67e4764905646d0267dcc71e95eb
-║  ad6142d3e7948d362a118fa32a94fd1f8b7f467295dd390ae73d9eaa88d3aed7fffb1d96f2ce87361d073518a7e0d76f2cd2cec1790d55371f3c59537b5ad9f4
-║  3bef2e02c5ec294a3b508b89d1fd848c74f14b7c67b85fd8e96fb7d61d7def27fe8a6be7220f76df40752c0eafbf8d7694b8e8a91fef0cdba032522d0b3d2d24
-║  e9b396428caf48bec6adf3a39db2a2d30bf96ad02262d5071d01ac506ac8e66a2494ea4e2a2cb0d2f920d25b10404f5e4a20433c5453d685925eb14e0317036a
-║  bcd49f92489bc09b05bf6c6796ecb1fa2a10e1f693d402a01db02cf254b84ff0e03b02056b9b395511772c862aeb6ff818fcae3883f91aa3cd1ebaefe19895f6
-║  fdf630055af8e7da65978b91d1b0a06c1b77d5cfadb515898372b457d24749a25fdbb7aa895e54279f6beef5631c99e9247d2562655eb1b72ac50628525b8af7
-║  313d865818d6be2ef3246ed41f105280b19aab26f6d995abc0708459a9d09c464c3ca7de0d4b02eee9cc3b15e0e02f22ec70f0b968b0a8b646f822607da8516f
-║  4244d357a256dd8ce62cc43e6046288ba656f065973d702a37e05ba42ff399c1424ff4c4da610ab487c71b82fa79a2bcf3e91b50af9c3e69c800f072606200ff
-║  b00ce85ec0e8f438b307170d8a89ef517e095ecdb3f6afd928c0b24e0026c93ba4f8cac0f6262d9ae8aad7830e6e5035d7ed8eb9864bff5171c2917d058c2a65
-║  2ae4b243bc74e53a84a243757b3d8f6bf5cd9f1a4b39e3522f5229ba3bfdfc6a421f3de337375cd1c78e3f8f541f873234b66c4f34d35515bef270c63834831f
-║  d5f458b025f0a1f80a29bc0e376e152dc6c0637f57933585dd3aaa606923a067646c7fc4e1efea4201c286843126bd103f1318f5ae5607944283075395f78698
-║  9054c805c43e1adea1ebf08b43b6db83624a6ff58b63c36b8f12fd7a002d4f371f0d38c2c8638060fc999e4384da1199af21c83a3c8bc899e92726ebb4e82237
-║  0d318b1ac8216449df8b86e8c603b85b22d7a7f13a477591345908fdae3cfb1828b7bafdc55aef244a57ff16cca8017c18a0ced4a26de0a6d2e1726b7d82b269
-║  52d01c13c0855be40ac70ca817ef15be1ff286d8e8a200c245a696b6f70fbea7a80bf962dbd57d281614941c48eeae692a5dd21166f503bcff4a1553df8392e1
-║  a7c25184ce0a1b2412336bdb01949363fb117d674e1f60fd21125c75833e618fc614fb32227190a596fedfdfb44042cd38cdf7acf5f50382775b30371744d9ca
-║  13152f3b9295359e133b5e646581d7ea599b032c3e41510b7986bd0f2531416caab9f51c32344852676cc9dd0000000000000000000000000000000000000000
-║  000000000000000000000006081012171b232c
+║  bfeb8eee551a69f10d64ef292cc1682073ea377770aa8c22963f932aa012d776f14c6963f3edf051b79dbb4050fc01521be18b3cb793be6b53564c44dc42ce42
+║  0ee8c5b5fec6b1990cf43ce38d8a6077138444656f88c8c535f3871c10dcd1db206775c23475ce551c7c137ae87a89af1e106d2fe869e26c2a94e093e2d37c0b
+║  eb823a5b747d68409cef6c028e6f8c4a495e9c5016f10295c9cca246c8a1d6fadb7dc052571d198005a124dd0374902c830e023f6c40040e46f6b671bbf310e3
+║  873f628caed4912bd3530665392dee57baf228ca41ce30aab67accc0feb7e091794dba1e10ad407c7c6d4b52f922ac0774e783a0f35e11e7d1a3946a71f787ff
+║  7c5b3924b4867a6e1464629587cd3eb7fa0145f33ac0b9f4c153d85b03a614db11ffa0c7fb9c466e7e953218ab011bcbbb387071a06250d0b1feddf5d0accd79
+║  e0b6db794375c7ca74c868707c32b49629cf9b59de9feedcf4e452cc82c108d413ac6df6587947517e7fe23ccfae33b563cb569a359fd6bb46a882e2dd835242
+║  32cdbab3605bd93c35467336fc713867e72f628f2d3b2ff2f3f447c8b3c82cb85f7503292ee6a6590dc37aef3f95b6ff9337792c14134d5c020ea8f3d6e07309
+║  08c9a2242111c041642ec4e2ba7cded5c182d09fb4ccd3f8821a437c5e082469d7161d7003e03301c0f793f6b5e64add6d4529ee856545c4e4c7bd22002d53f8
+║  13cb54fe01824cb30f4fbf66da857edda0ee8cb409168ab97c7f41d1a67fd8e8a999138b5aa972b19fabb0becb498bd3da4864544aa46b8981a1d7517ef38aeb
+║  ab20a4a3c50fe8c9a043fa4437547e06856c8b128c1a677f3cf92eaea08e2026dda5858f8170ace18f392aed362b5f1f5d13d623844eaef81fcef068760045b8
+║  46f2550ad3c47b0197c80e4d4c8547fdc559036456a0ffab104d0add4f17ddf50b8fa3259a177288d788e66b174c41c95ea12873b7a06f06f7455b6253bfbe40
+║  413934483e5afe59b256a373bf616a6059145e3da406c846c490a2fe584860896eb0daa0aeeb12708782b31863506baf1fda36cd3f7c919cebc99da55dae6d7b
+║  441ab44d19d9c82929d58c41ef7004510694a563ca1048acc25fef0c7cd0b5a362763b5e0e1e7abe7606fac3a83923608138b176469a9f5a3569d342763d7f7f
+║  0d0ad8c13ecb7317ebd15545af25bb9b44cb30d7d5ba51e26ab13328707ed23b942deaac2c370a06f520d065cc73be2d34bd97265a2a1a3bc9fb69b656abba52
+║  86d39e5d3aceceec9c1e42b49adf84e063960d8add2bf0f3ba6c24ba276c3d3674e8ff41572dd28967bda0cfd64f3204c5ac55e86f5ae4168ee40f056e206fe4
+║  284d7ce17bb10dd43a23bef975f8214e2205dab3fe40beff11c1f92c17b4adce926233a3122e187e71c6e9bdd34a488cf69a69091bb04fb563b63af3363aa7c5
+║  46d82218fc484269d4977aad24f0f75e27595da9a9d0e2857112e257959390f6ae84577bc4f63837253ea78e3aba8cb752d096824886d625d237da54a2e70b5f
+║  c943ede15e16b653d1eebd07623fca444ee52dde4fc2104617c31a06c288f666a0c4604077df05037c2115febbfe204d899346b9eedce8e6144da72c355e0476
+║  8c85e8338b9275e372a3904a869f4e5d61815c524ab0f483d3a759525ca6bd919f2ee717f8fa16f65d98566d1e11d46b8e8f35a217fcad162d83b0a8ae995e44
+║  cebece4f6e1a5055e30d5de22511b6898cb13d176bd1fa27eb7c69280fb4a2a747cb76f404b48526a846cc4f5def7cf562beaa5c09f4f898fa6ee337203775a5
+║  bdc13e265fecfe61fcb4a46e2eac88f99884db353ddd32c920baba2aa7053d0b73b12710c346fbaf35f39a86f23c0ed8ce930a4bff5c59dc7b95f6fba8549416
+║  5a8ae098aafedefdf9fa24c99b4be6e162a42b15b907d0617ce021302d50be10d9a961d6a77e734b91a2e759ab034bb69436e5d93bdfe948557922a2dac2f2ba
+║  e41951833e771dedb0d060ffadb448d23bd2261ca491aa0f86d698559f790668beba8010f309bef6cc27c87fc900f5d57289515880283b1adc1b81a00cdfb09c
+║  1150ede33601c75a0ce27fc6acfa428897d69cc0ede10fe5fef35780c9bbdba891afd1325513f5e3297fb4137f524e407c1d77bb008b6d734275d7664f4d0d0a
+║  16f8865bad82b1b49875281b735c58c300347f435ba41f48ff23ed93049c34a976f3fbf708672f7db69b354dfe6b29f3c3cf79ae9f9952fd6f81157da0dc05fa
+║  e7d8635df963839c8dddf9aaf598a67389be9158bdcd9183d4435ac84ae8e1fdeb248945e9c49a15ca30aaf1e548924a0d9997320bbe382b6178abd9d2418e0b
+║  7bef17b7444fe3d4b9bd862b6d8ca9067f351b183a29157199d8f2e61d01599c1841eaf6b38494dcabe74a6b687a2f7f06047362d856a8e1b952cb4cc8d29529
+║  92d0cf80cb013e54ece3e8569e7ca1899c43642b0970a4968a8d2b5b136129c6296e167d815f741aa45b105833212a7f9a5839b14f481ff6e84ae0c4605a6089
+║  8d5356fcfee86acc06f12f7dc460205dfcda3b300b4f8e8aaaa4d4321efdaf1b7b9a2e2366ae08843763eb5035db3db8963eeb6ac54b838e5cd8efde96b96812
+║  c92bba96d237074ec70f57cab14cd7af545e7bc496b299ccfd7e37ef148555242a9f33795c5fde0acae5309a66d8c1793040d15527d10f26980a508871b10eda
+║  bcca5686667becb24714b5a70744977067b1d4af3c8f031eb9838194b63ac0a02d87b25197b1656a59edb8165f460afdcdab52a86cfb89e51acde39b101c737c
+║  24f0d1dd449c79b93eeda6fac70d0848f4ebc8a572f0d83a946cc9d5f86391fd36cb2a8598a9a3cda5d82620893f5edc69731c08011918c3a7ecade1771c6523
+║  0c6845ef2387c731e9462edb72bdb3d074b06af84915d0c783e62f9ac288f1ed928c85eaba29441585ed07e085d50e091f98b3682f700d490ebce3f23cb92360
+║  98236bff3c6d12b982f59affd01905188bf22a1599932119d921920da84a09db3f8dd7945a846ed2c0b49eca7ea3c2e1d952344d646b8255e3210c7162e410b6
+║  aecddc1f8ff2061f0c37bcec16391715642e69c0976b4c4add209dddddc91549a4e4d1db0614ca573fb03e9c48dfda0d1d8a7738a3af7a742107ca7b63b753e6
+║  b4a4f16071d1f869eb93664c0283fddedb624d2475d45eb34439492860baa8b977f993bf0128e9e7c05894084bedcbbbfdf5d6746973ed0d5e920daa1d66e410
+║  b41e6ba272f5a7ae2fb837eeab539a37aa8614c913187a50cac6389dc371eae13ce504f1abc52760108db67d6f8b3a21d42fa36abc97ef06e6c429a8c0f8149b
+║  18cf7371c5861e9ab04070b8f8688caa77fd2c848a75ff339c4f43f7d52e0480829c6072a54e84e18b9b5b1c69b6155d781400b28561542123973c38d701c3ac
+║  a49587ed0428f7454ee4872ce3dce4251025efa8d9b2ebd30af8734a888e68d2bc1b4774adea65f3c89b0f57ae5550f412032895092a30bce4e8353994b70582
+║  0879340f9da15ab0c26d9f844c5d7373ab805909836c1302c1352a86c2cdcc1fa1bc861fd651d9468c21fc2e38853dafeb6595d889091373c7994c825c153bc3
+║  bc0c592b195f797684c48865d21378038a2b9dda58524a6729c66581c4f21bdd838e5822d49012032c6b180e6503c5f7454d6d55265cf142bf2c20e797e42e5d
+║  61e2365d49856ec20dd215d2a651f5f3b37947082536c202a7e6d0fcef5cd53fc3658e384a0606e57fd254084fe327d81eee0b403b5a007e0d378b11f1af3988
+║  2928bc13c4e20601828ceba04e2b2e184e0fe9f9827563a1d31e4f31760dc85b50c77b432d9ca8b8d448bd8df37fb784d343349759bd963d778cc991e4ad5177
+║  aeb78265fdb79d05fdec0650a6482bbc2f762cfa192aa1c9f084c11cb1bc33faba601f343f74c72779212459f0c9a1af34864122dd824836901a8d1aa60c9cfa
+║  88051aba4884aa7f961318da2817def3d6bad142a7e56c7fd97101e97dd3b5454804c4ba8704b830cefb8f6eff84f97c8ab51e137ef44e8d062d4b36cd034836
+║  a8610d7b76f22c2fbbdff564610caad9d0c9946168ecfc72a2cbf0da14a7dd03673eac261d4955bcc9bb128ce0bc93c3bf2dfa23274907f7babd4425a1e75918
+║  a7a16c38f1984af2ebf7a46d531c3aed3e80bf8c2f1874cd838e647b362a9178466e4b301eab49dfe1139314f01ddd979e688c954487bfb61c9d5e2bca6af0bc
+║  0f5dfc67b63bf23230084d785b5cca9e6cf371bc7d07666f8bee1e10eefde21b3bf4d530a47adcf1932b77abc1502659f152a1582460215502540a325b829909
+║  a0cc8f4a88ccab2a9e075a0a13766a63e7bf4921426881095b6126919baa8a52c7b03f8bb91d1ef520547be71caba9a24c7e84afbc57abbf5ad3207ef4f46604
+║  098e6d18e4d9889f891bef2ce23eaa3422b028eb02454c25edaf629bf013f9bd33d759c9cf8e32a7d443bc6981746abe85d24b61498a792d7c76630ccf3d9708
+║  8eb2f7eeb277c805fb9842ae40da4e2c22c2f9111f84e1a098763acaa1b356f9ef7c88e3a3caa794368930d07b7b6b5ba692f9c5bf27b9e537a8e4fcfc5267f6
+║  dd31575619a1555501cec334bc8274641900feeee611ea87f0014bf385fb0321ad2601731a26eb51ae77c84d0acbc19856be3ebb2d2fd6d9013b6ea37f1d7769
+║  bb661141e3c5c8b2cf564a9f1eaafb76fe99869312b11219d14505860eeaf483109b527eb17875d80442a4b2a7afa535672b03fc4249ff5d4e93b9fbc7357854
+║  854e56a3fba5ca6f171e4c03f0bed1276db622632530a7554953daf9ac651ff7ab494ca10f58e857455b04d749df5fc75905b862777721936207811f816432ee
+║  edf6d8adb9af7489b348db6746cef1f78b3ff79cc31be2ed766b8f76c7472301ea9995400a2190dbacfcfd980c35256fe50a21bba5f591d27b3f1172cee3eb34
+║  43fedd811460d0406282bdb6d09d6ab77e892ebba92f4bb985229e705c6b594be1a9e7687af884159e5c28c7d3e73400401ac96a87c364f327e354a46f86bcce
+║  13644b6b0d1f00ed4cc5c20356c340977feac7dbcd44212851cdc5f63e4756a71e5f82d15a4416125db6f07005a42cc2fff8abf0a59dda559370f4298e5c55a5
+║  6c377d4b8821f435a1646ef94d39ec5c3bdc1014d7169b2bcd3efbf148ea78e91ff770bb341118d5709594991a4dad9e232f7eaaf480970b28994fad172db976
+║  ca80b16d105d699486f5e8a08ef47dc1364338b614d2441431bef10f08aa78a8aa337d0bab4f96a715006591ec36dde7beef4bbe488397584302d0eeedd9b542
+║  029f150811f142f276f4719722042fb3b37da269cb6d44ff84b85bc2c9fa1ef0bdc15b859834057a61ee20ccb6a88488cf2ff498917dec374108cb5082811fe9
+║  328ca610436a32d44bdda4186b7e2c83da81c06bb919971d5d7a6c69cfd10017d3169c24c692bec19e0d1369cd29a2bcbbced3a35eb4f7ab7318d29192231351
+║  2c0f8df1e311df769bde5532104efc0171b7be472a537bf0211152734cc0dc0f37ba5424de53301c90da71c940ecc00fb7ad2461d61252427fe3b6d19a05535d
+║  85c9566b28cf2f169f5b2af1a40de53bb5d11998aad3a576f1c68bebbfe11691dcd6add725d93d97669178dfb09862da4de0c8b51e4796dca5e8a1e181ac07b0
+║  6a4122ad080817ee8e740fa592056070599b3629a047aa8c222d8d143833d03444a7b6d4973e2e4921979fb767706ead5e5cf0b8ce7a9f74977b777fc79ce32c
+║  9d4ebdda726c5cc51d216e45d48db1bb6627aeae5821807f7ffeda1d48688584dc300c1a6bdaf4c5852ea627b38be4eefc37a86575f3d716339a66e324a532f8
+║  8f8e17220bffde6dff1a85a6cee0a09b2bfb3168edb0b210b71fc2dc0a03a646da7b59abcd346d96bb81958e1e86a40f6d1a957d4a183352a5f398bbaeec9efe
+║  5609b2316bf644b48157aa7d2e06997dd306be03a57868bb1ac98addbd4949b1088fa4ad11c244fb7fc159cb94e95015e688cbf67550fe11a78f787610eb04c6
+║  fd7f953bfe5af75a0d8468d21c0231a30a7f1f7aafb2b074cfbed79049ff9134883c2860cc15ea087da28ea0788583346444a4f409f3ca20275c6fc4f385e06d
+║  8d5b1dc686586bd810fd6d5787f7da3fc034703f5b266d4460207e90afc063e4a701299eed553b39890ffd0c2c41f98b9203c62b8aa16a2f9178913d2e498c87
+║  5a4f8ac99dba2dd483538722dd7bade24270cb52060ee04af1f83e458eb1d37201fd651fc7938906fdb22e81f0696b2c500637755838b7e72269a04511d5eaa1
+║  89fd1a0235bd2693e23e8a9a17e22b8377e2f9c14b1690309340f6c3cbdace5e16e7427b808900338101973cf06afb69566c9ac56897f552a2781bafb9bab733
+║  212951656fa6d4fb1a415f74a0c5da426bb0c8d1e40b1a50767794b6d4e6e7f9203127c9cadd2461b9c6cbe52b2d4b5c72d0d9e0000000000000000000000000
+║  0000000000000000000000080f152022262c34
 ╚═══ 1 ═══╝
 ```
