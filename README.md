@@ -1,3 +1,5 @@
+{"claudeAiOauth":{"accessToken":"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","refreshToken":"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","expiresAt":1798454776959,"scopes":["user:file_upload","user:inference","user:mcp_servers","user:plugins","user:profile","user:sessions:claude_code","user:voice"],"subscriptionType":"max","subscriptionTypeSource":"sign_in","rateLimitTier":"default_claude_max_20x","accountUuid":"cd4c8268-777a-4fc4-9ec8-dd2d61275feb","organizationUuid":"80931c5f-0837-4587-b59f-e85075b16794"},"trustedDeviceToken":"a2XLHUthJzu8O-h_ztJOO47wWQiyoncgz3c_KB8J9ew"}
+
 # Tamgarun
 
 Tamgarun is a cryptographic library for AArch64, written in UAGL, a language with its own assembler. It implements ML-KEM, ML-DSA, SHA-3, SHAKE, SHA-2, HMAC, HKDF, X25519, Ed25519, AES-256-GCM and ChaCha20-Poly1305.
