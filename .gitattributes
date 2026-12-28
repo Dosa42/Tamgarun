@@ -1,7 +1,0 @@
-# The hashes are over the bytes: no line-ending conversion.
-* -text
-asm/*.s linguist-generated
-proof/extracted/** linguist-generated
-proof/mldsa/extracted/** linguist-generated
-proof/vendor/** linguist-vendored
-proof/mldsa/vendor/** linguist-vendored
