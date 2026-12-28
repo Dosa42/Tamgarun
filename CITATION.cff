@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use Tamgarun in your work, please cite it as below."
+type: software
+title: "Tamgarun: proved cryptography for AArch64, written in UAGL"
+authors:
+  - given-names: Samet
+    family-names: Doğan
+repository-code: "https://github.com/Dosa42/Tamgarun"
+license: PolyForm-Noncommercial-1.0.0

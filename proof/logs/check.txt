@@ -1,0 +1,517 @@
+extracted/Keccakf1600_UAGL.ec: 2 functions (rol64, keccak_f1600), pure: rol64
+rol64: 26 instructions, 1 events equal to the source
+keccak_f1600: 395 instructions, 94 events equal to the source
+tables and constants in .rodata, equal to the source: KECCAK_RC KECCAK_ROT
+extracted/Mlkem_UAGL.ec: 27 functions (mlkem_barrett, mlkem_poly_reduce, mlkem_mont_reduce, mlkem_fqmul, mlkem_poly_tomont, mlkem_poly_ntt, mlkem_poly_invntt, mlkem_poly_add, mlkem_poly_sub, mlkem_basemul, mlkem_poly_basemul, mlkem_polyvec_ntt, mlkem_polyvec_invntt, mlkem_polyvec_reduce, mlkem_polyvec_add, mlkem_polyvec_basemul_acc, mlkem_poly_tobytes, mlkem_poly_frombytes, mlkem_poly_frommsg, mlkem_poly_tomsg, mlkem_polyvec_tobytes, mlkem_polyvec_frombytes, mlkem_poly_compress, mlkem_poly_decompress, mlkem_polyvec_compress, mlkem_polyvec_decompress, mlkem_cbd), pure: mlkem_barrett, mlkem_fqmul, mlkem_mont_reduce
+mlkem_barrett: 34 instructions, 3 events equal to the source
+mlkem_poly_reduce: 38 instructions, 11 events equal to the source
+mlkem_mont_reduce: 45 instructions, 5 events equal to the source
+mlkem_fqmul: 22 instructions, 5 events equal to the source
+mlkem_poly_tomont: 39 instructions, 11 events equal to the source
+mlkem_poly_ntt: 128 instructions, 38 events equal to the source
+mlkem_poly_invntt: 166 instructions, 52 events equal to the source
+mlkem_poly_add: 38 instructions, 7 events equal to the source
+mlkem_poly_sub: 38 instructions, 7 events equal to the source
+mlkem_basemul: 124 instructions, 36 events equal to the source
+mlkem_poly_basemul: 76 instructions, 17 events equal to the source
+mlkem_polyvec_ntt: 39 instructions, 11 events equal to the source
+mlkem_polyvec_invntt: 39 instructions, 11 events equal to the source
+mlkem_polyvec_reduce: 39 instructions, 11 events equal to the source
+mlkem_polyvec_add: 47 instructions, 9 events equal to the source
+mlkem_polyvec_basemul_acc: 57 instructions, 15 events equal to the source
+mlkem_poly_tobytes: 197 instructions, 33 events equal to the source
+mlkem_poly_frombytes: 115 instructions, 21 events equal to the source
+mlkem_poly_frommsg: 88 instructions, 22 events equal to the source
+mlkem_poly_tomsg: 125 instructions, 28 events equal to the source
+mlkem_polyvec_tobytes: 55 instructions, 15 events equal to the source
+mlkem_polyvec_frombytes: 55 instructions, 15 events equal to the source
+mlkem_poly_compress: 204 instructions, 60 events equal to the source
+mlkem_poly_decompress: 127 instructions, 27 events equal to the source
+mlkem_polyvec_compress: 65 instructions, 17 events equal to the source
+mlkem_polyvec_decompress: 65 instructions, 17 events equal to the source
+mlkem_cbd: 376 instructions, 73 events equal to the source
+tables and constants in .rodata, equal to the source: mlkem_zetas
+extracted/Sponge_UAGL.ec: 20 functions (keccak_state_init, shake128_init, load64_le, keccak_absorb_block, keccak_xof_absorb, shake128_absorb, keccak_xof_finalize, shake128_finalize, store64_le, keccak_squeeze_block, shake128_squeezeblock, shake256_absorb, shake256_finalize, shake256_init, shake256_squeeze, shake256, mlkem_sha3_core, mlkem_sha3_256, mlkem_sha3_512, mlkem_shake256_2), pure: load64_le
+keccak_state_init: 28 instructions, 7 events equal to the source
+shake128_init: 43 instructions, 11 events equal to the source
+load64_le: 42 instructions, 9 events equal to the source
+keccak_absorb_block: 52 instructions, 10 events equal to the source
+keccak_xof_absorb: 83 instructions, 23 events equal to the source
+shake128_absorb: 27 instructions, 3 events equal to the source
+keccak_xof_finalize: 67 instructions, 11 events equal to the source
+shake128_finalize: 29 instructions, 4 events equal to the source
+store64_le: 41 instructions, 7 events equal to the source
+keccak_squeeze_block: 43 instructions, 9 events equal to the source
+shake128_squeezeblock: 12 instructions, 1 events equal to the source
+shake256_absorb: 27 instructions, 3 events equal to the source
+shake256_finalize: 29 instructions, 4 events equal to the source
+shake256_init: 43 instructions, 11 events equal to the source
+shake256_squeeze: 93 instructions, 27 events equal to the source
+shake256: 28 instructions, 48 events equal to the source
+mlkem_sha3_core: 136 instructions, 44 events equal to the source
+mlkem_sha3_256: 31 instructions, 27 events equal to the source
+mlkem_sha3_512: 31 instructions, 27 events equal to the source
+mlkem_shake256_2: 38 instructions, 51 events equal to the source
+extracted/MlkemGen_UAGL.ec: 2 functions (mlkem_gen_matrix, mlkem_getnoise), pure: -
+mlkem_gen_matrix: 295 instructions, 157 events equal to the source
+mlkem_getnoise: 63 instructions, 31 events equal to the source
+extracted/MlkemKem_UAGL.ec: 10 functions (mlkem_verify, mlkem_check_pk, mlkem_check_sk, mlkem_indcpa_keypair, mlkem_keypair_internal, mlkem_indcpa_enc, mlkem_enc_internal, mlkem_cmov, mlkem_indcpa_dec, mlkem_dec_internal), pure: mlkem_verify
+mlkem_verify: 62 instructions, 15 events equal to the source
+mlkem_check_pk: 64 instructions, 717 events equal to the source
+mlkem_check_sk: 69 instructions, 24 events equal to the source
+mlkem_indcpa_keypair: 318 instructions, 3658 events equal to the source
+mlkem_keypair_internal: 91 instructions, 19 events equal to the source
+mlkem_indcpa_enc: 381 instructions, 4544 events equal to the source
+mlkem_enc_internal: 155 instructions, 42 events equal to the source
+mlkem_cmov: 72 instructions, 17 events equal to the source
+mlkem_indcpa_dec: 151 instructions, 1424 events equal to the source
+mlkem_dec_internal: 206 instructions, 251 events equal to the source
+extracted/Mlkem512_UAGL.ec: 10 functions (jade_kem_mlkem_mlkem512_aarch64_uagl_keypair_derand, jade_kem_mlkem_mlkem512_aarch64_uagl_enc_derand, jade_kem_mlkem_mlkem512_aarch64_uagl_dec, jade_kem_mlkem_mlkem512_aarch64_uagl_check_pk, jade_kem_mlkem_mlkem512_aarch64_uagl_check_sk, mlkem512_keypair_derand, mlkem512_enc_derand, mlkem512_dec, mlkem512_check_pk, mlkem512_check_sk), pure: -
+jade_kem_mlkem_mlkem512_aarch64_uagl_keypair_derand: 21 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem512_aarch64_uagl_enc_derand: 25 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem512_aarch64_uagl_dec: 23 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem512_aarch64_uagl_check_pk: 16 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem512_aarch64_uagl_check_sk: 16 instructions, 4 events equal to the source
+mlkem512_keypair_derand: 19 instructions, 4 events equal to the source
+mlkem512_enc_derand: 21 instructions, 4 events equal to the source
+mlkem512_dec: 19 instructions, 4 events equal to the source
+mlkem512_check_pk: 15 instructions, 4 events equal to the source
+mlkem512_check_sk: 15 instructions, 4 events equal to the source
+extracted/Mlkem768_UAGL.ec: 10 functions (jade_kem_mlkem_mlkem768_aarch64_uagl_keypair_derand, jade_kem_mlkem_mlkem768_aarch64_uagl_enc_derand, jade_kem_mlkem_mlkem768_aarch64_uagl_dec, jade_kem_mlkem_mlkem768_aarch64_uagl_check_pk, jade_kem_mlkem_mlkem768_aarch64_uagl_check_sk, mlkem768_keypair_derand, mlkem768_enc_derand, mlkem768_dec, mlkem768_check_pk, mlkem768_check_sk), pure: -
+jade_kem_mlkem_mlkem768_aarch64_uagl_keypair_derand: 21 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem768_aarch64_uagl_enc_derand: 25 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem768_aarch64_uagl_dec: 23 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem768_aarch64_uagl_check_pk: 16 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem768_aarch64_uagl_check_sk: 16 instructions, 4 events equal to the source
+mlkem768_keypair_derand: 19 instructions, 4 events equal to the source
+mlkem768_enc_derand: 21 instructions, 4 events equal to the source
+mlkem768_dec: 19 instructions, 4 events equal to the source
+mlkem768_check_pk: 15 instructions, 4 events equal to the source
+mlkem768_check_sk: 15 instructions, 4 events equal to the source
+extracted/Mlkem1024_UAGL.ec: 10 functions (jade_kem_mlkem_mlkem1024_aarch64_uagl_keypair_derand, jade_kem_mlkem_mlkem1024_aarch64_uagl_enc_derand, jade_kem_mlkem_mlkem1024_aarch64_uagl_dec, jade_kem_mlkem_mlkem1024_aarch64_uagl_check_pk, jade_kem_mlkem_mlkem1024_aarch64_uagl_check_sk, mlkem1024_keypair_derand, mlkem1024_enc_derand, mlkem1024_dec, mlkem1024_check_pk, mlkem1024_check_sk), pure: -
+jade_kem_mlkem_mlkem1024_aarch64_uagl_keypair_derand: 21 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem1024_aarch64_uagl_enc_derand: 25 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem1024_aarch64_uagl_dec: 23 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem1024_aarch64_uagl_check_pk: 16 instructions, 4 events equal to the source
+jade_kem_mlkem_mlkem1024_aarch64_uagl_check_sk: 16 instructions, 4 events equal to the source
+mlkem1024_keypair_derand: 19 instructions, 4 events equal to the source
+mlkem1024_enc_derand: 21 instructions, 4 events equal to the source
+mlkem1024_dec: 19 instructions, 4 events equal to the source
+mlkem1024_check_pk: 15 instructions, 4 events equal to the source
+mlkem1024_check_sk: 15 instructions, 4 events equal to the source
+mldsa/extracted/Mldsa87_UAGL.ec: 54 functions (montgomery_reduce, reduce32, caddq, freeze, ntt, invntt_tomont, poly_zero, poly_copy, poly_add, poly_sub, poly_shiftl, poly_ntt, poly_invntt_tomont, poly_pointwise_montgomery, poly_reduce, poly_caddq, polyveck_add, polyveck_sub, polyvecl_add, polyveck_reduce, polyvecl_reduce, polyveck_caddq, polyveck_shiftl, polyveck_ntt, polyvecl_ntt, polyveck_invntt_tomont, polyvecl_invntt_tomont, polyvecl_pointwise_acc_montgomery, power2round, decompose, make_hint, use_hint, poly_chknorm, poly_power2round, poly_decompose, poly_make_hint, poly_use_hint, polyveck_decompose, polyveck_make_hint, polyveck_use_hint, polyveck_chknorm, polyvecl_chknorm, polyt1_pack, polyt1_unpack, polyt0_pack, polyt0_unpack, polyeta_pack, polyeta_unpack, polyz_pack, polyz_unpack, polyw1_pack, polyveck_pack_w1, pack_h, _vfy_unpack_h), pure: caddq, freeze, montgomery_reduce, poly_chknorm, polyveck_chknorm, polyvecl_chknorm, reduce32
+montgomery_reduce: 53 instructions, 5 events equal to the source
+reduce32: 30 instructions, 2 events equal to the source
+caddq: 23 instructions, 1 events equal to the source
+freeze: 14 instructions, 4 events equal to the source
+ntt: 119 instructions, 29 events equal to the source
+invntt_tomont: 153 instructions, 39 events equal to the source
+poly_zero: 28 instructions, 7 events equal to the source
+poly_copy: 31 instructions, 7 events equal to the source
+poly_add: 38 instructions, 7 events equal to the source
+poly_sub: 38 instructions, 7 events equal to the source
+poly_shiftl: 36 instructions, 7 events equal to the source
+poly_ntt: 11 instructions, 1 events equal to the source
+poly_invntt_tomont: 11 instructions, 1 events equal to the source
+poly_pointwise_montgomery: 40 instructions, 8 events equal to the source
+poly_reduce: 32 instructions, 8 events equal to the source
+poly_caddq: 32 instructions, 8 events equal to the source
+polyveck_add: 34 instructions, 7 events equal to the source
+polyveck_sub: 34 instructions, 7 events equal to the source
+polyvecl_add: 34 instructions, 7 events equal to the source
+polyveck_reduce: 26 instructions, 7 events equal to the source
+polyvecl_reduce: 26 instructions, 7 events equal to the source
+polyveck_caddq: 26 instructions, 7 events equal to the source
+polyveck_shiftl: 26 instructions, 7 events equal to the source
+polyveck_ntt: 26 instructions, 7 events equal to the source
+polyvecl_ntt: 26 instructions, 7 events equal to the source
+polyveck_invntt_tomont: 26 instructions, 7 events equal to the source
+polyvecl_invntt_tomont: 26 instructions, 7 events equal to the source
+polyvecl_pointwise_acc_montgomery: 52 instructions, 138 events equal to the source
+power2round: 41 instructions, 4 events equal to the source
+decompose: 88 instructions, 9 events equal to the source
+make_hint: 46 instructions, 9 events equal to the source
+use_hint: 48 instructions, 14 events equal to the source
+poly_chknorm: 72 instructions, 22 events equal to the source
+poly_power2round: 46 instructions, 11 events equal to the source
+poly_decompose: 46 instructions, 11 events equal to the source
+poly_make_hint: 51 instructions, 13 events equal to the source
+poly_use_hint: 41 instructions, 10 events equal to the source
+polyveck_decompose: 34 instructions, 7 events equal to the source
+polyveck_make_hint: 44 instructions, 10 events equal to the source
+polyveck_use_hint: 34 instructions, 7 events equal to the source
+polyveck_chknorm: 39 instructions, 15 events equal to the source
+polyvecl_chknorm: 39 instructions, 15 events equal to the source
+polyt1_pack: 209 instructions, 19 events equal to the source
+polyt1_unpack: 223 instructions, 10 events equal to the source
+polyt0_pack: 553 instructions, 35 events equal to the source
+polyt0_unpack: 571 instructions, 30 events equal to the source
+polyeta_pack: 333 instructions, 25 events equal to the source
+polyeta_unpack: 363 instructions, 14 events equal to the source
+polyz_pack: 187 instructions, 15 events equal to the source
+polyz_unpack: 174 instructions, 17 events equal to the source
+polyw1_pack: 61 instructions, 7 events equal to the source
+polyveck_pack_w1: 34 instructions, 7 events equal to the source
+pack_h: 104 instructions, 34 events equal to the source
+_vfy_unpack_h: 165 instructions, 64 events equal to the source
+tables and constants in .rodata, equal to the source: DILITHIUM_D DILITHIUM_ETA DILITHIUM_GAMMA1 DILITHIUM_INVNTT_F DILITHIUM_Q DILITHIUM_QINV DILITHIUM_T0_BIAS DILITHIUM_ZETAS
+mldsa/extracted/Mldsa65_UAGL.ec: 54 functions (mldsa65_montgomery_reduce, mldsa65_reduce32, mldsa65_caddq, mldsa65_freeze, mldsa65_ntt, mldsa65_invntt_tomont, mldsa65_poly_zero, mldsa65_poly_copy, mldsa65_poly_add, mldsa65_poly_sub, mldsa65_poly_shiftl, mldsa65_poly_ntt, mldsa65_poly_invntt_tomont, mldsa65_poly_pointwise_montgomery, mldsa65_poly_reduce, mldsa65_poly_caddq, mldsa65_polyveck_add, mldsa65_polyveck_sub, mldsa65_polyvecl_add, mldsa65_polyveck_reduce, mldsa65_polyvecl_reduce, mldsa65_polyveck_caddq, mldsa65_polyveck_shiftl, mldsa65_polyveck_ntt, mldsa65_polyvecl_ntt, mldsa65_polyveck_invntt_tomont, mldsa65_polyvecl_invntt_tomont, mldsa65_polyvecl_pointwise_acc_montgomery, mldsa65_power2round, mldsa65_decompose, mldsa65_make_hint, mldsa65_use_hint, mldsa65_poly_chknorm, mldsa65_poly_power2round, mldsa65_poly_decompose, mldsa65_poly_make_hint, mldsa65_poly_use_hint, mldsa65_polyveck_decompose, mldsa65_polyveck_make_hint, mldsa65_polyveck_use_hint, mldsa65_polyveck_chknorm, mldsa65_polyvecl_chknorm, mldsa65_polyt1_pack, mldsa65_polyt1_unpack, mldsa65_polyt0_pack, mldsa65_polyt0_unpack, mldsa65_polyeta_pack, mldsa65_polyeta_unpack, mldsa65_polyz_pack, mldsa65_polyz_unpack, mldsa65_polyw1_pack, mldsa65_polyveck_pack_w1, mldsa65_pack_h, mldsa65__vfy_unpack_h), pure: mldsa65_caddq, mldsa65_freeze, mldsa65_montgomery_reduce, mldsa65_poly_chknorm, mldsa65_polyveck_chknorm, mldsa65_polyvecl_chknorm, mldsa65_reduce32
+mldsa65_montgomery_reduce: 53 instructions, 5 events equal to the source
+mldsa65_reduce32: 30 instructions, 2 events equal to the source
+mldsa65_caddq: 23 instructions, 1 events equal to the source
+mldsa65_freeze: 14 instructions, 4 events equal to the source
+mldsa65_ntt: 119 instructions, 29 events equal to the source
+mldsa65_invntt_tomont: 153 instructions, 39 events equal to the source
+mldsa65_poly_zero: 28 instructions, 7 events equal to the source
+mldsa65_poly_copy: 31 instructions, 7 events equal to the source
+mldsa65_poly_add: 38 instructions, 7 events equal to the source
+mldsa65_poly_sub: 38 instructions, 7 events equal to the source
+mldsa65_poly_shiftl: 36 instructions, 7 events equal to the source
+mldsa65_poly_ntt: 11 instructions, 1 events equal to the source
+mldsa65_poly_invntt_tomont: 11 instructions, 1 events equal to the source
+mldsa65_poly_pointwise_montgomery: 40 instructions, 8 events equal to the source
+mldsa65_poly_reduce: 32 instructions, 8 events equal to the source
+mldsa65_poly_caddq: 32 instructions, 8 events equal to the source
+mldsa65_polyveck_add: 36 instructions, 7 events equal to the source
+mldsa65_polyveck_sub: 36 instructions, 7 events equal to the source
+mldsa65_polyvecl_add: 36 instructions, 7 events equal to the source
+mldsa65_polyveck_reduce: 28 instructions, 7 events equal to the source
+mldsa65_polyvecl_reduce: 28 instructions, 7 events equal to the source
+mldsa65_polyveck_caddq: 28 instructions, 7 events equal to the source
+mldsa65_polyveck_shiftl: 28 instructions, 7 events equal to the source
+mldsa65_polyveck_ntt: 28 instructions, 7 events equal to the source
+mldsa65_polyvecl_ntt: 28 instructions, 7 events equal to the source
+mldsa65_polyveck_invntt_tomont: 28 instructions, 7 events equal to the source
+mldsa65_polyvecl_invntt_tomont: 28 instructions, 7 events equal to the source
+mldsa65_polyvecl_pointwise_acc_montgomery: 54 instructions, 138 events equal to the source
+mldsa65_power2round: 41 instructions, 4 events equal to the source
+mldsa65_decompose: 83 instructions, 13 events equal to the source
+mldsa65_make_hint: 37 instructions, 11 events equal to the source
+mldsa65_use_hint: 48 instructions, 14 events equal to the source
+mldsa65_poly_chknorm: 72 instructions, 22 events equal to the source
+mldsa65_poly_power2round: 46 instructions, 11 events equal to the source
+mldsa65_poly_decompose: 46 instructions, 11 events equal to the source
+mldsa65_poly_make_hint: 51 instructions, 13 events equal to the source
+mldsa65_poly_use_hint: 41 instructions, 10 events equal to the source
+mldsa65_polyveck_decompose: 36 instructions, 7 events equal to the source
+mldsa65_polyveck_make_hint: 46 instructions, 10 events equal to the source
+mldsa65_polyveck_use_hint: 36 instructions, 7 events equal to the source
+mldsa65_polyveck_chknorm: 41 instructions, 15 events equal to the source
+mldsa65_polyvecl_chknorm: 41 instructions, 15 events equal to the source
+mldsa65_polyt1_pack: 209 instructions, 19 events equal to the source
+mldsa65_polyt1_unpack: 223 instructions, 10 events equal to the source
+mldsa65_polyt0_pack: 553 instructions, 35 events equal to the source
+mldsa65_polyt0_unpack: 571 instructions, 30 events equal to the source
+mldsa65_polyeta_pack: 73 instructions, 11 events equal to the source
+mldsa65_polyeta_unpack: 71 instructions, 8 events equal to the source
+mldsa65_polyz_pack: 187 instructions, 15 events equal to the source
+mldsa65_polyz_unpack: 174 instructions, 17 events equal to the source
+mldsa65_polyw1_pack: 61 instructions, 7 events equal to the source
+mldsa65_polyveck_pack_w1: 36 instructions, 7 events equal to the source
+mldsa65_pack_h: 108 instructions, 34 events equal to the source
+mldsa65__vfy_unpack_h: 175 instructions, 64 events equal to the source
+tables and constants in .rodata, equal to the source: mldsa65_DILITHIUM_D mldsa65_DILITHIUM_ETA mldsa65_DILITHIUM_GAMMA1 mldsa65_DILITHIUM_INVNTT_F mldsa65_DILITHIUM_K mldsa65_DILITHIUM_L mldsa65_DILITHIUM_OMEGA mldsa65_DILITHIUM_Q mldsa65_DILITHIUM_QINV mldsa65_DILITHIUM_T0_BIAS mldsa65_DILITHIUM_ZETAS
+mldsa/extracted/Mldsa87Gen_UAGL.ec: 8 functions (stream128_init, stream256_init, rej_uniform, rej_eta, poly_uniform, poly_uniform_eta, poly_uniform_gamma1, poly_challenge), pure: -
+stream128_init: 51 instructions, 8 events equal to the source
+stream256_init: 50 instructions, 8 events equal to the source
+rej_uniform: 112 instructions, 26 events equal to the source
+rej_eta: 151 instructions, 35 events equal to the source
+poly_uniform: 147 instructions, 184 events equal to the source
+poly_uniform_eta: 109 instructions, 81 events equal to the source
+poly_uniform_gamma1: 62 instructions, 140 events equal to the source
+poly_challenge: 196 instructions, 108 events equal to the source
+tables and constants in .rodata, equal to the source: CRHBYTES CTILDEBYTES DILITHIUM_ETA DILITHIUM_Q DILITHIUM_TAU POLY_UNIFORM_ETA_NBLOCKS POLY_UNIFORM_GAMMA1_NBLOCKS POLY_UNIFORM_NBLOCKS SEEDBYTES STREAM128_BLOCKBYTES STREAM256_BLOCKBYTES
+mldsa/extracted/Mldsa65Gen_UAGL.ec: 8 functions (mldsa65_stream128_init, mldsa65_stream256_init, mldsa65_rej_uniform, mldsa65_rej_eta, mldsa65_poly_uniform, mldsa65_poly_uniform_eta, mldsa65_poly_uniform_gamma1, mldsa65_poly_challenge), pure: -
+mldsa65_stream128_init: 51 instructions, 8 events equal to the source
+mldsa65_stream256_init: 50 instructions, 8 events equal to the source
+mldsa65_rej_uniform: 112 instructions, 26 events equal to the source
+mldsa65_rej_eta: 115 instructions, 33 events equal to the source
+mldsa65_poly_uniform: 147 instructions, 184 events equal to the source
+mldsa65_poly_uniform_eta: 109 instructions, 81 events equal to the source
+mldsa65_poly_uniform_gamma1: 62 instructions, 140 events equal to the source
+mldsa65_poly_challenge: 196 instructions, 108 events equal to the source
+tables and constants in .rodata, equal to the source: mldsa65_CRHBYTES mldsa65_CTILDEBYTES mldsa65_DILITHIUM_ETA mldsa65_DILITHIUM_Q mldsa65_DILITHIUM_TAU mldsa65_POLY_UNIFORM_ETA_NBLOCKS mldsa65_POLY_UNIFORM_GAMMA1_NBLOCKS mldsa65_POLY_UNIFORM_NBLOCKS mldsa65_SEEDBYTES mldsa65_STREAM128_BLOCKBYTES mldsa65_STREAM256_BLOCKBYTES
+mldsa/extracted/Mldsa87Enc_UAGL.ec: 4 functions (pack_pk, unpack_pk, pack_sk, unpack_sk), pure: -
+pack_pk: 62 instructions, 14 events equal to the source
+unpack_pk: 62 instructions, 14 events equal to the source
+pack_sk: 182 instructions, 43 events equal to the source
+unpack_sk: 180 instructions, 42 events equal to the source
+mldsa/extracted/Mldsa65Enc_UAGL.ec: 4 functions (mldsa65_pack_pk, mldsa65_unpack_pk, mldsa65_pack_sk, mldsa65_unpack_sk), pure: -
+mldsa65_pack_pk: 64 instructions, 14 events equal to the source
+mldsa65_unpack_pk: 64 instructions, 14 events equal to the source
+mldsa65_pack_sk: 192 instructions, 43 events equal to the source
+mldsa65_unpack_sk: 190 instructions, 42 events equal to the source
+tables and constants in .rodata, equal to the source: mldsa65_DILITHIUM_K mldsa65_DILITHIUM_L mldsa65_POLYETA_PACKEDBYTES
+mldsa/extracted/Mldsa87Kg_UAGL.ec: 2 functions (crypto_sign_keypair, _dbg_keygen_step4), pure: -
+crypto_sign_keypair: 396 instructions, 13168 events equal to the source
+_dbg_keygen_step4: 55 instructions, 8070 events equal to the source
+zero-initialised objects of the size in the source: _dbg_t_global
+mldsa/extracted/Mldsa65Kg_UAGL.ec: 2 functions (mldsa65_crypto_sign_keypair, mldsa65__dbg_keygen_step4), pure: -
+mldsa65_crypto_sign_keypair: 427 instructions, 8304 events equal to the source
+mldsa65__dbg_keygen_step4: 56 instructions, 4486 events equal to the source
+tables and constants in .rodata, equal to the source: mldsa65_CRYPTO_PUBLICKEYBYTES mldsa65_DILITHIUM_K mldsa65_DILITHIUM_L
+zero-initialised objects of the size in the source: mldsa65__dbg_t_global
+mldsa/extracted/Mldsa87Sign_UAGL.ec: 1 functions (_mldsa87_sign_core), pure: -
+_mldsa87_sign_core: 910 instructions, 208 events equal to the source
+zero-initialised objects of the size in the source: _sign_A _sign_K_rnd_mu _sign_c_poly _sign_cs2 _sign_ct0 _sign_dbg_hint_fail _sign_dbg_iter _sign_dbg_last_hint _sign_dbg_norm_ct0_fail _sign_dbg_norm_r0_fail _sign_dbg_norm_z_fail _sign_h _sign_mu _sign_mu_w1 _sign_rho_pp _sign_s1 _sign_s2 _sign_t0 _sign_w _sign_w0 _sign_w1 _sign_w1_packed _sign_w_minus_cs2 _sign_y _sign_y_backup _sign_z
+mldsa/extracted/Mldsa65Sign_UAGL.ec: 1 functions (mldsa65_sign_mu), pure: -
+mldsa65_sign_mu: 787 instructions, 189 events equal to the source
+tables and constants in .rodata, equal to the source: mldsa65_CTILDEBYTES mldsa65_DILITHIUM_K mldsa65_DILITHIUM_L mldsa65_DILITHIUM_OMEGA mldsa65_POLYETA_PACKEDBYTES
+zero-initialised objects of the size in the source: mldsa65__sign_A mldsa65__sign_K_rnd_mu mldsa65__sign_c_poly mldsa65__sign_cs2 mldsa65__sign_ct0 mldsa65__sign_dbg_hint_fail mldsa65__sign_dbg_iter mldsa65__sign_dbg_last_hint mldsa65__sign_dbg_norm_ct0_fail mldsa65__sign_dbg_norm_r0_fail mldsa65__sign_dbg_norm_z_fail mldsa65__sign_h mldsa65__sign_mu mldsa65__sign_mu_w1 mldsa65__sign_rho_pp mldsa65__sign_s1 mldsa65__sign_s2 mldsa65__sign_t0 mldsa65__sign_w mldsa65__sign_w0 mldsa65__sign_w1 mldsa65__sign_w1_packed mldsa65__sign_w_minus_cs2 mldsa65__sign_y mldsa65__sign_y_backup mldsa65__sign_z
+mldsa/extracted/Mldsa87Vf_UAGL.ec: 1 functions (_mldsa87_verify_core), pure: -
+_mldsa87_verify_core: 356 instructions, 95 events equal to the source
+zero-initialised objects of the size in the source: _vfy_A _vfy_c_poly _vfy_c_tilde_p _vfy_ct1 _vfy_diff _vfy_h _vfy_mu _vfy_mu_w1 _vfy_t1 _vfy_w1_packed _vfy_w_prime _vfy_z
+mldsa/extracted/Mldsa65Vf_UAGL.ec: 1 functions (mldsa65_verify_mu), pure: -
+mldsa65_verify_mu: 392 instructions, 96 events equal to the source
+tables and constants in .rodata, equal to the source: mldsa65_CRYPTO_BYTES mldsa65_CTILDEBYTES mldsa65_DILITHIUM_K mldsa65_DILITHIUM_L
+zero-initialised objects of the size in the source: mldsa65__vfy_A mldsa65__vfy_c_poly mldsa65__vfy_c_tilde_p mldsa65__vfy_ct1 mldsa65__vfy_diff mldsa65__vfy_h mldsa65__vfy_mu mldsa65__vfy_mu_w1 mldsa65__vfy_t1 mldsa65__vfy_w1_packed mldsa65__vfy_w_prime mldsa65__vfy_z
+extracted/Sha512_UAGL.ec: 10 functions (sha512_k_init, sha512_init, load64_be, sha512_rotr, sha512_compress, sha512_update, store64_be, sha512_final, sha512, sha512_oneshot), pure: load64_be, sha512_rotr
+sha512_k_init: 808 instructions, 81 events equal to the source
+sha512_init: 92 instructions, 12 events equal to the source
+load64_be: 42 instructions, 11 events equal to the source
+sha512_rotr: 26 instructions, 1 events equal to the source
+sha512_compress: 485 instructions, 168 events equal to the source
+sha512_update: 112 instructions, 23 events equal to the source
+store64_be: 45 instructions, 7 events equal to the source
+sha512_final: 191 instructions, 75 events equal to the source
+sha512: 259 instructions, 119 events equal to the source
+sha512_oneshot: 13 instructions, 1 events equal to the source
+zero-initialised objects of the size in the source: sha512_K sha512_K_ready
+mldsa/extracted/Mldsa87Api_UAGL.ec: 14 functions (_mldsa87_mu, crypto_sign, mldsa87_sign_internal, mldsa87_sign_ctx, mldsa87_sign_mu, _mldsa87_sha512_oidph, mldsa87_hash_sign_sha512, mldsa87_prehash_sign, crypto_verify, mldsa87_verify_internal, mldsa87_verify_ctx, mldsa87_verify_mu, mldsa87_hash_verify_sha512, mldsa87_prehash_verify), pure: -
+_mldsa87_mu: 45 instructions, 7 events equal to the source
+crypto_sign: 61 instructions, 9 events equal to the source
+mldsa87_sign_internal: 44 instructions, 10 events equal to the source
+mldsa87_sign_ctx: 72 instructions, 17 events equal to the source
+mldsa87_sign_mu: 31 instructions, 5 events equal to the source
+_mldsa87_sha512_oidph: 100 instructions, 14 events equal to the source
+mldsa87_hash_sign_sha512: 78 instructions, 18 events equal to the source
+mldsa87_prehash_sign: 72 instructions, 17 events equal to the source
+crypto_verify: 88 instructions, 17 events equal to the source
+mldsa87_verify_internal: 62 instructions, 16 events equal to the source
+mldsa87_verify_ctx: 90 instructions, 23 events equal to the source
+mldsa87_verify_mu: 31 instructions, 5 events equal to the source
+mldsa87_hash_verify_sha512: 96 instructions, 24 events equal to the source
+mldsa87_prehash_verify: 90 instructions, 23 events equal to the source
+zero-initialised objects of the size in the source: _dsa_hdr _dsa_mu_st _dsa_ph _dsa_ph_st _sign_mu _vfy_mu _vfy_tr
+entry points 52, functions 249, program points 50138 of 50197
+branch          2  in mldsa65_decompose, mldsa65_make_hint
+address         0
+divide          0
+multiply       29  in decompose, invntt_tomont, mldsa65_decompose, mldsa65_invntt_tomont, mldsa65_montgomery_reduce, mldsa65_ntt, mldsa65_poly_chknorm, mldsa65_poly_pointwise_montgomery, mldsa65_reduce32, mlkem_barrett, mlkem_fqmul, mlkem_mont_reduce, mlkem_poly_compress, mlkem_poly_tomsg, montgomery_reduce, ntt, poly_chknorm, poly_pointwise_montgomery, reduce32, rej_eta
+shift           0
+declassified    8  in _mldsa87_sign_core, mldsa65_poly_chknorm, mldsa65_rej_eta, poly_chknorm, rej_eta
+PASS vendor/jasmin-eclib/JUtils.ec
+PASS vendor/jasmin-eclib/JWord.ec
+PASS vendor/jasmin-eclib/JArray.ec
+PASS vendor/jasmin-eclib/JMemory.ec
+PASS vendor/jasmin-eclib/JModel_common.ec
+PASS vendor/jasmin-eclib/JWord_array.ec
+PASS vendor/jasmin-eclib/JByte_array.ec
+PASS vendor/jasmin-eclib/Jslh.ec
+PASS vendor/jasmin-eclib/AES.ec
+PASS vendor/jasmin-eclib/SHA.ec
+PASS vendor/jasmin-eclib/JModel_x86.ec
+PASS vendor/libjade/core/eclib/CoreUtils.ec
+PASS vendor/libjade/core/eclib/ListExtra.ec
+PASS vendor/libjade/core/eclib/MinMaxSimplify.ec
+PASS vendor/libjade/core/eclib/JWordList.ec
+PASS vendor/libjade/core/eclib/EclibExtra.ec
+PASS vendor/libjade/core/eclib/JWordExtra.ec
+PASS vendor/libjade/core/eclib/List_extra.ec
+PASS vendor/libjade/core/eclib/CircuitBindings.ec
+PASS vendor/libjade/core/eclib/CircuitBindingsExtra.ec
+PASS vendor/libjade/core/eclib/Listred.ec
+PASS vendor/libjade/core/eclib/JArrayExtra.ec
+PASS vendor/libjade/core/xwords/XWord12.ec
+PASS vendor/libjade/core/xwords/XWord13.ec
+PASS vendor/libjade/core/xwords/XWord4.ec
+PASS vendor/libjade/core/xwords/XWord10.ec
+PASS vendor/libjade/core/xwords/XWord20.ec
+PASS vendor/libjade/arrays/Array4.ec
+PASS vendor/libjade/arrays/Array5.ec
+PASS vendor/libjade/arrays/Array24.ec
+PASS vendor/libjade/arrays/Array25.ec
+PASS vendor/libjade/arrays/Array32.ec
+PASS vendor/libjade/arrays/Array33.ec
+PASS vendor/libjade/arrays/Array64.ec
+PASS vendor/libjade/arrays/Array128.ec
+PASS vendor/libjade/arrays/Array160.ec
+PASS vendor/libjade/arrays/Array168.ec
+PASS vendor/libjade/arrays/Array200.ec
+PASS vendor/libjade/arrays/Array256.ec
+PASS vendor/libjade/arrays/Array384.ec
+PASS vendor/libjade/arrays/Array960.ec
+PASS vendor/libjade/arrays/Array1152.ec
+PASS vendor/libjade/arrays/Array1408.ec
+PASS vendor/libjade/arrays/Array1536.ec
+PASS vendor/libjade/arrays/WArray200.ec
+PASS vendor/libjade/arrays/WArray512.ec
+PASS vendor/libjade/arrays/WArray1024.ec
+PASS vendor/libjade/core/eclib/Agree.ec
+PASS vendor/libjade/core/eclib/Rejstream.ec
+PASS vendor/libjade/core/xarrays/XArray256.ec
+PASS vendor/libjade/core/ntt/NttTree.ec
+PASS vendor/libjade/core/ntt/NttResidue.ec
+PASS vendor/libjade/core/stdlib/algebra/ZModPCentered.ec
+PASS vendor/libjade/core/stdlib/algebra/TypeWithBot.eca
+PASS vendor/libjade/core/stdlib/algebra/MaxBigop.eca
+PASS vendor/libjade/core/stdlib/datatypes/Nneg.ec
+PASS vendor/libjade/core/stdlib/algebra/PolyReduceZpCentered.ec
+PASS vendor/libjade/core/stdlib/structure/Periodic.ec
+PASS vendor/libjade/mlkem/spec/GFq.ec
+PASS vendor/libjade/mlkem/spec/Rq.ec
+PASS vendor/libjade/mlkem/spec/properties/NttRing.ec
+PASS vendor/libjade/mlkem/spec/Parameters.ec
+PASS vendor/libjade/mlkem/spec/VecMat.ec
+PASS vendor/libjade/mlkem/spec/Serialization.ec
+PASS vendor/libjade/mlkem/spec/properties/Compress.ec
+PASS vendor/libjade/fips202/spec/Keccak1600_arrays.ec
+PASS vendor/libjade/fips202/spec/FIPS202_Keccakf1600.ec
+PASS vendor/libjade/fips202/spec/properties/Keccakf1600_Spec.ec
+PASS vendor/libjade/fips202/spec/FIPS202_SHA3.ec
+PASS vendor/libjade/fips202/spec/properties/FIPS202_SHA3_Spec.ec
+PASS vendor/libjade/fips202/spec/properties/Keccak1600_Spec.ec
+PASS vendor/libjade/fips202/spec/properties/Keccakf1600_Perm.ec
+PASS vendor/libjade/fips202/spec/properties/Keccak1600_Orbit.ec
+PASS vendor/libjade/mlkem/spec/Symmetric.ec
+PASS vendor/libjade/mlkem/spec/Sampling.ec
+PASS vendor/libjade/mlkem/spec/properties/SamplingCBD.ec
+PASS vendor/libjade/mlkem/spec/KPKE.ec
+PASS vendor/libjade/mlkem/spec/MLKEM.ec
+PASS vendor/libjade/mlkem/spec/properties/EncDec.ec
+PASS theories/UAGL_Sem.ec
+PASS theories/Array80.ec
+PASS theories/SHA512_Spec.ec
+PASS proofs/UAGL_Lib.ec
+PASS extracted/Keccakf1600_UAGL.ec
+PASS proofs/Keccakf1600_UAGL_Proof.ec
+PASS extracted/Mlkem_UAGL.ec
+PASS extracted/Sponge_UAGL.ec
+PASS extracted/MlkemGen_UAGL.ec
+PASS extracted/MlkemKem_UAGL.ec
+PASS extracted/Mlkem512_UAGL.ec
+PASS extracted/Mlkem768_UAGL.ec
+PASS extracted/Mlkem1024_UAGL.ec
+PASS proofs/MlkemReduce_UAGL_Proof.ec
+PASS proofs/MlkemNtt_UAGL_Proof.ec
+PASS proofs/MlkemInvNtt_UAGL_Proof.ec
+PASS proofs/MlkemBasemul_UAGL_Proof.ec
+PASS proofs/MlkemMul_UAGL_Proof.ec
+PASS proofs/MlkemPolyvec_UAGL_Proof.ec
+PASS proofs/MlkemEncode_UAGL_Proof.ec
+PASS proofs/MlkemCompress_UAGL_Proof.ec
+PASS proofs/MlkemVecSpec_UAGL_Proof.ec
+PASS proofs/MlkemCbd_UAGL_Proof.ec
+PASS proofs/Sponge_UAGL_Proof.ec
+PASS proofs/MlkemSample_UAGL_Proof.ec
+PASS proofs/MlkemKpke_UAGL_Proof.ec
+PASS proofs/MlkemKpkeEnc_UAGL_Proof.ec
+PASS proofs/MlkemVerify_UAGL_Proof.ec
+PASS proofs/MlkemKem_UAGL_Proof.ec
+PASS proofs/Mlkem512_UAGL_Proof.ec
+PASS proofs/Mlkem768_UAGL_Proof.ec
+PASS proofs/Mlkem1024_UAGL_Proof.ec
+PASS extracted/Sha512_UAGL.ec
+PASS proofs/Sha512Spec_Proof.ec
+PASS proofs/Sha512Kat_Proof.ec
+PASS proofs/Sha512_UAGL_Proof.ec
+PASS proofs/Sha512Digest_UAGL_Proof.ec
+PASS mldsa/vendor/libjade/spec/Parameters.ec
+PASS mldsa/vendor/libjade/spec/properties/ZqRounding.eca
+PASS mldsa/vendor/libjade/spec/GFq.ec
+PASS mldsa/vendor/libjade/spec/Rq.ec
+PASS mldsa/vendor/libjade/spec/MLDSA_W32_Rep.ec
+PASS mldsa/vendor/libjade/spec/Decompose.ec
+PASS mldsa/vendor/libjade/spec/VecMat.ec
+PASS mldsa/vendor/libjade/spec/MLDSA_W32_Vec.ec
+PASS mldsa/vendor/libjade/spec/Conversion.ec
+PASS mldsa/vendor/libjade/spec/Serialization.ec
+PASS mldsa/vendor/libjade/spec/Symmetric.ec
+PASS mldsa/vendor/libjade/utils/Leakage.ec
+PASS mldsa/vendor/libjade/spec/Sampling.ec
+PASS mldsa/vendor/libjade/spec/MLDSA.ec
+PASS mldsa/vendor/libjade/spec/Spec87.ec
+PASS mldsa/vendor/libjade/spec/Spec65.ec
+PASS mldsa/spec/MLDSA87_External.ec
+PASS mldsa/extracted/Mldsa87_UAGL.ec
+PASS mldsa/extracted/Mldsa65_UAGL.ec
+PASS mldsa/extracted/Mldsa87Gen_UAGL.ec
+PASS mldsa/extracted/Mldsa65Gen_UAGL.ec
+PASS mldsa/extracted/Mldsa87Enc_UAGL.ec
+PASS mldsa/extracted/Mldsa65Enc_UAGL.ec
+PASS mldsa/extracted/Mldsa87Kg_UAGL.ec
+PASS mldsa/extracted/Mldsa65Kg_UAGL.ec
+PASS mldsa/extracted/Mldsa87Sign_UAGL.ec
+PASS mldsa/extracted/Mldsa65Sign_UAGL.ec
+PASS mldsa/extracted/Mldsa87Vf_UAGL.ec
+PASS mldsa/extracted/Mldsa65Vf_UAGL.ec
+PASS mldsa/extracted/Mldsa87Api_UAGL.ec
+PASS mldsa/proofs/MldsaReduce_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaNtt_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaInvNtt_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaPoly_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaPolyvec_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaRound_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaRoundPoly_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaRoundVec_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaPack_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaUnpack_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaPackSpec_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaPackVec_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaPackHint_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaUnpackHint_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaStream_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaRej_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaUniform_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaExpand_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaChallenge_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaKeyEnc_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaKeyDec_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaKey_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaMem_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaKeygenSpec_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaKeygenW_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaKeygen87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaKeygen65_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaKeygenDbg_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignSpec_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignW_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignMod_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignMem_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignHint_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignSet87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignTry87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignTst87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignEnd87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignAtt87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSign87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignSet65_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignTry65_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignTst65_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignEnd65_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSignAtt65_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaSign65_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaVfySpec_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaVfyW_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaVfyMem_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaVfyEnc_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaVfy87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaVfy65_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaVfyAcc_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaApiMu87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaApiMem87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaApiOid87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaApiSign87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaApiSignSpec87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaApiVfyMem87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaApiVfy87_UAGL_Proof.ec
+PASS mldsa/proofs/MldsaApiVfySpec87_UAGL_Proof.ec
+checked 206 files: 206 PASS, 0 FAIL
+admit in theories, spec, extracted, proofs: 0
+axiom in theories, spec, extracted, proofs: 0
+NttTreeT axioms: 10, realized in MlkemNtt_UAGL_Proof.ec: 10, in MldsaNtt_UAGL_Proof.ec: 10
+
+real	110m11.366s
+user	99m49.109s
+sys	1m54.250s
+rc=0

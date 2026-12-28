@@ -1,0 +1,21 @@
+[general]
+timeout = 20
+
+provers = Z3
+provers = CVC5
+
+pragmas = -Warn:uninit
+pragmas = -Warn:unused_unfold
+
+idirs = Jasmin:../vendor/jasmin-eclib
+idirs = JazzEC:../vendor/libjade/arrays
+rdirs = ../vendor/libjade/core
+rdirs = CryptoSpecs:../vendor/libjade/fips202/spec
+rdirs = Spec:vendor/libjade/spec
+idirs = vendor/libjade/utils
+idirs = ../theories
+idirs = ../extracted
+idirs = ../proofs
+idirs = spec
+idirs = extracted
+idirs = proofs

@@ -1,0 +1,232 @@
+EasyCrypt check of the proofs in this repository, 28 December 2026
+EasyCrypt 98ea602, Why3 1.9.0, Z3 4.8.12, CVC5 1.1.2
+
+src/primitives.uagl  sha256 342f7794242be2590ff6b908df7d764bce7d1d647e18cf37484fa125928df4c5
+asm/primitives.s     sha256 6b8ed1351a52683f86c4e2cde965a35f45b66af2e78fe342091283e31c2fe0c8
+primitives.o         sha256 eb9bde0f6bec5af52e187b15f3cae1bbb519118f17f76db433a647402dfa246b
+A licence header or a seal in the first two files is a comment: it changes their hash, not the object.
+
+Command: easycrypt compile -no-eco FILE, every file in a process of its own, four at a time, in an empty directory.
+Files: the list FILES in check.sh, 206 files.
+
+checked 206 files: 206 PASS, 0 FAIL
+
+  66 files, 03:13:58 to 03:26:53 UTC: mldsa/extracted/Mldsa65_UAGL.ec, mldsa/proofs/MldsaRound_UAGL_Proof.ec and every
+     file that requires one of them, directly or through other files.
+ 140 files, 02:09:26 to 02:31:05 UTC, with the package of stage 24: their code and the code of every file they require
+     is the same in this repository; in 21 extracted files the first lines, with the name and the hash of the source, differ.
+
+admit in theories, spec, extracted, proofs: 0
+axiom in theories, spec, extracted, proofs: 0
+
+Columns: result, seconds, exit code, file
+
+== 66 files, 03:13:58 to 03:26:53 UTC
+PASS 2 0 mldsa/extracted/Mldsa65_UAGL.ec
+PASS 29 0 mldsa/proofs/MldsaPolyvec_UAGL_Proof.ec
+PASS 99 0 mldsa/proofs/MldsaUniform_UAGL_Proof.ec
+PASS 93 0 mldsa/proofs/MldsaChallenge_UAGL_Proof.ec
+PASS 63 0 mldsa/proofs/MldsaKeyDec_UAGL_Proof.ec
+PASS 172 0 mldsa/proofs/MldsaVfy87_UAGL_Proof.ec
+PASS 179 0 mldsa/proofs/MldsaVfy65_UAGL_Proof.ec
+PASS 61 0 mldsa/proofs/MldsaKeyEnc_UAGL_Proof.ec
+PASS 24 0 mldsa/proofs/MldsaSignW_UAGL_Proof.ec
+PASS 14 0 mldsa/proofs/MldsaSignMod_UAGL_Proof.ec
+PASS 36 0 mldsa/proofs/MldsaRoundPoly_UAGL_Proof.ec
+PASS 51 0 mldsa/proofs/MldsaKey_UAGL_Proof.ec
+PASS 36 0 mldsa/proofs/MldsaRoundVec_UAGL_Proof.ec
+PASS 42 0 mldsa/proofs/MldsaPackSpec_UAGL_Proof.ec
+PASS 54 0 mldsa/proofs/MldsaUnpackHint_UAGL_Proof.ec
+PASS 38 0 mldsa/proofs/MldsaSignMem_UAGL_Proof.ec
+PASS 22 0 mldsa/proofs/MldsaKeygenW_UAGL_Proof.ec
+PASS 161 0 mldsa/proofs/MldsaKeygen87_UAGL_Proof.ec
+PASS 55 0 mldsa/proofs/MldsaVfyAcc_UAGL_Proof.ec
+PASS 161 0 mldsa/proofs/MldsaKeygen65_UAGL_Proof.ec
+PASS 26 0 mldsa/proofs/MldsaPoly_UAGL_Proof.ec
+PASS 18 0 mldsa/proofs/MldsaStream_UAGL_Proof.ec
+PASS 39 0 mldsa/proofs/MldsaNtt_UAGL_Proof.ec
+PASS 85 0 mldsa/proofs/MldsaUnpack_UAGL_Proof.ec
+PASS 39 0 mldsa/proofs/MldsaRej_UAGL_Proof.ec
+PASS 81 0 mldsa/proofs/MldsaSignTst87_UAGL_Proof.ec
+PASS 84 0 mldsa/proofs/MldsaSignTst65_UAGL_Proof.ec
+PASS 76 0 mldsa/proofs/MldsaSignTry65_UAGL_Proof.ec
+PASS 52 0 mldsa/proofs/MldsaInvNtt_UAGL_Proof.ec
+PASS 77 0 mldsa/proofs/MldsaSignTry87_UAGL_Proof.ec
+PASS 53 0 mldsa/proofs/MldsaSignSpec_UAGL_Proof.ec
+PASS 35 0 mldsa/proofs/MldsaRound_UAGL_Proof.ec
+PASS 35 0 mldsa/proofs/MldsaSignAtt65_UAGL_Proof.ec
+PASS 35 0 mldsa/proofs/MldsaSignAtt87_UAGL_Proof.ec
+PASS 20 0 mldsa/proofs/MldsaVfyW_UAGL_Proof.ec
+PASS 68 0 mldsa/proofs/MldsaSignSet65_UAGL_Proof.ec
+PASS 26 0 mldsa/proofs/MldsaVfySpec_UAGL_Proof.ec
+PASS 60 0 mldsa/proofs/MldsaSignSet87_UAGL_Proof.ec
+PASS 37 0 mldsa/proofs/MldsaExpand_UAGL_Proof.ec
+PASS 32 0 mldsa/proofs/MldsaApiVfy87_UAGL_Proof.ec
+PASS 100 0 mldsa/proofs/MldsaPack_UAGL_Proof.ec
+PASS 2 0 mldsa/extracted/Mldsa65Sign_UAGL.ec
+PASS 22 0 mldsa/proofs/MldsaApiVfySpec87_UAGL_Proof.ec
+PASS 60 0 mldsa/proofs/MldsaSignEnd87_UAGL_Proof.ec
+PASS 43 0 mldsa/proofs/MldsaApiSign87_UAGL_Proof.ec
+PASS 39 0 mldsa/proofs/MldsaSign65_UAGL_Proof.ec
+PASS 3 0 mldsa/extracted/Mldsa65Gen_UAGL.ec
+PASS 50 0 mldsa/proofs/MldsaPackHint_UAGL_Proof.ec
+PASS 25 0 mldsa/proofs/MldsaVfyMem_UAGL_Proof.ec
+PASS 38 0 mldsa/proofs/MldsaSign87_UAGL_Proof.ec
+PASS 24 0 mldsa/proofs/MldsaSignHint_UAGL_Proof.ec
+PASS 58 0 mldsa/proofs/MldsaSignEnd65_UAGL_Proof.ec
+PASS 41 0 mldsa/proofs/MldsaVfyEnc_UAGL_Proof.ec
+PASS 27 0 mldsa/proofs/MldsaApiSignSpec87_UAGL_Proof.ec
+PASS 2 0 mldsa/extracted/Mldsa65Kg_UAGL.ec
+PASS 21 0 mldsa/proofs/MldsaMem_UAGL_Proof.ec
+PASS 3 0 mldsa/extracted/Mldsa65Vf_UAGL.ec
+PASS 22 0 mldsa/proofs/MldsaApiMem87_UAGL_Proof.ec
+PASS 29 0 mldsa/proofs/MldsaKeygenDbg_UAGL_Proof.ec
+PASS 3 0 mldsa/extracted/Mldsa65Enc_UAGL.ec
+PASS 24 0 mldsa/proofs/MldsaPackVec_UAGL_Proof.ec
+PASS 9 0 mldsa/proofs/MldsaReduce_UAGL_Proof.ec
+PASS 13 0 mldsa/proofs/MldsaKeygenSpec_UAGL_Proof.ec
+PASS 23 0 mldsa/proofs/MldsaApiVfyMem87_UAGL_Proof.ec
+PASS 23 0 mldsa/proofs/MldsaApiOid87_UAGL_Proof.ec
+PASS 17 0 mldsa/proofs/MldsaApiMu87_UAGL_Proof.ec
+
+== 140 files, 02:09:26 to 02:31:05 UTC
+PASS 108 0 proofs/Sponge_UAGL_Proof.ec
+PASS 147 0 proofs/MlkemKpke_UAGL_Proof.ec
+PASS 55 0 proofs/MlkemKem_UAGL_Proof.ec
+PASS 64 0 proofs/Sha512_UAGL_Proof.ec
+PASS 65 0 proofs/MlkemEncode_UAGL_Proof.ec
+PASS 84 0 proofs/Sha512Digest_UAGL_Proof.ec
+PASS 48 0 proofs/MlkemSample_UAGL_Proof.ec
+PASS 115 0 proofs/MlkemKpkeEnc_UAGL_Proof.ec
+PASS 50 0 proofs/MlkemCompress_UAGL_Proof.ec
+PASS 15 0 proofs/UAGL_Lib.ec
+PASS 25 0 proofs/Keccakf1600_UAGL_Proof.ec
+PASS 48 0 proofs/MlkemBasemul_UAGL_Proof.ec
+PASS 43 0 proofs/MlkemInvNtt_UAGL_Proof.ec
+PASS 245 0 proofs/Sha512Kat_Proof.ec
+PASS 39 0 proofs/MlkemNtt_UAGL_Proof.ec
+PASS 37 0 proofs/MlkemCbd_UAGL_Proof.ec
+PASS 25 0 proofs/MlkemPolyvec_UAGL_Proof.ec
+PASS 26 0 proofs/MlkemVecSpec_UAGL_Proof.ec
+PASS 11 0 proofs/MlkemReduce_UAGL_Proof.ec
+PASS 14 0 proofs/Mlkem1024_UAGL_Proof.ec
+PASS 15 0 proofs/Mlkem768_UAGL_Proof.ec
+PASS 15 0 proofs/Mlkem512_UAGL_Proof.ec
+PASS 14 0 proofs/MlkemVerify_UAGL_Proof.ec
+PASS 10 0 proofs/MlkemMul_UAGL_Proof.ec
+PASS 7 0 proofs/Sha512Spec_Proof.ec
+PASS 5 0 vendor/jasmin-eclib/JUtils.ec
+PASS 3 0 vendor/jasmin-eclib/JArray.ec
+PASS 3 0 vendor/jasmin-eclib/JMemory.ec
+PASS 2 0 vendor/jasmin-eclib/JModel_common.ec
+PASS 3 0 vendor/jasmin-eclib/JWord_array.ec
+PASS 3 0 vendor/jasmin-eclib/JByte_array.ec
+PASS 2 0 vendor/jasmin-eclib/Jslh.ec
+PASS 2 0 vendor/jasmin-eclib/SHA.ec
+PASS 2 0 vendor/jasmin-eclib/AES.ec
+PASS 0 0 vendor/libjade/core/eclib/CoreUtils.ec
+PASS 1 0 vendor/libjade/core/eclib/MinMaxSimplify.ec
+PASS 1 0 vendor/libjade/core/eclib/ListExtra.ec
+PASS 3 0 vendor/jasmin-eclib/JModel_x86.ec
+PASS 19 0 vendor/jasmin-eclib/JWord.ec
+PASS 7 0 vendor/libjade/core/eclib/EclibExtra.ec
+PASS 2 0 vendor/libjade/core/eclib/List_extra.ec
+PASS 5 0 vendor/libjade/core/eclib/CircuitBindingsExtra.ec
+PASS 2 0 vendor/libjade/core/eclib/Listred.ec
+PASS 10 0 vendor/libjade/core/eclib/CircuitBindings.ec
+PASS 16 0 vendor/libjade/core/eclib/JWordExtra.ec
+PASS 18 0 vendor/libjade/core/eclib/JWordList.ec
+PASS 5 0 vendor/libjade/core/eclib/JArrayExtra.ec
+PASS 5 0 vendor/libjade/core/xwords/XWord12.ec
+PASS 5 0 vendor/libjade/core/xwords/XWord13.ec
+PASS 1 0 vendor/libjade/arrays/Array4.ec
+PASS 5 0 vendor/libjade/core/xwords/XWord4.ec
+PASS 1 0 vendor/libjade/arrays/Array5.ec
+PASS 2 0 vendor/libjade/arrays/Array24.ec
+PASS 1 0 vendor/libjade/arrays/Array25.ec
+PASS 1 0 vendor/libjade/arrays/Array32.ec
+PASS 4 0 vendor/libjade/core/xwords/XWord20.ec
+PASS 5 0 vendor/libjade/core/xwords/XWord10.ec
+PASS 1 0 vendor/libjade/arrays/Array33.ec
+PASS 1 0 vendor/libjade/arrays/Array64.ec
+PASS 2 0 vendor/libjade/arrays/Array128.ec
+PASS 2 0 vendor/libjade/arrays/Array160.ec
+PASS 2 0 vendor/libjade/arrays/Array168.ec
+PASS 1 0 vendor/libjade/arrays/Array200.ec
+PASS 1 0 vendor/libjade/arrays/Array256.ec
+PASS 1 0 vendor/libjade/arrays/Array384.ec
+PASS 1 0 vendor/libjade/arrays/Array960.ec
+PASS 1 0 vendor/libjade/arrays/Array1152.ec
+PASS 1 0 vendor/libjade/arrays/Array1408.ec
+PASS 1 0 vendor/libjade/arrays/Array1536.ec
+PASS 2 0 vendor/libjade/arrays/WArray200.ec
+PASS 3 0 vendor/libjade/arrays/WArray512.ec
+PASS 2 0 vendor/libjade/core/eclib/Agree.ec
+PASS 2 0 vendor/libjade/arrays/WArray1024.ec
+PASS 4 0 vendor/libjade/core/eclib/Rejstream.ec
+PASS 5 0 vendor/libjade/core/stdlib/algebra/ZModPCentered.ec
+PASS 0 0 vendor/libjade/core/stdlib/algebra/TypeWithBot.eca
+PASS 9 0 vendor/libjade/core/xarrays/XArray256.ec
+PASS 1 0 vendor/libjade/core/stdlib/algebra/MaxBigop.eca
+PASS 9 0 vendor/libjade/core/ntt/NttResidue.ec
+PASS 1 0 vendor/libjade/core/stdlib/datatypes/Nneg.ec
+PASS 2 0 vendor/libjade/core/stdlib/structure/Periodic.ec
+PASS 1 0 vendor/libjade/mlkem/spec/GFq.ec
+PASS 8 0 vendor/libjade/core/stdlib/algebra/PolyReduceZpCentered.ec
+PASS 6 0 vendor/libjade/mlkem/spec/Rq.ec
+PASS 1 0 vendor/libjade/mlkem/spec/Parameters.ec
+PASS 3 0 vendor/libjade/mlkem/spec/Serialization.ec
+PASS 5 0 vendor/libjade/mlkem/spec/VecMat.ec
+PASS 2 0 vendor/libjade/fips202/spec/Keccak1600_arrays.ec
+PASS 5 0 vendor/libjade/mlkem/spec/properties/Compress.ec
+PASS 2 0 vendor/libjade/fips202/spec/FIPS202_Keccakf1600.ec
+PASS 2 0 vendor/libjade/fips202/spec/FIPS202_SHA3.ec
+PASS 20 0 vendor/libjade/mlkem/spec/properties/NttRing.ec
+PASS 7 0 vendor/libjade/fips202/spec/properties/FIPS202_SHA3_Spec.ec
+PASS 37 0 vendor/libjade/core/ntt/NttTree.ec
+PASS 16 0 vendor/libjade/fips202/spec/properties/Keccakf1600_Spec.ec
+PASS 9 0 vendor/libjade/fips202/spec/properties/Keccakf1600_Perm.ec
+PASS 9 0 vendor/libjade/fips202/spec/properties/Keccak1600_Orbit.ec
+PASS 4 0 vendor/libjade/mlkem/spec/Symmetric.ec
+PASS 4 0 vendor/libjade/mlkem/spec/Sampling.ec
+PASS 5 0 vendor/libjade/mlkem/spec/KPKE.ec
+PASS 4 0 vendor/libjade/mlkem/spec/MLKEM.ec
+PASS 7 0 vendor/libjade/mlkem/spec/properties/SamplingCBD.ec
+PASS 2 0 theories/UAGL_Sem.ec
+PASS 23 0 vendor/libjade/fips202/spec/properties/Keccak1600_Spec.ec
+PASS 2 0 theories/Array80.ec
+PASS 2 0 theories/SHA512_Spec.ec
+PASS 2 0 extracted/Keccakf1600_UAGL.ec
+PASS 1 0 extracted/Mlkem_UAGL.ec
+PASS 2 0 extracted/Sponge_UAGL.ec
+PASS 2 0 extracted/MlkemGen_UAGL.ec
+PASS 3 0 extracted/MlkemKem_UAGL.ec
+PASS 2 0 extracted/Mlkem512_UAGL.ec
+PASS 2 0 extracted/Mlkem768_UAGL.ec
+PASS 2 0 extracted/Mlkem1024_UAGL.ec
+PASS 2 0 extracted/Sha512_UAGL.ec
+PASS 3 0 mldsa/vendor/libjade/spec/Parameters.ec
+PASS 14 0 vendor/libjade/mlkem/spec/properties/EncDec.ec
+PASS 5 0 mldsa/vendor/libjade/spec/GFq.ec
+PASS 6 0 mldsa/vendor/libjade/spec/MLDSA_W32_Rep.ec
+PASS 11 0 mldsa/vendor/libjade/spec/Rq.ec
+PASS 10 0 mldsa/vendor/libjade/spec/Decompose.ec
+PASS 8 0 mldsa/vendor/libjade/spec/MLDSA_W32_Vec.ec
+PASS 12 0 mldsa/vendor/libjade/spec/Conversion.ec
+PASS 5 0 mldsa/vendor/libjade/spec/Symmetric.ec
+PASS 1 0 mldsa/vendor/libjade/utils/Leakage.ec
+PASS 19 0 mldsa/vendor/libjade/spec/Serialization.ec
+PASS 17 0 mldsa/vendor/libjade/spec/MLDSA.ec
+PASS 60 0 mldsa/vendor/libjade/spec/properties/ZqRounding.eca
+PASS 9 0 mldsa/vendor/libjade/spec/Spec87.ec
+PASS 8 0 mldsa/vendor/libjade/spec/Spec65.ec
+PASS 2 0 mldsa/extracted/Mldsa87_UAGL.ec
+PASS 8 0 mldsa/spec/MLDSA87_External.ec
+PASS 2 0 mldsa/extracted/Mldsa87Gen_UAGL.ec
+PASS 2 0 mldsa/extracted/Mldsa87Enc_UAGL.ec
+PASS 3 0 mldsa/extracted/Mldsa87Kg_UAGL.ec
+PASS 2 0 mldsa/extracted/Mldsa87Sign_UAGL.ec
+PASS 2 0 mldsa/extracted/Mldsa87Vf_UAGL.ec
+PASS 2 0 mldsa/extracted/Mldsa87Api_UAGL.ec
+PASS 65 0 mldsa/vendor/libjade/spec/Sampling.ec
+PASS 108 0 mldsa/vendor/libjade/spec/VecMat.ec
